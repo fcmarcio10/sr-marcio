@@ -159,7 +159,7 @@
     const T = VS.TYPES[e.type];
     const q = VS.finalQuality(e);
     const ts = SL.Algo.titleScore(e.title, { game: e.game, kind: 'video' });
-    const th = SL.Algo.thumbScore(e.thumb, { title: e.title, momentInt: e.moments[0] ? e.moments[0].int : 0 }).score;
+    const th = Math.min(100, SL.Algo.thumbScore(e.thumb, { title: e.title, momentInt: e.moments[0] ? e.moments[0].int : 0 }).score + (SL.Extras && SL.Extras.temEquipe('designer') ? 18 : 0));   // designer da equipe melhora a thumbnail
     const tg = SL.Algo.tagScore(e.tags, e.game);
     const ds = SL.Algo.descScore(e.desc);
     const P = SL.Algo.PLAT[T.plat];

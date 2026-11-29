@@ -256,6 +256,15 @@
     ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, Math.min(12, w * 0.05)); ctx.stroke();
   };
 
+  P.camCollab = (ctx, x, y, w, h, c, t) => {
+    ctx.save(); rr(ctx, x, y, w, h, 6); ctx.clip();
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, '#2a2440'); g.addColorStop(1, '#14121e'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 4; i++) ctx.fillRect(x + w * (0.1 + i * 0.22), y + h * 0.1, w * 0.12, h * 0.3);
+    SL.Avatar.portrait(ctx, c.look, x + w / 2, y + h * 0.62 + Math.sin(t * 1.3) * h * 0.01, h * 0.62, { expr: 'feliz' });
+    ctx.fillStyle = 'rgba(8,10,16,.75)'; ctx.fillRect(x, y + h - h * 0.17, w, h * 0.17);
+    txt(ctx, c.name, x + w * 0.05, y + h - h * 0.085, Math.max(9, Math.round(h * 0.1)), '#fff', 'left', 700, 'Inter, Arial');
+    ctx.restore(); ctx.strokeStyle = '#ff5ab4'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 6); ctx.stroke();
+  };
   P.CAM_CANTO = { futebol: 'tr', sandbox: 'tr', br: 'tl', moba: 'tl', fazenda: 'bl', luta: 'bl', react: 'bl', terror: 'br', corrida: 'tr', xadrez: 'br', tetris: 'br', gta: 'tr' };
   // acabamento de imagem (nov/2026): vinheta suave nos cantos e um brilho leve de cima, como captura de jogo de verdade
   const vinhetaCache = {};
@@ -311,6 +320,8 @@
         const canto = L.layout === 'dividida' ? 'mr' : (P.CAM_CANTO[g.tela || g.sim] || 'br');
         const cx = canto[1] === 'l' ? w * 0.02 : w - cw - w * 0.02, cy = canto === 'mr' ? h * 0.28 : canto[0] === 't' ? h * 0.12 : h - ch - h * 0.1;
         if (L.away) camVazia(ctx, cx, cy, cw, ch); else P.webcam(ctx, cx, cy, cw, ch, { expr, t: tSec });
+        // collab ao vivo: câmera do convidado ao lado da sua (SL.Extras)
+        if (L.collab) { const gx = canto[1] === 'l' ? cx + cw + w * 0.01 : cx - cw - w * 0.01; P.camCollab(ctx, gx, cy, cw, ch, L.collab, tSec); }
       }
     }
     // o que você está falando (fala automática): legenda embaixo da tela por 6 segundos

@@ -473,7 +473,7 @@
   };
   // Mod Bigode (nov/2026): agora é um bot comprado na loja (Mercado Livre > Internet e programas) e só modera:
   // silencia quem ofende, tira mensagens de hater e aplica as regras do chat. Ele não conversa com ninguém.
-  LV.temBigode = () => !!(G().equip.soft && G().equip.soft.mod_bigode);
+  LV.temBigode = () => !!(G().equip.soft && G().equip.soft.mod_bigode) || !!(SL.Extras && SL.Extras.temEquipe('mod'));
   const OFENSA = /lixo|ruim demais|horr[ií]vel|para de jogar|desinstala|vergonha|chato demais|nada a ver esse canal|burro|ot[aá]rio|idiota/i;
   const modMinute = () => {
     const L = LV.cur; if (!L || !LV.temBigode()) return;

@@ -1324,3 +1324,13 @@ body .e-prompt .ep-t small { font: 600 10px var(--f-body); color: var(--muted); 
 body .e-prompt .ep-t b { font: 700 12.5px var(--f-display); color: #fff; white-space: nowrap; }
 body .e-prompt:hover { border-color: var(--accent) !important; transform-origin: bottom center; }
 body.reduce-motion .e-prompt kbd, body.reduce-motion .pie-o { animation: none !important; }
+
+/* ===== App Meu Canal (fim de nov/2026) ===== */
+.vis-ava { width: 84px; height: 84px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.vis-cor { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); cursor: pointer; padding: 0; }
+.vis-cor.on { border-color: #fff; box-shadow: 0 0 0 2px var(--acc, #8b5cf6); }
+.tor-chave .tor-f { flex: 1 1 110px; gap: 2px; min-width: 110px; }
+.tor-chave .tor-f.on { border-color: var(--acc, #8b5cf6); }
+.tor-chave .tor-f.ok { border-color: #35d39a; }
+.tor-chave .tor-f.err { border-color: #ef4444; opacity: .75; }
+.lalert.raid { background: linear-gradient(90deg, #7c3aed, #ec4899); }

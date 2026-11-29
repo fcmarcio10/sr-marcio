@@ -33,7 +33,7 @@
     paga(ch.pulso.bal, 'doacoes', 'Pagamento da Twitch'); ch.pulso.bal = 0;
     paga(ch.vision.bal, 'vision', 'Pagamento do YouTube'); ch.vision.bal = 0;
     paga(ch.clipz.bal, 'clipz', 'Pagamento do TikTok'); ch.clipz.bal = 0;
-    paga(r.patrocinio, 'patrocinio', 'Pagamento dos patrocínios'); r.patrocinio = 0; r.itens = [];
+    paga(r.patrocinio, 'patrocinio', 'Pagamento dos patrocínios'); r.patrocinio = 0; paga(r.loja || 0, 'outros', 'Vendas da loja do canal'); r.loja = 0; r.itens = [];
     const total = itens.reduce((s, x) => s + x.v, 0);
     (g.pagamentos = g.pagamentos || []).unshift({ data: Object.assign({}, C.hoje()), total, itens }); if (g.pagamentos.length > 24) g.pagamentos.length = 24;
     SL.notify({ cat: 'dinheiro', icon: 'money', title: 'Dia de pagamento', text: total ? U.money(total) + ' caiu na sua conta.' : 'Nada a receber este mês.', app: 'banco' });

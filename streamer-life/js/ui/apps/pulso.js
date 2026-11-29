@@ -9,6 +9,7 @@
   const viewerBadges = m => (m.badges || []).map(b => ({ streamer: '<i style="background:#8b5cf6" title="Streamer">S</i>', mod: '<i style="background:#35d39a" title="Moderador">M</i>', sub: '<i style="background:#ffb547" title="Inscrito">★</i>', veterano: '<i style="background:#c084fc" title="Veterano">V</i>', novo: '<i style="background:#4cc3ff" title="Primeira vez">N</i>', apoiador: '<i style="background:#ff8fc1" title="Apoiador">$</i>', amigo: '<i style="background:#ff5a36" title="Amigo">♥</i>', verificado: '<i style="background:#4cc3ff" title="Verificado">✓</i>' })[b] || '').join('');
   const msgHTML = m => {
     if (m.kind === 'follow' || m.kind === 'sub' || m.kind === 'alert' || m.kind === 'bot') return `<div class="cm sys ${m.kind}" data-m="${m.id}">${m.kind === 'follow' ? ic('follow', 13) : m.kind === 'sub' ? ic('sub', 13) : m.kind === 'bot' ? ic('shield', 13) : ic('info', 13)} ${m.html}</div>`;
+    if (m.kind === 'fala') return `<div class="cm fala"><span class="u" style="color:#c4b5fd">${esc(m.u)}:</span> ${m.html}</div>`;   // fã de raid, torcida e fãs do convidado (Meu Canal)
     if (m.kind === 'mod') return `<div class="cm mod" data-m="${m.id}"><span class="modtag">${ic('shield', 11)} MOD</span><span class="u" style="color:${m.c || '#22c55e'}">${esc(m.u || 'Bigode')}:</span> ${m.html}</div>`;
     if (m.kind === 'donation' && !m.sc) return `<div class="cm don-simples" data-m="${m.id}">${ic('money', 12)}<b>${esc(m.u)}</b> doou <b class="ok">${U.money(m.amount)}</b>${m.raw ? ' · ' + m.html : ''}</div>`;
     if (m.kind === 'donation') { const cor = m.amount >= 100 ? 'r' : m.amount >= 50 ? 'o' : m.amount >= 20 ? 'y' : m.amount >= 10 ? 't' : 'a'; return `<div class="cm superchat sc-${cor}" data-m="${m.id}"><div class="sc-h"><b>${esc(m.u)}</b><span>${U.money(m.amount)}</span>${m.sc ? `<i class="sc-voz" title="Lido em voz alta">${ic('megaphone', 12)}</i>` : ''}</div>${m.raw ? `<div class="sc-b">${m.html}</div>` : ''}</div>`; }
@@ -278,7 +279,10 @@
     if (k === 'netq') LVs.fixNet('qualidade');
     if (k === 'netr') LVs.fixNet('roteador');
     if (k === 'speed') LVs.setSpeed(+t.dataset.s);
-    if (k === 'end') return UI.confirm('Encerrar a live?', 'O resumo da transmissão vai aparecer em seguida.', () => LUI.finish(), 'Encerrar', true);
+    if (k === 'end') {   // encerrar ou encerrar mandando raid para outro criador
+      const alvos = SL.Extras ? SL.Extras.raidAlvos().slice(0, 3) : [];
+      return menu(t, 'Encerrar a live', [{ label: 'Encerrar a live', desc: 'O resumo aparece em seguida.', fn: () => LUI.finish() }].concat(alvos.map(c => ({ label: 'Encerrar com raid para ' + c.name, desc: 'Seu público vai para a live dele(a). Pode voltar em dobro.', fn: () => { const L = SL.Live.cur; const avg = L ? Math.max(1, L.viewers) : 1; LUI.finish(); SL.Extras.mandarRaid(c.id, { avg }); } }))));
+    }
     LUI.actions();
   };
   // mensagens por segundo na tela: poucas pessoas, chat calmo; muita gente, chat rápido
@@ -440,7 +444,7 @@
     // um alerta por vez, como nos programas de live de verdade
     if (al && LUI._aq && LUI._aq.length && now > (LUI._aqT || 0) && !LUI._scOn) {
       LUI._aqT = now + 2600; const a = LUI._aq.shift(); al.innerHTML = '';
-      [a].forEach(a => { const d = document.createElement('div'); d.className = 'lalert ' + a.k; d.innerHTML = a.k === 'follow' ? ic('follow', 16) + '@' + esc(a.u) + ' seguiu!' : a.k === 'sub' ? ic('sub', 16) + '@' + esc(a.u) + ' se inscreveu!' : ic('money', 16) + '@' + esc(a.u) + ' doou ' + U.money(a.amount) + '!'; if (a.k === 'don') LUI._aqT = performance.now() + 3200; /* doação abaixo do mínimo: alerta simples */ al.appendChild(d); setTimeout(() => d.remove(), a.k === 'don' ? 6500 : 4000); });
+      [a].forEach(a => { const d = document.createElement('div'); d.className = 'lalert ' + a.k; d.innerHTML = a.k === 'raid' ? ic('users', 16) + esc(a.text) : a.k === 'follow' ? ic('follow', 16) + '@' + esc(a.u) + ' seguiu!' : a.k === 'sub' ? ic('sub', 16) + '@' + esc(a.u) + ' se inscreveu!' : ic('money', 16) + '@' + esc(a.u) + ' doou ' + U.money(a.amount) + '!'; if (a.k === 'don') LUI._aqT = performance.now() + 3200; /* doação abaixo do mínimo: alerta simples */ al.appendChild(d); setTimeout(() => d.remove(), a.k === 'don' ? 6500 : 4000); });
     }
     if (now - lastStat > 250) {
       lastStat = now; const G = SL.G;
