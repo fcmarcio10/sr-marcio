@@ -5,11 +5,11 @@
   const ic = UI.ic, esc = U.esc;
   SL.Apps.stats = {
     title: 'Carreira', short: 'Carreira', icon: 'stats', color: 'linear-gradient(135deg,#c084fc,#7c3aed)', order: 14, pc: true, phone: true, w: 960, h: 680,
-    watch: ['career', 'goals', 'rep', 'tick:day'],
+    watch: ['career', 'goals', 'rep', 'tick:day', 'event:done'],
     render(el, ctx) {
       const st = ctx.st; if (ctx.args && ctx.args.tab && !st.used) { st.used = 1; st.tab = ctx.args.tab; }
       st.tab = st.tab || (ctx.args && ctx.args.tab) || 'carreira';
-      const tabs = [['carreira', 'Carreira'], ['seguidores', 'Seguidores'], ['reputacao', 'Reputação'], ['ranking', 'Ranking'], ['objetivos', 'Objetivos'], ['historico', 'Acontecimentos']];
+      const tabs = [['carreira', 'Carreira'], ['seguidores', 'Seguidores'], ['reputacao', 'Reputação'], ['ranking', 'Ranking'], ['objetivos', 'Objetivos'], ['historia', 'História'], ['historico', 'Acontecimentos']];
       el.innerHTML = `<div class="app"><div class="app-head"><h2>${ic('stats', 16)} Estatísticas</h2><div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${st.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div></div><div class="app-body">${this[st.tab]()}</div></div>`;
       const cv = el.querySelector('#st-f'); if (cv) { const d = SL.G.stats.days.slice(-60); UI.chart(cv, [{ data: d.map(x => x.f.p), color: '#8b5cf6' }, { data: d.map(x => x.f.v), color: '#ff5a36', fill: false }, { data: d.map(x => x.f.c), color: '#19d3c5', fill: false }, { data: d.map(x => x.f.n), color: '#3b82f6', fill: false }], { labels: d.map(() => '') }); }
       const cv2 = el.querySelector('#st-inc'); if (cv2) { const ks = Object.keys(SL.G.month).sort().slice(-8); UI.chart(cv2, [{ data: ks.map(k => SL.Econ.taxableLastMonth(k) + (SL.G.month[k].in.trabalho || 0)), color: '#35d39a' }], { labels: ks.map(k => k.slice(5) + '/' + k.slice(2, 4)) }); }
@@ -41,6 +41,11 @@
     objetivos() {
       const groups = {}; SL.Goals.LIST.forEach(g => { (groups[g.g] = groups[g.g] || []).push(g); });
       return Object.entries(groups).map(([name, list]) => `<div class="card"><h3>${esc(name)}</h3>${list.map(g => { const s = SL.Goals.status(g); return `<div class="goal ${s.done ? 'done' : ''}"><span class="gi">${ic(s.done ? 'check' : 'target', 14)}</span><div class="grow"><b class="small">${esc(g.title)}</b>${g.hint && !s.done ? `<div class="tiny muted">${esc(g.hint)}</div>` : ''}${s.b && !s.done ? `<div class="row small"><div class="bar grow"><i style="width:${s.p * 100}%"></i></div><span class="mono tiny">${U.num(s.a)}/${U.num(s.b)}</span></div>` : ''}</div>${s.done && SL.G.goals[g.id] != null ? `<span class="tiny muted">${SL.Clock.fmtDay(SL.G.goals[g.id])}</span>` : ''}</div>`; }).join('')}</div>`).join('');
+    },
+    historia() {
+      const lin = SL.Historia ? SL.Historia.linha() : [];
+      const n = lin.length;
+      return `<div class="card"><p class="small muted">Os acontecimentos da sua carreira e o que você escolheu. Cada escolha muda o que vem depois.</p>${n ? `<div class="list">${lin.map((e, i) => `<div class="li"><span class="acc">${ic('flag', 15)}</span><div class="grow"><div class="tiny muted">Capítulo ${n - i}</div><b class="small">${esc(e.title)}</b><div class="tiny muted">Você escolheu: ${esc(e.label)}</div><div class="tiny">${esc(e.result)}</div></div><span class="tiny muted">${SL.Clock.fmtDay(SL.Clock.day(e.t))}</span></div>`).join('')}</div>` : '<div class="empty">A história do seu canal ainda vai começar. Continue fazendo lives e vídeos.</div>'}</div>`;
     },
     historico() {
       const G = SL.G; const log = G.events.log.slice().reverse();

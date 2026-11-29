@@ -551,11 +551,12 @@
   // =================== Street Fighter: palco de rua, golpes e barras ===================
   // lutador de lado (nov/2026): pernas afastadas em base, faixa na cintura, quimono com dobras e sombra, luvas,
   // braço da frente em guarda e esticando no soco, cabeça com cabelo, orelha e faixa na testa; respira em guarda
-  const lutador = (c, x, y, sc, L, d, t, soco, faixa) => {
+  const lutador = (c, x, y, sc, L, d, t, soco, faixa, chute) => {
     const resp = Math.sin(t * 3) * 2, kimono = L.shirt === '#e8e8e8' ? '#f2f2f2' : U.shade(L.shirt, 0.05), sombra = U.shade(kimono, -0.25), luva = d > 0 ? '#c62828' : '#1e4fb8';
     c.save(); c.translate(x, y); c.scale(sc * d, sc);
     const perna = (px, ang, cor) => { c.save(); c.translate(px, -88); c.rotate(ang); c.fillStyle = cor; rr(c, -9, 0, 18, 50, 7); c.fill(); c.translate(0, 46); c.rotate(-ang * 1.6); rr(c, -8, 0, 16, 42, 6); c.fill(); c.fillStyle = L.skin; rr(c, -9, 38, 22, 8, 4); c.fill(); c.restore(); };
-    perna(-14, 0.35, sombra); perna(14, -0.3, kimono);
+    const ch = chute > 0 ? Math.sin(Math.min(1, chute) * Math.PI) : 0;
+    perna(-14, 0.35, sombra); perna(14, -0.3 - ch * 1.25, kimono);
     c.translate(0, resp);
     // tronco com abertura do quimono e dobras
     const tg = lin(c, -30, -170, 30, -80, [U.shade(kimono, 0.08), kimono, sombra]);
@@ -693,4 +694,6 @@
     const lx = vx + vw + w * 0.025, lw = w - lx - w * 0.02;
     for (let i = 0; i < 5; i++) { const y = vy + i * h * 0.17; const hh = U.mulberry(n + i + 2)(); c.fillStyle = 'hsl(' + Math.round(hh * 360) + ',50%,40%)'; c.fillRect(lx, y, lw * 0.45, h * 0.14); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(lx + lw * 0.5, y + 4, lw * 0.45, 5); c.fillRect(lx + lw * 0.5, y + 14, lw * 0.32, 5); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(lx + lw * 0.5, y + 26, lw * 0.25, 4); if (i === 0) { c.strokeStyle = '#ff0033'; c.lineWidth = 2; c.strokeRect(lx, y, lw * 0.45, h * 0.14); } }
   };
+  // usados por telasJogos2.js (cenas que não se repetem)
+  P.TJ = { rr, lin, rad, txt, look, hash, fundo, caixa, barra, lutador };
 })(window.SL);

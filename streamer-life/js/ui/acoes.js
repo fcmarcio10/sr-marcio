@@ -111,6 +111,7 @@
     add('Virar afiliado(a) da Twitch', 'star', () => { const P = G.ch.pulso; if (P.afil) return UI.toast({ title: 'Trapaça', text: 'Você já é afiliado(a).' }); P.afil = true; P.f = Math.max(P.f, 50); ok('Trapaça', 'Agora você é afiliado(a): anúncios e inscrições liberados.'); }, G.ch.pulso.afil ? 'já é' : '', G.ch.pulso.afil);
     add((f.xitSemCansaco ? 'Desligar' : 'Ligar') + ' sem cansaço', 'sleep', () => { f.xitSemCansaco = !f.xitSemCansaco; SL.Life.xit(); ok('Trapaça', 'Sem cansaço ' + (f.xitSemCansaco ? 'ligado.' : 'desligado.')); }, f.xitSemCansaco ? 'ligado' : 'desligado');
     add((f.xitSemFome ? 'Desligar' : 'Ligar') + ' sem fome e sede', 'food', () => { f.xitSemFome = !f.xitSemFome; SL.Life.xit(); ok('Trapaça', 'Sem fome e sede ' + (f.xitSemFome ? 'ligado.' : 'desligado.')); }, f.xitSemFome ? 'ligado' : 'desligado');
+    add('Puxar um acontecimento da história', 'flag', () => { const ev = SL.Historia && SL.Historia.comecar(); if (!ev) UI.toast({ title: 'Trapaça', text: 'Nenhuma história disponível agora (precisa de mais seguidores).' }); });
   };
   HUD.objectActions = o => {
     const G = SL.G; const L = SL.Life; const it = G.home.items; const out = [];
