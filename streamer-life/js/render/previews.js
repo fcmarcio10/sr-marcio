@@ -200,32 +200,32 @@
   };
   P.GAMES = G;
 
-  // quarto/escritório atrás da câmera (o "cenário" da live)
+  // cenário da câmera = o que existe de verdade atrás de você no cômodo do computador (nov/2026):
+  // a parede na cor real desse cômodo (com a pintura da Casa & Construção), o chão, a sua cadeira e as placas.
+  // Sem janela nem cama inventadas. No estúdio: o pano verde do chroma key ou o fundo virtual (se ligado).
   P.room = (ctx, w, h, t, o) => {
-    const G0 = SL.G; // decorações saíram do jogo (nov/2026, pedido do dono); as placas do YouTube continuam
-    const studio = G0 && G0.home.studio; const it = G0 ? G0.home.items : {};
-    const PAREDE = { kitnet: ['#3f3a4a', '#2b2734'], apto: ['#3b4252', '#282d38'], casa: ['#4a4038', '#332c26'], cobertura: ['#2f3d45', '#1f2a30'], mansao: ['#3d3a30', '#2a2820'] };
-    const hid = G0 ? G0.home.id : 'kitnet'; let par = PAREDE[hid] || PAREDE[Object.keys(PAREDE)[(hid || '').length % 5]];
-    // parede pintada na Casa & Construção: a câmera da live mostra a cor nova do escritório (um pouco mais escura, luz de quarto)
-    const pint = G0 && G0.reforma && G0.reforma[hid] && G0.reforma[hid].escritorio && G0.reforma[hid].escritorio.cor; if (pint) par = [U.shade(pint, -0.3), U.shade(pint, -0.5)];
-    ctx.fillStyle = grad(ctx, 0, 0, 0, h, studio ? ['#1d1838', '#120f22'] : par); ctx.fillRect(0, 0, w, h);
-    // rodapé e chão
-    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, h * 0.9, w, h * 0.1); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fillRect(0, h * 0.9, w, Math.max(1, h * 0.006));
-    // janela da casa: céu de dia ou chuva escorrendo
-    if (!studio) {
-      const jx = w * 0.5, jy = h * 0.08, jw = w * 0.17, jh = h * 0.28; const chuva = G0 && G0.flags.chuva;
-      ctx.fillStyle = '#d8d4cc'; ctx.fillRect(jx - w * 0.008, jy - h * 0.012, jw + w * 0.016, jh + h * 0.024);
-      ctx.fillStyle = grad(ctx, 0, jy, 0, jy + jh, chuva ? ['#5d6873', '#47525c'] : ['#7fb8f0', '#b8dcff']); ctx.fillRect(jx, jy, jw, jh);
-      if (chuva) { ctx.fillStyle = 'rgba(220,235,255,.5)'; for (let i = 0; i < 9; i++) { const k = ((t * (0.6 + (i % 4) * 0.17) + i * 0.29) % 1); ctx.fillRect(jx + jw * ((i * 0.113) % 1), jy + k * jh * 0.9, Math.max(1, w * 0.002), jh * 0.08); } }
-      else { ctx.fillStyle = 'rgba(255,255,255,.85)'; const nx = jx + ((t * 0.01) % 1) * jw; ctx.beginPath(); ctx.ellipse(nx, jy + jh * 0.35, jw * 0.16, jh * 0.08, 0, 0, 7); ctx.fill(); }
-      ctx.fillStyle = '#d8d4cc'; ctx.fillRect(jx + jw / 2 - w * 0.003, jy, w * 0.006, jh); ctx.fillRect(jx, jy + jh / 2 - h * 0.004, jw, h * 0.008);
+    const G0 = SL.G; const studio = G0 && G0.home.studio; const it = G0 ? G0.home.items : {};
+    const luz = !!(G0 && SL.Equip.item('iluminacao') && G0.home.luzOn !== false);
+    let base = '#4a4458';
+    try { const rm = SL.HomeScene.comodoDoPC(); if (rm) base = SL.HomeScene.corDe(rm) || base; } catch (e) { /* sem casa carregada (menu) */ }
+    const chroma = studio && G0.home.chromaOn !== false;
+    if (studio && chroma) {
+      // fundo virtual limpo no lugar do verde; sem luz o recorte fica com borda verde
+      ctx.fillStyle = grad(ctx, 0, 0, w, h, ['#1d1838', '#2b1d4a', '#120f22']); ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 7; i++) { const x = w * ((i * 0.173 + 0.08) % 1), y = h * (0.15 + (i * 0.29) % 0.5), r = h * (0.08 + (i % 3) * 0.04); const g = ctx.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, 'hsla(' + (260 + i * 22) + ',80%,65%,.22)'); g.addColorStop(1, 'hsla(' + (260 + i * 22) + ',80%,65%,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+      if (!luz) { ctx.strokeStyle = 'rgba(40,200,90,.35)'; ctx.lineWidth = Math.max(2, w * 0.012); ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.72, w * 0.2, h * 0.5, 0, Math.PI, 0); ctx.stroke(); }
+    } else if (studio) {
+      ctx.fillStyle = luz ? '#25c25f' : '#178a43'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 6; i++) ctx.fillRect(w * (0.08 + i * 0.17), 0, w * 0.03, h);   // dobras do pano
+      if (luz) { const g = ctx.createRadialGradient(w * 0.5, h * 0.35, 2, w * 0.5, h * 0.35, w * 0.6); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+    } else {
+      ctx.fillStyle = grad(ctx, 0, 0, 0, h, [U.shade(base, -0.28), U.shade(base, -0.48)]); ctx.fillRect(0, 0, w, h);
+      // rodapé e chão
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, h * 0.9, w, h * 0.1); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fillRect(0, h * 0.9, w, Math.max(1, h * 0.006));
+      // luz do kit batendo na parede atrás de você
+      if (luz) { const g = ctx.createRadialGradient(w * 0.42, h * 0.3, 2, w * 0.42, h * 0.3, w * 0.55); g.addColorStop(0, 'rgba(255,240,215,.16)'); g.addColorStop(1, 'rgba(255,240,215,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
     }
-    // painel acústico
-    if (it.acustica && !studio) { ctx.fillStyle = '#2a2a33'; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { ctx.fillRect(w * (0.27 + i * 0.045), h * (0.36 + j * 0.08), w * 0.04, h * 0.07); } }
-    // cama no canto (na casa pequena, o quarto é o escritório)
-    if (it.cama && !studio && (hid === 'kitnet' || !G0.home.owned)) { const cor = it.cama === 'cama_premium' ? '#6b4fa0' : it.cama === 'cama_casal' ? '#2f6f8f' : '#8a6a4a'; ctx.fillStyle = '#5a3c28'; ctx.fillRect(w * 0.8, h * 0.74, w * 0.2, h * 0.17); ctx.fillStyle = '#e8e2d6'; ctx.fillRect(w * 0.81, h * 0.7, w * 0.19, h * 0.08); ctx.fillStyle = cor; ctx.fillRect(w * 0.81, h * 0.75, w * 0.19, h * 0.12); ctx.fillStyle = '#f4f0e8'; ctx.beginPath(); ctx.ellipse(w * 0.88, h * 0.7, w * 0.04, h * 0.03, 0, 0, 7); ctx.fill(); }
-    if (G0 && G0.placas && SL.Capa && SL.Placas) SL.Placas.lista().forEach((pl, i) => { const pw = h * 0.15, ph = pw * 1.3, px = w * (0.62 + i * 0.1), py = h * 0.08; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(px + 3, py + 4, pw, ph); ctx.drawImage(SL.Capa.placa(pl.id, G0.player.channel), px, py, pw, ph); });
-    if (studio) { ctx.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) ctx.fillRect(w * 0.5 + i * w * 0.04, h * 0.1 + j * h * 0.07, w * 0.035, h * 0.06); }
+    if (G0 && G0.placas && SL.Capa && SL.Placas && !chroma) SL.Placas.lista().forEach((pl, i) => { const pw = h * 0.15, ph = pw * 1.3, px = w * (0.62 + i * 0.1), py = h * 0.08; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(px + 3, py + 4, pw, ph); ctx.drawImage(SL.Capa.placa(pl.id, G0.player.channel), px, py, pw, ph); });
     // a sua cadeira, atrás de você
     if (it.cadeira) {
       const cx = w * 0.5; const cad = it.cadeira;
@@ -256,6 +256,7 @@
     ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, Math.min(12, w * 0.05)); ctx.stroke();
   };
 
+  P.CAM_CANTO = { futebol: 'tr', sandbox: 'tr', br: 'tl', moba: 'tl', fazenda: 'bl', luta: 'bl', react: 'bl', terror: 'br', corrida: 'tr', xadrez: 'br', tetris: 'br', gta: 'tr' };
   // composição completa da live
   let frozen = null, freezeUntil = 0;
   // câmera com a cadeira vazia (o streamer levantou do PC)
@@ -295,7 +296,9 @@
       if (!L.away) L._awayT = 0;
       if (L.cam && L.layout !== 'sem') {
         const cw = L.layout === 'dividida' ? w * 0.42 : w * 0.24, ch = cw * 0.75;
-        const cx = L.layout === 'dividida' ? w - cw - w * 0.02 : w - cw - w * 0.02, cy = L.layout === 'dividida' ? h * 0.28 : h - ch - h * 0.04;
+        // canto livre de cada jogo (antes sempre embaixo à direita, por cima da barra de itens, do mapa ou do lutador)
+        const canto = L.layout === 'dividida' ? 'mr' : (P.CAM_CANTO[g.tela || g.sim] || 'br');
+        const cx = canto[1] === 'l' ? w * 0.02 : w - cw - w * 0.02, cy = canto === 'mr' ? h * 0.28 : canto[0] === 't' ? h * 0.12 : h - ch - h * 0.1;
         if (L.away) camVazia(ctx, cx, cy, cw, ch); else P.webcam(ctx, cx, cy, cw, ch, { expr, t: tSec });
       }
     }

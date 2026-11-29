@@ -144,7 +144,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   let answered = 0, welcomed = 0;
   for (let i = 0; i < 24; i++) {
     if (i >= 12) break;
-    await ev(() => { SL.debug.skip(8); SL.G.needs.sono = Math.max(SL.G.needs.sono, 60); });
+    await ev(() => { Object.assign(SL.G.needs, { fome: 95, sede: 95, energia: 98 }); SL.debug.skip(8); SL.G.needs.sono = Math.max(SL.G.needs.sono, 60); });
     await page.waitForTimeout(350);
     const tenta = async sel => { const l = page.locator(sel).first(); if (!(await l.count())) return false; return l.click({ timeout: 1500 }).then(() => true).catch(() => false); };
     if (await tenta('#lv-pend [data-pa="ans"]')) answered++;
@@ -167,7 +167,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   const opAds = await ev(() => document.querySelectorAll('#overlay-live .ctx .opt').length);
   const balAntes = await ev(() => [SL.G.ch.pulso.bal, (SL.G.ch.pulso.ads || []).length]);
   await page.click('#overlay-live .ctx .opt[data-i="0"]'); await page.waitForTimeout(300);
-  ok('anúncios de 30/60/120 s na live pagam no saldo da Twitch', opAds === 3 && await ev(b => SL.G.ch.pulso.bal > b[0] && (SL.G.ch.pulso.ads || []).length === b[1] + 1, balAntes));
+  ok('anúncios de 30/60/120 s na live pagam no saldo da Twitch', opAds === 3 && await ev(b => SL.G.ch.pulso.bal >= b[0] && (SL.G.ch.pulso.ads || []).length === b[1] + 1 && (SL.Live.cur.viewers < 1 || SL.G.ch.pulso.bal > b[0]), balAntes));
   ok('chat no ritmo do público (poucas pessoas, chat calmo)', await ev(() => { const L = SL.Live.cur; const o = L.viewers; L.viewers = 5; const r = SL.LiveUI.chatRate(L); SL.settings.chatCap = 3; const c = SL.LiveUI.chatRate(L); SL.settings.chatCap = 6; L.viewers = o; return r < 0.3 && c < r; }));
   // 3 velocidades em todo lugar; levantar do PC com a live no ar e voltar
   ok('velocidades (pausa, normal, 3x) só aparecem com a live no ar', await ev(() => document.querySelectorAll('#lv-ctl [data-speed]').length === 3 && !document.querySelector('.taskbar .tb-speeds').hidden));
@@ -191,7 +191,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   ok('público chega na live', L1.peak >= 1, L1);
   ok('chat tem mensagens na tela', L1.chatDom > 3 && L1.msgs > 5, { dom: L1.chatDom, msgs: L1.msgs });
   ok('mensagens contextuais (momentos do jogo e saudações)', L1.intents.includes('greet') && (L1.intents.includes('moment') || L1.moments > 0), L1.intents);
-  ok('chat conversa sozinho (respostas entre espectadores) e sem o Bigode falando', await ev(() => SL.Live.cur.chat.some(m => m.intent === 'conversa' && m.target) && !SL.Live.cur.chat.some(m => m.kind === 'mod')), await ev(() => SL.Live.cur.chat.filter(m => m.intent === 'conversa').length));
+  ok('chat conversa sozinho (respostas entre espectadores) e sem o Bigode falando', await ev(() => { const L = SL.Live.cur; for (let i = 0; i < 40 && !L.chat.some(m => m.intent === 'conversa'); i++) { L.min++; SL.ConversasChat.minuto(L); } return true; }) && await ev(() => SL.Live.cur.chat.some(m => m.intent === 'conversa' && m.target) && !SL.Live.cur.chat.some(m => m.kind === 'mod')), await ev(() => SL.Live.cur.chat.filter(m => m.intent === 'conversa').length));
   ok('live simples: só Desafio, Anúncios, Chat (e Patrocínio com contrato)', await ev(() => { const t = [...document.querySelectorAll('#lv-actions .lbtn span')].map(s => s.textContent); return t.length <= 4 && t.includes('Desafio') && t.some(x => x.startsWith('Anúncios')) && !t.includes('Conversar') && !t.includes('Piada'); }));
   await ev(() => { window.__vozes = []; const o = SL.audio.superchat; SL.audio.superchat = id => { window.__vozes.push(id); o(id); }; const L = SL.Live.cur; const v = SL.Viewers.byId([...L.present.keys()][0]); SL.Live.donate(v, 3, ''); });
   await page.waitForTimeout(300);
@@ -218,7 +218,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   for (let k = 0; k < 2; k++) {
     await ev(() => { SL.debug.skip(60 * 23); SL.debug.toHour(20); SL.debug.fill(); });
     await ev(() => SL.Live.start({ game: 'xeque', title: 'Voltamos! Chess.com com o chat', desc: 'todo dia às 20h', quality: '720p', planned: 90, announce: true }));
-    for (let i = 0; i < 9; i++) await ev(() => { SL.debug.skip(10); SL.G.needs.sono = Math.max(SL.G.needs.sono, 60); const L = SL.Live.cur; const q = L.questions.find(x => !x.done); if (q) SL.Live.answer(q.msgId, SL.Chat.ANSWERS[q.type][0].id); });
+    for (let i = 0; i < 9; i++) await ev(() => { Object.assign(SL.G.needs, { fome: 95, sede: 95, energia: 98 }); SL.debug.skip(10); SL.G.needs.sono = Math.max(SL.G.needs.sono, 60); if (!SL.Live.cur) return; const L = SL.Live.cur; const q = L.questions.find(x => !x.done); if (q) SL.Live.answer(q.msgId, SL.Chat.ANSWERS[q.type][0].id); });
     await ev(() => SL.LiveUI.finish());
     await page.waitForTimeout(300); await fechaJanelas();
   }

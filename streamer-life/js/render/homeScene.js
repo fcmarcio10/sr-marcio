@@ -107,6 +107,7 @@
   H.pisoDe = r => { const f = H.reforma()[r.id]; return (f && f.piso) || r.floor; };
   H.corDe = r => { const f = H.reforma()[r.id]; return (f && f.cor) || ((SL.G.home.id === 'mae' ? PAINT_MAE : PAINT)[r.id]); };
   H.comodos = () => { if (!lay) H.build(); return lay.rooms; };
+  H.comodoDoPC = () => { if (!lay) H.build(); const m = lay.objs.mesa; return m ? lay.rooms.find(r => m[0] >= r.x && m[0] < r.x + r.w && m[1] >= r.y && m[1] < r.y + r.h) : null; };
   H.build = () => {
     const G = SL.G; const home = D.homeById(G.home.id); lay = LAY[home.layout];
     const mae = G.home.id === 'mae'; const paint = Object.assign({}, mae ? PAINT_MAE : PAINT);
@@ -433,9 +434,20 @@
   };
   const grass = c => {
     if (grassPat) return grassPat;
-    const g = document.createElement('canvas'); g.width = g.height = 64; const x = g.getContext('2d'); const r = U.mulberry(77);
-    x.fillStyle = '#3f6b35'; x.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 260; i++) { x.fillStyle = r() < 0.5 ? 'rgba(90,140,70,.55)' : 'rgba(30,60,28,.5)'; x.fillRect(r() * 64, r() * 64, 1, 2 + r() * 3); }
+    // grama refeita (nov/2026): ladrilho maior, manchas claras e escuras, folhinhas em tufos com várias cores, trevos e florzinhas raras
+    const N = 160; const g = document.createElement('canvas'); g.width = g.height = N; const x = g.getContext('2d'); const r = U.mulberry(77);
+    x.fillStyle = '#3d6a33'; x.fillRect(0, 0, N, N);
+    const mancha = (cx, cy, rad, col) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { const gr = x.createRadialGradient(cx + dx, cy + dy, 1, cx + dx, cy + dy, rad); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(cx + dx - rad, cy + dy - rad, rad * 2, rad * 2); } };
+    for (let i = 0; i < 7; i++) mancha(r() * N, r() * N, 20 + r() * 30, r() < 0.5 ? 'rgba(110,160,70,.22)' : 'rgba(20,45,22,.25)');
+    const cores = ['#5f9a46', '#4f8a3d', '#6aa64e', '#355f2c', '#2d5226', '#7bb35a'];
+    for (let i = 0; i < 1100; i++) {   // folhinhas: cada uma é um risquinho curvo, mais clara na ponta
+      const px = r() * N, py = r() * N, len = 2.5 + r() * 4, ang = -Math.PI / 2 + (r() - 0.5) * 1.1;
+      x.strokeStyle = cores[Math.floor(r() * cores.length)]; x.globalAlpha = 0.55 + r() * 0.4; x.lineWidth = 0.7 + r() * 0.5;
+      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(ang) * len * 0.5 + (r() - 0.5), py + Math.sin(ang) * len * 0.5, px + Math.cos(ang) * len, py + Math.sin(ang) * len); x.stroke();
+    }
+    x.globalAlpha = 1;
+    for (let i = 0; i < 10; i++) { const px = r() * N, py = r() * N; x.fillStyle = '#4c8f3e'; [0, 2.1, 4.2].forEach(a => { x.beginPath(); x.arc(px + Math.cos(a) * 1.3, py + Math.sin(a) * 1.3, 1.2, 0, 7); x.fill(); }); }   // trevos
+    for (let i = 0; i < 5; i++) { const px = r() * N, py = r() * N; x.fillStyle = r() < 0.5 ? '#f3f0e6' : '#f2d04a'; x.beginPath(); x.arc(px, py, 0.9, 0, 7); x.fill(); }                        // florzinhas
     grassPat = c.createPattern(g, 'repeat'); return grassPat;
   };
 
@@ -1009,8 +1021,19 @@
     if (!chovendo()) return;
     atZ(c, 0, () => {
       c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.rect(0, 0, lay.w * T, lay.h * T); c.clip('evenodd');
-      c.fillStyle = 'rgba(18,26,40,.22)'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c.fillStyle = 'rgba(18,26,40,.26)'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
       const W = x1 - x0, Hh = y1 - y0;
+      // poças presas ao chão na calçada e na rua, com o céu nublado refletido e ondinhas das gotas
+      const Hd = lay.h * T, sy = Hd + 1.6 * T;
+      for (let i = 0; i < 22; i++) {
+        const px = (Math.floor(x0 / 96) + i % 11) * 96 + hv(i, 21) * 60, py = sy + (i < 11 ? 0.5 : 2.6) * T + hv(i, 22) * T * 1.6;
+        if (px < x0 - 40 || px > x1 + 40) continue;
+        const rw = 10 + hv(Math.floor(px / 96), 23) * 16, rh = rw * 0.42;
+        c.fillStyle = 'rgba(150,170,195,.22)'; c.beginPath(); c.ellipse(px, py, rw, rh, 0, 0, 7); c.fill();
+        c.fillStyle = 'rgba(230,240,255,.10)'; c.beginPath(); c.ellipse(px - rw * 0.25, py - rh * 0.3, rw * 0.45, rh * 0.3, 0, 0, 7); c.fill();
+        const ph = fr(t * 1.3 + hv(i, 24)); c.strokeStyle = 'rgba(220,232,255,' + (0.45 * (1 - ph)).toFixed(3) + ')'; c.lineWidth = 0.8;
+        c.beginPath(); c.ellipse(px + (hv(i, 25) - 0.5) * rw, py, 1 + ph * rw * 0.35, 0.5 + ph * rh * 0.35, 0, 0, 7); c.stroke();
+      }
       // pingos batendo no chão (anéis que abrem e somem)
       c.lineWidth = 1;
       for (let i = 0; i < 70; i++) {
@@ -1020,14 +1043,24 @@
         c.strokeStyle = 'rgba(205,222,255,' + (0.5 * (1 - ph)).toFixed(3) + ')';
         c.beginPath(); c.ellipse(x, y, 1 + ph * 6, 0.6 + ph * 3.4, 0, 0, 6.3); c.stroke();
       }
-      // gotas caindo (riscos inclinados)
-      c.strokeStyle = 'rgba(205,222,255,.42)'; c.beginPath();
-      for (let i = 0; i < 260; i++) {
-        const rx = fr(Math.sin(i * 12.9898) * 43758.5453), ry = fr(Math.sin(i * 78.233) * 24634.6345), rv = 0.7 + fr(Math.sin(i * 39.34) * 1234.5) * 0.6;
-        const x = x0 + fr(rx + t * 0.04) * W, y = y0 + fr(ry + t * 0.9 * rv) * Hh;
-        c.moveTo(x, y); c.lineTo(x - 3, y + 13);
+      // gotas caindo em duas camadas: longe (curtas e fracas) e perto (compridas, com a ponta mais clara)
+      [[220, 0.26, 8, 0.75], [120, 0.5, 16, 1.25]].forEach(([n, a, len, vel], cam) => {
+        c.strokeStyle = 'rgba(205,222,255,' + a + ')'; c.lineWidth = cam ? 1.1 : 0.8; c.beginPath();
+        for (let i = 0; i < n; i++) {
+          const rx = fr(Math.sin(i * 12.9898 + cam * 5) * 43758.5453), ry = fr(Math.sin(i * 78.233 + cam * 3) * 24634.6345), rv = 0.7 + fr(Math.sin(i * 39.34) * 1234.5) * 0.6;
+          const x = x0 + fr(rx + t * 0.04) * W, y = y0 + fr(ry + t * vel * rv) * Hh;
+          c.moveTo(x, y); c.lineTo(x - len * 0.22, y + len);
+        }
+        c.stroke();
+      });
+      // respingos: coroinha de gotas onde a chuva bate
+      c.fillStyle = 'rgba(220,232,255,.55)';
+      for (let i = 0; i < 40; i++) {
+        const per = 0.5 + fr(Math.sin(i * 5.1) * 913.7) * 0.4, k = Math.floor(t / per + hv(i, 31)), ph = fr(t / per + hv(i, 31)); if (ph > 0.35) continue;
+        const x = x0 + fr(Math.sin(i * 17.1 + k * 3.3) * 43758.5) * W, y = y0 + fr(Math.sin(i * 41.7 + k * 1.9) * 24634.6) * Hh, e = ph / 0.35;
+        for (let j = 0; j < 4; j++) { const a = -Math.PI * (0.15 + j * 0.23); c.globalAlpha = 1 - e; c.fillRect(x + Math.cos(a) * e * 4, y + Math.sin(a) * e * 3, 1, 1); }
       }
-      c.stroke(); c.restore();
+      c.globalAlpha = 1; c.restore();
     });
   };
   // kit de luz ligado: ilumina de verdade o cômodo do computador (no chão e, mais fraco, por cima dos móveis)

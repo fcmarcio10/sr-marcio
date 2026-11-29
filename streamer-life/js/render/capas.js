@@ -86,7 +86,7 @@
       c.fillStyle = lin(c, 0, 0, 0, H, ['#262421', '#312e2b']); c.fillRect(0, 0, W, H);
       for (let r = 0; r < 6; r++) for (let k = 0; k < 8; k++) { const y0 = 150 + r * 22, s = 0.6 + r * 0.1; c.fillStyle = (r + k) % 2 ? '#769656' : '#eeeed2'; const x0 = W / 2 + (k - 4) * 30 * s; c.fillRect(x0, y0, 30 * s + 0.5, 22); }
       c.fillStyle = '#f4f4f4'; c.beginPath(); c.moveTo(100, 150); c.lineTo(140, 150); c.lineTo(132, 130); c.lineTo(136, 96); c.lineTo(104, 96); c.lineTo(108, 130); c.closePath(); c.fill(); c.beginPath(); c.arc(120, 86, 12, 0, 7); c.fill(); c.fillRect(117, 60, 6, 18); c.fillRect(111, 66, 18, 5);
-      titulo(c, 'Chess.com', 40, 34, '#81b64c', '#111', { peso: 800, fonte: 'Inter, Arial' }); sub(c, 'XADREZ ONLINE', 70); selo(c, 'L');
+      titulo(c, 'Chess.com', 40, 34, '#81b64c', '#111', { peso: 800, fonte: 'Inter, Arial' }); sub(c, 'XADREZ ONLINE', H - 22); selo(c, 'L');
     },
     fazendinha(c) { // Stardew Valley
       c.fillStyle = lin(c, 0, 0, 0, 180, ['#7ec8f5', '#c8ecff']); c.fillRect(0, 0, W, H);
@@ -112,7 +112,7 @@
       const S = 20; const cores = ['#00e5ff', '#ffd400', '#b04aff', '#2ee86a', '#ff3b3b', '#2f6bff', '#ff8a00'];
       const pecas = [[[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]]];
       const bloco = (x, y, cor) => { c.fillStyle = cor; c.fillRect(x, y, S - 1, S - 1); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, y, S - 1, 3); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + S - 4, S - 1, 3); };
-      [[0, 1, 1], [3, 3, 4], [6, 2, 1], [1, 5, 2], [8, 6, 3]].forEach(([p, gx, gy]) => pecas[p].forEach(([dx, dy]) => bloco((gx + dx) * S, (gy + dy) * S + 10, cores[p])));
+      [[0, 1, 1], [3, 3, 4], [6, 2, 1], [1, 5, 2], [5, 8, 3]].forEach(([p, gx, gy]) => pecas[p].forEach(([dx, dy]) => bloco((gx + dx) * S, (gy + dy) * S + 10, cores[p])));
       for (let y = 0; y < 4; y++) for (let x = 0; x < 12; x++) if ((x * 7 + y * 3) % 11 !== 0) bloco(x * S, H - (y + 1) * S, cores[(x + y) % 7]);
       const L = ['T', 'E', 'T', 'R', 'I', 'S']; c.font = '900 40px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; L.forEach((l, i) => { c.lineWidth = 6; c.strokeStyle = '#000'; c.strokeText(l, 40 + i * 32, 200); c.fillStyle = cores[i]; c.fillText(l, 40 + i * 32, 200); });
       selo(c, 'L');

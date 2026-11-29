@@ -21,6 +21,7 @@
   const barra = (c, x, y, w, h, f, cor, fundoCor) => { c.fillStyle = fundoCor || 'rgba(0,0,0,.55)'; rr(c, x, y, w, h, h / 2); c.fill(); if (f > 0) { c.fillStyle = cor; rr(c, x, y, Math.max(h, w * U.clamp(f, 0, 1)), h, h / 2); c.fill(); } };
 
   // =================== FIFA: câmera de TV com perspectiva ===================
+  const fut = { placar: '', gol: null };
   G.futebol = (c, w, h, s, t) => {
     const top = h * 0.3, bot = h * 1.02, half = u => u;
     const camU = 0.5 + Math.sin(t * 0.21) * 0.22;           // a câmera acompanha a jogada
@@ -35,8 +36,8 @@
       for (let i = 0; i < 4; i++) { const g = rad(b, w * (0.12 + i * 0.25), 0, 2, w * 0.18, ['rgba(255,255,230,.35)', 'rgba(255,255,230,0)']); b.fillStyle = g; b.fillRect(0, 0, w, h * 0.3); }
     }), 0, 0);
     // gramado listrado em perspectiva
-    for (let i = 0; i < 16; i++) {
-      const u0 = i / 16 - 0.05, u1 = (i + 1) / 16 - 0.05;
+    for (let i = 0; i < 26; i++) {   // a grama passa das linhas dos dois lados (antes faltava o lado direito)
+      const u0 = i / 16 - 0.3, u1 = (i + 1) / 16 - 0.3;
       const a = proj(u0, 0), b = proj(u1, 0), cc = proj(u1, 1), d = proj(u0, 1);
       c.fillStyle = i % 2 ? '#2f9a4c' : '#2a8b44'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(cc[0], cc[1]); c.lineTo(d[0], d[1]); c.closePath(); c.fill();
     }
@@ -47,27 +48,57 @@
     linha([[0, 0.25], [0.12, 0.25], [0.12, 0.77], [0, 0.77]]); linha([[1, 0.25], [0.88, 0.25], [0.88, 0.77], [1, 0.77]]);
     // gols
     [[0, -1], [1, 1]].forEach(([u, sd]) => { const a = proj(u, 0.42), b = proj(u, 0.6); const gh = (b[1] - a[1]) * 1.3; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0], a[1] - gh); c.lineTo(b[0], b[1] - gh * 1.1); c.lineTo(b[0], b[1]); c.stroke(); c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0], a[1] - gh); c.lineTo(b[0], b[1] - gh * 1.1); c.lineTo(b[0], b[1]); c.closePath(); c.fill(); });
-    // bola e jogadores
-    const bu = 0.5 + Math.sin(t * 0.21) * 0.3 + Math.sin(t * 0.9) * 0.04, bv = 0.5 + Math.sin(t * 0.47) * 0.32;
+    // nov/2026: partida de verdade. Formação 4-4-2 que sobe e desce com a posse, a bola anda em passes
+    // de um jogador para outro do mesmo time, às vezes um desarme troca a posse, chute para o gol e
+    // comemoração quando o placar muda (o placar vem da simulação da live).
+    const FORM = [[0.04, 0.5], [0.2, 0.18], [0.18, 0.4], [0.18, 0.62], [0.2, 0.84], [0.36, 0.22], [0.34, 0.42], [0.34, 0.6], [0.36, 0.8], [0.46, 0.38], [0.46, 0.64]];
+    const PASSE = 1.25, seg = Math.floor(t / PASSE), fr = (t / PASSE) % 1;
+    const posse = sg => Math.floor((sg + 3) / 7) % 2;                    // a cada ~7 passes o adversário rouba a bola
+    const avanco = sg => ((sg + 3) % 7) / 6;                             // o time com a bola vai subindo
+    const pos = (team, i, sg, f) => {
+      const [fu, fv] = FORM[i]; const pz = posse(sg), av = U.lerp(avanco(sg), avanco(sg + 1), f);
+      const sobe = (pz === team ? 0.1 + av * 0.22 : -0.04 - av * 0.08) * (i ? 1 : 0.15);
+      const u = team ? 1 - fu - sobe : fu + sobe;
+      return [U.clamp(u + Math.sin(t * 0.9 + i * 1.7 + team) * 0.012, 0.02, 0.98), U.clamp(fv + Math.sin(t * 0.7 + i) * 0.02, 0.06, 0.94)];
+    };
+    const quem = sg => { const tm = posse(sg); const av = avanco(sg); const pool = av > 0.6 ? [6, 7, 8, 9, 10] : av > 0.25 ? [2, 3, 5, 6, 7, 8] : [1, 2, 3, 4, 5]; return [tm, pool[Math.floor(hash(sg, tm) * pool.length)]]; };
+    // placar mudou: bola no fundo da rede e comemoração por 3 segundos
+    const placar = s ? s.a + ':' + s.b : ''; const agora = performance.now() / 1000;
+    if (s && fut.placar !== placar) { if (fut.placar) fut.gol = { t: agora, lado: s.a > (+fut.placar.split(':')[0]) ? 1 : 0 }; fut.placar = placar; }
+    const comem = fut.gol && agora - fut.gol.t < 3 ? fut.gol : null;
+    let bu, bv, bz = 0;
+    const [ta, ia] = quem(seg), [tb, ib] = quem(seg + 1);
+    const pa = pos(ta, ia, seg, fr), pb = pos(tb, ib, seg + 1, fr);
+    if (comem) { bu = comem.lado ? 0.995 : 0.005; bv = 0.5 + Math.sin(agora * 3) * 0.02; }
+    else {
+      const chute = avanco(seg) > 0.95 && ta === posse(seg);              // última jogada da posse: chute ao gol
+      const e = fr * fr * (3 - 2 * fr);
+      if (chute) { bu = U.lerp(pa[0], ta ? 0.02 : 0.98, e); bv = U.lerp(pa[1], 0.45 + hash(seg, 9) * 0.1, e); bz = Math.sin(fr * Math.PI) * 0.05; }
+      else { bu = U.lerp(pa[0], pb[0], e); bv = U.lerp(pa[1], pb[1], e); bz = Math.sin(fr * Math.PI) * (Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) > 0.3 ? 0.035 : 0.006); }
+    }
     const gente = [];
     for (let team = 0; team < 2; team++) for (let i = 0; i < 11; i++) {
-      const hu = i === 0 ? (team ? 0.97 : 0.03) : (team ? 0.52 : 0.1) + hash(i, team) * 0.38, hv = i === 0 ? 0.51 : 0.12 + hash(i + 3, team + 7) * 0.76;
-      const pull = i === 0 ? 0.05 : 0.22 + 0.08 * Math.sin(t * 0.7 + i);
-      gente.push({ u: U.lerp(hu, bu, pull) + Math.sin(t * 1.3 + i * 2) * 0.006, v: U.lerp(hv, bv, pull * 0.8), team, gk: i === 0, n: i + 1 });
+      let [u, v] = pos(team, i, seg, fr);
+      if (!comem) { const d = Math.hypot(u - bu, v - bv); if (d < 0.16 && i) { const k = (0.16 - d) / 0.16 * 0.5; u = U.lerp(u, bu, k); v = U.lerp(v, bv, k); } }   // quem está perto vai na bola
+      else if (team === comem.lado ? 0 : 1) { u = U.lerp(u, comem.lado ? 0.9 : 0.1, 0.35); v = U.lerp(v, 0.5, 0.3); }   // quem marcou corre para comemorar
+      gente.push({ u, v, team, gk: i === 0, n: i + 1, festa: comem && team === (comem.lado ? 0 : 1) });
     }
     gente.sort((a, b) => a.v - b.v).forEach(p => {
-      const q = proj(p.u, p.v); const k = q[2]; const ph = h * 0.085 * k, pw = ph * 0.38;
+      const q = proj(p.u, p.v); const k = q[2]; const ph = h * 0.085 * k, pw = ph * 0.38; const pulo = p.festa ? Math.abs(Math.sin(agora * 7 + p.n)) * ph * 0.25 : 0;
       c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(q[0], q[1], pw * 0.9, pw * 0.3, 0, 0, 7); c.fill();
+      const y = q[1] - pulo;
       const kit = p.gk ? (p.team ? '#f2c94c' : '#1fb38a') : p.team ? '#e8433a' : '#f4f4f6', calcao = p.team ? '#f4f4f6' : '#1b2a55';
       const pern = Math.sin(t * 9 + p.n) * pw * 0.25;
-      c.fillStyle = '#111'; c.fillRect(q[0] - pw * 0.35 + pern, q[1] - ph * 0.32, pw * 0.28, ph * 0.32); c.fillRect(q[0] + pw * 0.07 - pern, q[1] - ph * 0.32, pw * 0.28, ph * 0.32);
-      c.fillStyle = calcao; c.fillRect(q[0] - pw * 0.45, q[1] - ph * 0.48, pw * 0.9, ph * 0.2);
-      c.fillStyle = kit; rr(c, q[0] - pw * 0.5, q[1] - ph * 0.85, pw, ph * 0.4, pw * 0.2); c.fill();
-      c.fillStyle = '#c9925e'; c.beginPath(); c.arc(q[0], q[1] - ph * 0.93, pw * 0.27, 0, 7); c.fill();
+      c.fillStyle = '#111'; c.fillRect(q[0] - pw * 0.35 + pern, y - ph * 0.32, pw * 0.28, ph * 0.32); c.fillRect(q[0] + pw * 0.07 - pern, y - ph * 0.32, pw * 0.28, ph * 0.32);
+      c.fillStyle = calcao; c.fillRect(q[0] - pw * 0.45, y - ph * 0.48, pw * 0.9, ph * 0.2);
+      c.fillStyle = kit; rr(c, q[0] - pw * 0.5, y - ph * 0.85, pw, ph * 0.4, pw * 0.2); c.fill();
+      if (p.festa) { c.fillStyle = kit; c.fillRect(q[0] - pw * 0.75, y - ph * 1.15, pw * 0.2, ph * 0.4); c.fillRect(q[0] + pw * 0.55, y - ph * 1.15, pw * 0.2, ph * 0.4); }   // braços para cima
+      c.fillStyle = '#c9925e'; c.beginPath(); c.arc(q[0], y - ph * 0.93, pw * 0.27, 0, 7); c.fill();
     });
-    const bq = proj(bu, bv); const pulo = Math.abs(Math.sin(t * 2.2)) * h * 0.02;
+    const bq = proj(bu, bv); const pulo = bz * h;
     c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(bq[0], bq[1], h * 0.008 * bq[2], h * 0.003, 0, 0, 7); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.arc(bq[0], bq[1] - h * 0.01 - pulo, h * 0.0095 * bq[2], 0, 7); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.arc(bq[0] + 1, bq[1] - h * 0.011 - pulo, h * 0.003 * bq[2], 0, 7); c.fill();
+    if (comem) { const fs = Math.round(h * 0.11), a = Math.min(1, (agora - comem.t) * 3); c.globalAlpha = a; txt(c, comem.lado ? 'GOL!' : 'GOL DELES', w / 2, h * 0.45, fs, comem.lado ? '#ffe14d' : '#ff6b6b', 'center', 900, 'Inter, Arial'); c.globalAlpha = 1; }
     // jogador controlado: seta em cima
     const eu = gente.filter(p => !p.team && !p.gk).sort((a, b) => Math.hypot(a.u - bu, a.v - bv) - Math.hypot(b.u - bu, b.v - bv))[0];
     if (eu) { const q = proj(eu.u, eu.v); c.fillStyle = '#ffe14d'; c.beginPath(); c.moveTo(q[0], q[1] - h * 0.075 * q[2]); c.lineTo(q[0] - 5, q[1] - h * 0.09 * q[2]); c.lineTo(q[0] + 5, q[1] - h * 0.09 * q[2]); c.closePath(); c.fill(); }
