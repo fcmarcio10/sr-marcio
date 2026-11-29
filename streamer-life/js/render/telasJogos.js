@@ -122,16 +122,34 @@
 
   // =================== Fortnite: terceira pessoa, ilha colorida e HUD ===================
   G.br = (c, w, h, s, t) => {
-    c.drawImage(fundo('br', w, h, (b, w, h) => {
-      b.fillStyle = lin(b, 0, 0, 0, h * 0.6, ['#3a8cff', '#86c6ff', '#d9f0ff']); b.fillRect(0, 0, w, h);
-      for (let i = 0; i < 7; i++) { const x = hash(i, 1) * w, y = h * (0.06 + hash(i, 2) * 0.2), r = h * (0.04 + hash(i, 3) * 0.05); b.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 4; k++) { b.beginPath(); b.arc(x + k * r * 0.9, y + Math.sin(k) * r * 0.3, r * (0.8 + (k % 2) * 0.3), 0, 7); b.fill(); } }
-      b.fillStyle = '#7fb48a'; b.beginPath(); b.moveTo(0, h * 0.55); for (let i = 0; i <= 12; i++) b.lineTo(i * w / 12, h * (0.44 + hash(i, 9) * 0.08)); b.lineTo(w, h); b.lineTo(0, h); b.fill();
-      b.fillStyle = '#5fa35a'; b.beginPath(); b.moveTo(0, h * 0.6); for (let i = 0; i <= 16; i++) b.lineTo(i * w / 16, h * (0.53 + hash(i, 4) * 0.05)); b.lineTo(w, h); b.lineTo(0, h); b.fill();
-      b.fillStyle = lin(b, 0, h * 0.55, 0, h, ['#58b24a', '#3d8c35']); b.fillRect(0, h * 0.6, w, h * 0.4);
-      for (let i = 0; i < 260; i++) { b.fillStyle = 'rgba(30,80,25,' + (0.2 + hash(i, 5) * 0.3) + ')'; const y = h * (0.62 + hash(i, 6) * 0.38); b.fillRect(hash(i, 7) * w, y, 2 + (y / h) * 3, 1.5); }
-      // casinha e árvores redondas
-      const hx = w * 0.12, hy = h * 0.58; b.fillStyle = '#d6c3a5'; b.fillRect(hx, hy - h * 0.1, w * 0.1, h * 0.1); b.fillStyle = '#b4473a'; b.beginPath(); b.moveTo(hx - w * 0.01, hy - h * 0.1); b.lineTo(hx + w * 0.05, hy - h * 0.17); b.lineTo(hx + w * 0.11, hy - h * 0.1); b.fill(); b.fillStyle = '#4a3a2a'; b.fillRect(hx + w * 0.04, hy - h * 0.05, w * 0.02, h * 0.05);
-      [[0.3, 0.57, 1], [0.38, 0.6, 1.3], [0.86, 0.58, 1.1], [0.95, 0.63, 1.5], [0.04, 0.66, 1.6]].forEach(([x, y, k]) => { b.fillStyle = '#6b4a2a'; b.fillRect(w * x - 2 * k, h * y - h * 0.05 * k, 4 * k, h * 0.05 * k); b.fillStyle = '#2f8a3a'; b.beginPath(); b.arc(w * x, h * y - h * 0.07 * k, h * 0.045 * k, 0, 7); b.fill(); b.fillStyle = '#3fa64a'; b.beginPath(); b.arc(w * x - h * 0.012 * k, h * y - h * 0.08 * k, h * 0.025 * k, 0, 7); b.fill(); });
+    // nov/2026: cenário mais realista: sol com brilho, montanhas com névoa da distância, colinas com luz,
+    // grama com textura, árvores com copa em camadas e sombra, casa com janelas e telhado com telhas
+    c.drawImage(fundo('br2', w, h, (b, w, h) => {
+      b.fillStyle = lin(b, 0, 0, 0, h * 0.62, ['#2f7fe6', '#6fb4f5', '#cfe9ff']); b.fillRect(0, 0, w, h);
+      b.fillStyle = rad(b, w * 0.18, h * 0.12, 2, h * 0.5, ['rgba(255,250,220,.95)', 'rgba(255,240,200,.35)', 'rgba(255,240,200,0)']); b.fillRect(0, 0, w, h * 0.7);
+      for (let i = 0; i < 8; i++) { const x = hash(i, 1) * w, y = h * (0.05 + hash(i, 2) * 0.2), r = h * (0.03 + hash(i, 3) * 0.045);
+        for (let k = 0; k < 5; k++) { const cx = x + k * r * 0.85, cy = y + Math.sin(k * 1.7) * r * 0.25, rr0 = r * (0.75 + (k % 2) * 0.35); b.fillStyle = rad(b, cx - rr0 * 0.3, cy - rr0 * 0.4, rr0 * 0.1, rr0, ['#ffffff', '#f3f7fc', 'rgba(200,215,235,.9)']); b.beginPath(); b.arc(cx, cy, rr0, 0, 7); b.fill(); } }
+      const serra = (y0, amp, n, cor, seed) => { b.fillStyle = cor; b.beginPath(); b.moveTo(0, h); b.lineTo(0, h * y0); for (let i = 0; i <= n; i++) b.lineTo(i * w / n, h * (y0 - hash(i, seed) * amp)); b.lineTo(w, h); b.fill(); };
+      serra(0.5, 0.12, 9, '#9fb9cf', 11); serra(0.53, 0.08, 14, '#86a8b8', 12);
+      b.fillStyle = lin(b, 0, h * 0.3, 0, h * 0.58, ['rgba(220,235,250,0)', 'rgba(220,235,250,.5)', 'rgba(220,235,250,0)']); b.fillRect(0, h * 0.3, w, h * 0.28);   // névoa da distância
+      const colina = (y0, amp, cor1, cor2, seed) => { b.fillStyle = lin(b, 0, h * (y0 - amp), 0, h * (y0 + 0.08), [cor1, cor2]); b.beginPath(); b.moveTo(0, h); b.lineTo(0, h * y0); for (let i = 0; i <= 8; i++) { const x = i * w / 8; b.quadraticCurveTo(x - w / 16, h * (y0 - amp * hash(i, seed)), x, h * (y0 - amp * 0.3 * hash(i, seed + 1))); } b.lineTo(w, h); b.fill(); };
+      colina(0.57, 0.06, '#8cc17a', '#6aa35a', 21); colina(0.62, 0.04, '#74b45c', '#4f9443', 23);
+      b.fillStyle = lin(b, 0, h * 0.6, 0, h, ['#5aae47', '#3e8d34', '#2f7329']); b.fillRect(0, h * 0.63, w, h * 0.37);
+      for (let i = 0; i < 900; i++) { const y = h * (0.63 + Math.pow(hash(i, 6), 1.4) * 0.37), x = hash(i, 7) * w, k = (y - h * 0.63) / (h * 0.37); b.strokeStyle = hash(i, 8) < 0.5 ? 'rgba(25,70,20,' + (0.25 + k * 0.3) + ')' : 'rgba(150,210,110,' + (0.18 + k * 0.2) + ')'; b.lineWidth = 0.6 + k * 1.4; b.beginPath(); b.moveTo(x, y); b.lineTo(x + (hash(i, 9) - 0.5) * 3, y - (2 + k * 9)); b.stroke(); }
+      // casa com parede iluminada e lado na sombra, telhado com telhas, janelas e porta
+      const hx = w * 0.1, hy = h * 0.6, hw2 = w * 0.1, hh = h * 0.1;
+      b.fillStyle = 'rgba(0,0,0,.18)'; b.beginPath(); b.ellipse(hx + hw2 * 0.6, hy + 2, hw2 * 0.75, h * 0.012, 0, 0, 7); b.fill();
+      b.fillStyle = '#e4d3b6'; b.fillRect(hx, hy - hh, hw2, hh); b.fillStyle = '#c6b393'; b.fillRect(hx + hw2, hy - hh, hw2 * 0.25, hh);
+      b.fillStyle = '#b04a3a'; b.beginPath(); b.moveTo(hx - w * 0.008, hy - hh); b.lineTo(hx + hw2 / 2, hy - hh - h * 0.075); b.lineTo(hx + hw2 + w * 0.008, hy - hh); b.fill();
+      b.fillStyle = '#8f3a2e'; b.beginPath(); b.moveTo(hx + hw2 / 2, hy - hh - h * 0.075); b.lineTo(hx + hw2 * 1.25 + w * 0.004, hy - hh - h * 0.06); b.lineTo(hx + hw2 * 1.25 + w * 0.006, hy - hh); b.lineTo(hx + hw2 + w * 0.008, hy - hh); b.fill();
+      b.strokeStyle = 'rgba(0,0,0,.18)'; b.lineWidth = 1; for (let i = 1; i < 4; i++) { const yy = hy - hh - h * 0.075 * i / 4; b.beginPath(); b.moveTo(hx + hw2 / 2 - (hw2 / 2) * (1 - i / 4) - w * 0.006, hy - hh - h * 0.075 * (i / 4) + h * 0.075 * 0.0 + (hy - hh - yy) * 0); b.lineTo(hx + hw2 / 2 + (hw2 / 2) * (1 - i / 4), yy); b.stroke(); }
+      [[0.14, 0.45], [0.66, 0.45]].forEach(([fx, fy]) => { b.fillStyle = '#5f87a8'; b.fillRect(hx + hw2 * fx, hy - hh + hh * 0.22, hw2 * 0.2, hh * 0.3); b.fillStyle = 'rgba(255,255,255,.45)'; b.fillRect(hx + hw2 * fx, hy - hh + hh * 0.22, hw2 * 0.07, hh * 0.3); b.fillStyle = '#f2ead8'; b.fillRect(hx + hw2 * (fx + 0.095), hy - hh + hh * 0.22, hw2 * 0.012, hh * 0.3); });
+      b.fillStyle = '#6b4a2a'; b.fillRect(hx + hw2 * 0.42, hy - hh * 0.5, hw2 * 0.16, hh * 0.5);
+      // árvores: tronco com luz, copa em três camadas e sombra no chão
+      const arvore = (x, y, k) => { b.fillStyle = 'rgba(0,0,0,.2)'; b.beginPath(); b.ellipse(x + h * 0.02 * k, y, h * 0.05 * k, h * 0.012 * k, 0, 0, 7); b.fill();
+        b.fillStyle = '#5a3d22'; b.fillRect(x - 2.5 * k, y - h * 0.06 * k, 5 * k, h * 0.06 * k); b.fillStyle = '#7a5532'; b.fillRect(x - 2.5 * k, y - h * 0.06 * k, 2 * k, h * 0.06 * k);
+        [['#1f6a2a', 0, 0, 1], ['#2d8538', -0.25, -0.2, 0.78], ['#46a24a', -0.4, -0.38, 0.5]].forEach(([cor, dx, dy, rk]) => { const r = h * 0.05 * k * rk, cx = x + dx * h * 0.05 * k, cy = y - h * 0.085 * k + dy * h * 0.05 * k; b.fillStyle = cor; for (let j = 0; j < 5; j++) { b.beginPath(); b.arc(cx + Math.cos(j * 1.26) * r * 0.45, cy + Math.sin(j * 1.26) * r * 0.35, r * 0.72, 0, 7); b.fill(); } }); };
+      [[0.3, 0.6, 0.9], [0.38, 0.62, 1.2], [0.86, 0.6, 1.0], [0.95, 0.66, 1.4], [0.04, 0.68, 1.5], [0.7, 0.61, 0.7]].forEach(([x, y, k]) => arvore(w * x, h * y, k));
     }), 0, 0);
     // tempestade chegando pela direita
     const tx = w * (0.8 - (s ? (1 - s.alive / 100) * 0.25 : 0.1));
@@ -144,16 +162,36 @@
     c.fillStyle = '#d9a35a'; c.fillRect(bx + bs * 0.1, by - bs * 0.05, bs * 0.9, bs * 0.25); c.strokeStyle = '#8a5a2a'; c.strokeRect(bx + bs * 0.1, by - bs * 0.05, bs * 0.9, bs * 0.25);
     // inimigo ao longe
     const ex = w * (0.52 + Math.sin(t * 0.8) * 0.06), ey = h * 0.6; c.fillStyle = '#2a2240'; rr(c, ex - 3, ey - h * 0.045, 6, h * 0.045, 2); c.fill(); c.beginPath(); c.arc(ex, ey - h * 0.052, 3.4, 0, 7); c.fill();
-    // personagem de costas (terceira pessoa) com mochila e arma
-    const L = look(), px = w * 0.36, py = h * 0.98, sc = h / 260, bob = Math.sin(t * 6) * sc * 2;
-    c.save(); c.translate(px, py + bob); c.scale(sc, sc);
-    c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, -2, 26, 6, 0, 0, 7); c.fill();
-    c.fillStyle = L.pants; rr(c, -15, -50, 13, 48, 5); c.fill(); rr(c, 2, -50, 13, 48, 5); c.fill();
-    c.fillStyle = L.shirt; rr(c, -20, -100, 40, 54, 12); c.fill();
-    c.fillStyle = '#3a4a5a'; rr(c, -14, -96, 28, 34, 7); c.fill(); c.fillStyle = '#2a3646'; c.fillRect(-14, -78, 28, 3);
-    c.fillStyle = L.skin; c.beginPath(); c.arc(24, -70, 6, 0, 7); c.fill();
-    c.fillStyle = '#2b2b33'; rr(c, 18, -84, 50, 9, 3); c.fill(); c.fillStyle = '#5a6070'; c.fillRect(30, -88, 12, 5);
-    c.fillStyle = L.hairColor; c.beginPath(); c.arc(0, -112, 15, 0, 7); c.fill();
+    // personagem de costas (terceira pessoa) mais detalhado: botas, calça com joelheira, jaqueta com luz e sombra,
+    // mochila com alças, braços segurando a arma, cabeça com cabelo, orelha e pescoço; passada animada
+    const L = look(), px = w * 0.36, py = h * 0.98, sc = h / 260, passo = Math.sin(t * 6), bob = Math.abs(passo) * sc * 2;
+    c.save(); c.translate(px, py - bob); c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(4, -2 + bob / sc, 30, 7, 0, 0, 7); c.fill();
+    const perna = (x, k) => { const lift = Math.max(0, k) * 6; c.fillStyle = U.shade(L.pants, -0.12); rr(c, x, -54 - lift * 0.3, 14, 50 - lift, 5); c.fill(); c.fillStyle = U.shade(L.pants, 0.08); rr(c, x + 1, -54 - lift * 0.3, 5, 46 - lift, 3); c.fill(); c.fillStyle = U.shade(L.pants, -0.28); rr(c, x + 1, -30 - lift * 0.5, 12, 7, 3); c.fill(); c.fillStyle = '#23252c'; rr(c, x - 1, -8 - lift, 16, 9, 3); c.fill(); c.fillStyle = '#3a3d47'; c.fillRect(x - 1, -1 - lift, 16, 2); };
+    perna(-16, passo); perna(2, -passo);
+    const jg = lin(c, -22, -104, 22, -48, [U.shade(L.shirt, 0.15), L.shirt, U.shade(L.shirt, -0.3)]);
+    c.fillStyle = jg; rr(c, -22, -104, 44, 58, 13); c.fill();
+    c.fillStyle = U.shade(L.shirt, -0.35); c.fillRect(-21, -52, 42, 5);                                   // barra da jaqueta
+    c.strokeStyle = U.rgba(U.shade(L.shirt, -0.45), 0.6); c.lineWidth = 1.2; c.beginPath(); c.moveTo(-18, -70); c.quadraticCurveTo(-10, -66, -14, -56); c.moveTo(18, -72); c.quadraticCurveTo(12, -64, 15, -55); c.stroke();
+    // braço esquerdo (do outro lado) e direito com a arma
+    c.fillStyle = U.shade(L.shirt, -0.2); rr(c, -28, -98, 11, 34, 5); c.fill();
+    c.fillStyle = L.shirt; rr(c, 16, -98, 12, 30, 5); c.fill();
+    // mochila com alças e bolso
+    c.fillStyle = '#2f3b4a'; c.fillRect(-15, -100, 3, 30); c.fillRect(12, -100, 3, 30);
+    const mg = lin(c, -15, -98, 15, -60, ['#4a5a6c', '#33404f']); c.fillStyle = mg; rr(c, -15, -98, 30, 40, 8); c.fill();
+    c.fillStyle = '#27313d'; rr(c, -11, -74, 22, 14, 4); c.fill(); c.fillStyle = '#5b6b7e'; c.fillRect(-11, -76, 22, 2); c.fillStyle = '#c9a43a'; c.fillRect(-2, -70, 4, 3);
+    // arma com cano, mira e carregador
+    c.fillStyle = '#1e2026'; rr(c, 16, -86, 60, 9, 3); c.fill(); c.fillStyle = '#2e3139'; rr(c, 70, -84, 18, 5, 2); c.fill();
+    c.fillStyle = '#3a3e48'; rr(c, 34, -93, 16, 6, 2); c.fill(); c.fillStyle = '#5ac8ff'; c.fillRect(46, -92, 3, 4);
+    c.fillStyle = '#26282f'; c.save(); c.translate(42, -77); c.rotate(0.25); rr(c, -3, 0, 7, 13, 2); c.fill(); c.restore();
+    c.fillStyle = '#4a3a2a'; rr(c, 6, -86, 14, 10, 3); c.fill();
+    c.fillStyle = L.skin; c.beginPath(); c.arc(25, -73, 6, 0, 7); c.fill(); c.fillStyle = U.shade(L.skin, -0.15); c.beginPath(); c.arc(56, -76, 5, 0, 7); c.fill();
+    // pescoço, orelha e cabeça com cabelo e luz
+    c.fillStyle = U.shade(L.skin, -0.2); rr(c, -6, -112, 12, 10, 3); c.fill();
+    c.fillStyle = U.shade(L.skin, -0.05); c.beginPath(); c.ellipse(14, -118, 3.5, 5, 0, 0, 7); c.fill();
+    const hg2 = rad(c, -5, -128, 2, 17, [U.shade(L.hairColor, 0.25), L.hairColor, U.shade(L.hairColor, -0.25)]);
+    c.fillStyle = hg2; c.beginPath(); c.arc(0, -120, 15, 0, 7); c.fill();
+    c.strokeStyle = U.rgba(U.shade(L.hairColor, 0.4), 0.4); c.lineWidth = 1; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-8 + i * 5, -133); c.quadraticCurveTo(-6 + i * 5, -122, -9 + i * 5, -110); c.stroke(); }
     c.restore();
     // mira
     c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 2; const cx = w / 2, cy = h * 0.48;
@@ -368,6 +406,37 @@
   };
 
   // =================== Street Fighter: palco de rua, golpes e barras ===================
+  // lutador de lado (nov/2026): pernas afastadas em base, faixa na cintura, quimono com dobras e sombra, luvas,
+  // braço da frente em guarda e esticando no soco, cabeça com cabelo, orelha e faixa na testa; respira em guarda
+  const lutador = (c, x, y, sc, L, d, t, soco, faixa) => {
+    const resp = Math.sin(t * 3) * 2, kimono = L.shirt === '#e8e8e8' ? '#f2f2f2' : U.shade(L.shirt, 0.05), sombra = U.shade(kimono, -0.25), luva = d > 0 ? '#c62828' : '#1e4fb8';
+    c.save(); c.translate(x, y); c.scale(sc * d, sc);
+    const perna = (px, ang, cor) => { c.save(); c.translate(px, -88); c.rotate(ang); c.fillStyle = cor; rr(c, -9, 0, 18, 50, 7); c.fill(); c.translate(0, 46); c.rotate(-ang * 1.6); rr(c, -8, 0, 16, 42, 6); c.fill(); c.fillStyle = L.skin; rr(c, -9, 38, 22, 8, 4); c.fill(); c.restore(); };
+    perna(-14, 0.35, sombra); perna(14, -0.3, kimono);
+    c.translate(0, resp);
+    // tronco com abertura do quimono e dobras
+    const tg = lin(c, -30, -170, 30, -80, [U.shade(kimono, 0.08), kimono, sombra]);
+    c.fillStyle = tg; c.beginPath(); c.moveTo(-26, -84); c.lineTo(-30, -150); c.quadraticCurveTo(-24, -172, 0, -174); c.quadraticCurveTo(26, -172, 30, -150); c.lineTo(24, -84); c.closePath(); c.fill();
+    c.fillStyle = L.skin; c.beginPath(); c.moveTo(-6, -170); c.lineTo(8, -170); c.lineTo(2, -128); c.closePath(); c.fill();
+    c.strokeStyle = U.rgba(U.shade(kimono, -0.4), 0.5); c.lineWidth = 2; c.beginPath(); c.moveTo(-8, -170); c.lineTo(4, -124); c.lineTo(18, -168); c.moveTo(-20, -140); c.quadraticCurveTo(-14, -120, -18, -98); c.moveTo(16, -120); c.quadraticCurveTo(10, -104, 14, -90); c.stroke();
+    c.fillStyle = '#111'; rr(c, -28, -96, 56, 10, 3); c.fill(); c.fillStyle = faixa; c.fillRect(-28, -94, 56, 3); c.fillStyle = '#111'; c.save(); c.translate(-20, -88); c.rotate(0.4); rr(c, -3, 0, 7, 22, 3); c.fill(); c.restore();
+    // braço de trás em guarda
+    c.fillStyle = sombra; c.save(); c.translate(-20, -160); c.rotate(0.9); rr(c, -7, 0, 14, 36, 6); c.fill(); c.translate(0, 32); c.rotate(-2.1); c.fillStyle = L.skin; rr(c, -6, 0, 12, 30, 5); c.fill(); c.fillStyle = U.shade(luva, -0.2); c.beginPath(); c.arc(0, 32, 10, 0, 7); c.fill(); c.restore();
+    // cabeça
+    c.fillStyle = U.shade(L.skin, -0.15); rr(c, -6, -186, 14, 16, 4); c.fill();
+    const hg = rad(c, -4, -208, 2, 22, [U.shade(L.skin, 0.12), L.skin, U.shade(L.skin, -0.18)]);
+    c.fillStyle = hg; c.beginPath(); c.ellipse(4, -202, 19, 22, 0, 0, 7); c.fill();
+    c.fillStyle = U.shade(L.skin, -0.12); c.beginPath(); c.ellipse(-6, -200, 4, 6, 0, 0, 7); c.fill();
+    c.fillStyle = L.hairColor; c.beginPath(); c.ellipse(-1, -214, 20, 13, -0.2, Math.PI * 0.85, Math.PI * 2.05); c.fill(); c.beginPath(); c.ellipse(-10, -204, 9, 12, 0, 0, 7); c.fill();
+    c.fillStyle = faixa; c.fillRect(-16, -214, 38, 6); c.beginPath(); c.moveTo(-14, -212); c.quadraticCurveTo(-30, -206 + Math.sin(t * 5) * 4, -38, -196 + Math.sin(t * 5 + 1) * 5); c.lineTo(-34, -194); c.quadraticCurveTo(-26, -204, -14, -208); c.fill();
+    c.fillStyle = '#1a1010'; c.fillRect(14, -204, 5, 3); c.fillStyle = U.shade(L.skin, -0.3); c.beginPath(); c.moveTo(22, -198); c.lineTo(25, -192); c.lineTo(21, -191); c.fill();
+    if (L.beard) { c.fillStyle = U.rgba(L.hairColor, 0.8); c.beginPath(); c.ellipse(10, -186, 12, 6, 0.2, 0, Math.PI); c.fill(); }
+    // braço da frente: guarda ou soco esticado
+    const ext = soco > 0 ? Math.sin(Math.min(1, soco) * Math.PI) : 0;
+    c.fillStyle = kimono; c.save(); c.translate(18, -160); c.rotate(0.7 - ext * 2.1); rr(c, -7, 0, 15, 36, 6); c.fill(); c.translate(0, 32); c.rotate(-1.9 + ext * 1.9); c.fillStyle = L.skin; rr(c, -6, 0, 13, 32, 5); c.fill();
+    c.fillStyle = luva; c.beginPath(); c.arc(0, 34, 11, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.arc(-3, 30, 4, 0, 7); c.fill(); c.restore();
+    c.restore();
+  };
   G.luta = (c, w, h, s, t) => {
     c.drawImage(fundo('sf', w, h, (b, w, h) => {
       b.fillStyle = lin(b, 0, 0, 0, h * 0.7, ['#140c2a', '#3a1a4a', '#8a2a5a']); b.fillRect(0, 0, w, h);
@@ -382,7 +451,7 @@
     // lutadores (maiores, se mexendo)
     const fase = (t * 1.2) % 4, golpe = fase > 3.2; const k = Math.sin(t * 4) * 0.012; const look2 = { skin: '#c28a5e', hair: 1, hairColor: '#1d1512', shirt: '#e8e8e8', pants: '#e8e8e8', acc: 0, beard: 1 };
     const p1 = w * (0.36 + k + (golpe ? 0.04 : 0)), p2 = w * (0.64 - k + (golpe ? 0.015 : 0));
-    [[p1, look(), 'right'], [p2, look2, 'left']].forEach(([x, L, d]) => { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(x, h * 0.9, w * 0.06, h * 0.025, 0, 0, 7); c.fill(); A.sprite(c, L, x, h * 0.9, h / 66, { dir: d, walk: t * 4 + (d === 'left' ? 2 : 0) }); });
+    [[p1, look(), 1, golpe, '#d32f2f'], [p2, look2, -1, false, '#1e5bd8']].forEach(([x, L, d, soco, faixa]) => { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(x, h * 0.9, w * 0.07, h * 0.025, 0, 0, 7); c.fill(); lutador(c, x, h * 0.9, h / 300, L, d, t + (d < 0 ? 1.3 : 0), soco ? (fase - 3.2) / 0.8 : 0, faixa); });
     if (golpe) {
       const fx = w * 0.56, fy = h * 0.55, r = h * (0.05 + (fase - 3.2) * 0.2);
       c.fillStyle = 'rgba(255,240,120,.9)'; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr0 = i % 2 ? r : r * 0.45; c.lineTo(fx + Math.cos(a) * rr0, fy + Math.sin(a) * rr0); } c.closePath(); c.fill();

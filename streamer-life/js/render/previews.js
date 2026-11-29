@@ -250,13 +250,23 @@
     if (light < 40) { c.fillStyle = 'rgba(0,0,10,' + (0.45 - light / 100) + ')'; c.fillRect(0, 0, cw, ch); }
     if (q > 80) { const g = c.createRadialGradient(cw / 2, ch / 2, ch * 0.2, cw / 2, ch / 2, ch * 0.8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = g; c.fillRect(0, 0, cw, ch); }
     ctx.save(); rr(ctx, x, y, w, h, Math.min(12, w * 0.05)); ctx.clip();
-    ctx.imageSmoothingEnabled = res >= 0.55; ctx.drawImage(camCv, x, y, w, h); ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(camCv, x, y, w, h);
     if (q < 30) { ctx.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 40; i++) ctx.fillRect(x + Math.random() * w, y + Math.random() * h, 2, 2); }
     ctx.restore();
     ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, Math.min(12, w * 0.05)); ctx.stroke();
   };
 
   P.CAM_CANTO = { futebol: 'tr', sandbox: 'tr', br: 'tl', moba: 'tl', fazenda: 'bl', luta: 'bl', react: 'bl', terror: 'br', corrida: 'tr', xadrez: 'br', tetris: 'br', gta: 'tr' };
+  // acabamento de imagem (nov/2026): vinheta suave nos cantos e um brilho leve de cima, como captura de jogo de verdade
+  const vinhetaCache = {};
+  P.acabamento = (ctx, w, h) => {
+    const k = Math.round(w) + 'x' + Math.round(h); let v = vinhetaCache[k];
+    if (!v) { v = document.createElement('canvas'); v.width = Math.max(2, Math.round(w)); v.height = Math.max(2, Math.round(h)); const c = v.getContext('2d');
+      const g = c.createRadialGradient(w / 2, h * 0.48, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.32)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      const t = c.createLinearGradient(0, 0, 0, h * 0.35); t.addColorStop(0, 'rgba(255,255,255,.05)'); t.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = t; c.fillRect(0, 0, w, h * 0.35);
+      vinhetaCache[k] = v; }
+    ctx.drawImage(v, 0, 0, w, h);
+  };
   // composição completa da live
   let frozen = null, freezeUntil = 0;
   // câmera com a cadeira vazia (o streamer levantou do PC)
@@ -293,6 +303,7 @@
       if (L.away) camVazia(ctx, 0, 0, w, h); else P.webcam(ctx, 0, 0, w, h, { expr, t: tSec });
     } else {
       G[g.tela || g.sim](ctx, w, h, L.sim, L.away ? (L._awayT || (L._awayT = tSec)) : tSec, {});
+      P.acabamento(ctx, w, h);
       if (!L.away) L._awayT = 0;
       if (L.cam && L.layout !== 'sem') {
         const cw = L.layout === 'dividida' ? w * 0.42 : w * 0.24, ch = cw * 0.75;
@@ -328,17 +339,24 @@
       ctx.fillStyle = 'rgba(8,10,16,.78)'; rr(ctx, w * 0.3, h * 0.03, w * 0.4, h * 0.075, 6); ctx.fill();
       txt(ctx, 'JÁ VOLTO', w / 2, h * 0.068, Math.round(h * 0.04), '#fff', 'center', 800);
     }
-    // sobreposições
-    const s = SL.Equip.stats();
-    ctx.fillStyle = 'rgba(8,10,16,.7)'; rr(ctx, w * 0.015, h - h * 0.075, w * 0.3, h * 0.055, 6); ctx.fill();
-    txt(ctx, SL.G.player.channel + (SL.G.equip.soft.overlays ? '  ·  segue aí' : ''), w * 0.03, h - h * 0.047, Math.round(h * 0.028), '#fff', 'left', 700);
-    if (SL.G.equip.soft.overlays) { const goal = Math.max(10, Math.ceil((SL.G.ch.pulso.f + 1) / 50) * 50); ctx.fillStyle = 'rgba(8,10,16,.75)'; rr(ctx, w * 0.015, h * 0.02, w * 0.28, h * 0.05, 6); ctx.fill(); ctx.fillStyle = '#8b5cf6'; rr(ctx, w * 0.015, h * 0.02, w * 0.28 * (SL.G.ch.pulso.f / goal), h * 0.05, 6); ctx.fill(); txt(ctx, 'Meta: ' + SL.G.ch.pulso.f + '/' + goal + ' seguidores', w * 0.03, h * 0.045, Math.round(h * 0.024), '#fff', 'left', 700, 'Inter, Arial'); }
-    // qualidade baixa: pixelado e com ruído; rede ruim: carregando
+    // qualidade baixa: imagem suave e borrada como numa transmissão de verdade (antes eram quadradinhos), sem borrar as legendas da live
     const pres = Q => Q === '480p' ? 0.4 : 1;
     if (pres(L.quality) < 1 || L.tech.img < 35) {
       const sc = U.clamp(Math.min(pres(L.quality), 0.3 + L.tech.img / 100), 0.25, 1);
-      if (sc < 0.95) { const tmp = P._tmp || (P._tmp = document.createElement('canvas')); tmp.width = Math.max(32, Math.round(w * sc)); tmp.height = Math.max(18, Math.round(h * sc)); const tc = tmp.getContext('2d'); tc.drawImage(cv, 0, 0, tmp.width, tmp.height); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(tmp, 0, 0, cv.width, cv.height); ctx.restore(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+      if (sc < 0.95) { const tmp = P._tmp || (P._tmp = document.createElement('canvas')); tmp.width = Math.max(32, Math.round(w * sc)); tmp.height = Math.max(18, Math.round(h * sc)); const tc = tmp.getContext('2d'); tc.drawImage(cv, 0, 0, tmp.width, tmp.height); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(tmp, 0, 0, cv.width, cv.height); ctx.restore(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     }
+    // sobreposições
+    const s = SL.Equip.stats();
+    {   // faixa do canal no estilo de overlay de streamer: barra de cor, nome e @ da Twitch
+      const fs = Math.round(h * 0.027), nome = SL.G.player.channel, x0 = w * 0.015, y0 = h - h * 0.08, bh = h * 0.06;
+      ctx.font = '800 ' + fs + 'px Inter, Arial'; const tw = ctx.measureText(nome).width; const bw = tw + fs * 1.6 + (SL.G.equip.soft.overlays ? fs * 5 : 0);
+      ctx.fillStyle = 'rgba(10,10,16,.82)'; rr(ctx, x0, y0, bw, bh, bh * 0.22); ctx.fill();
+      const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8b5cf6';
+      ctx.fillStyle = acc; rr(ctx, x0, y0, bh * 0.14, bh, bh * 0.07); ctx.fill();
+      txt(ctx, nome, x0 + fs * 0.8, y0 + bh / 2, fs, '#fff', 'left', 800, 'Inter, Arial');
+      if (SL.G.equip.soft.overlays) txt(ctx, 'segue aí', x0 + fs * 1.1 + tw, y0 + bh / 2, Math.round(fs * 0.8), 'rgba(255,255,255,.6)', 'left', 600, 'Inter, Arial');
+    }
+    if (SL.G.equip.soft.overlays) { const goal = Math.max(10, Math.ceil((SL.G.ch.pulso.f + 1) / 50) * 50); ctx.fillStyle = 'rgba(8,10,16,.75)'; rr(ctx, w * 0.015, h * 0.02, w * 0.28, h * 0.05, 6); ctx.fill(); ctx.fillStyle = '#8b5cf6'; rr(ctx, w * 0.015, h * 0.02, w * 0.28 * (SL.G.ch.pulso.f / goal), h * 0.05, 6); ctx.fill(); txt(ctx, 'Meta: ' + SL.G.ch.pulso.f + '/' + goal + ' seguidores', w * 0.03, h * 0.045, Math.round(h * 0.024), '#fff', 'left', 700, 'Inter, Arial'); }
     if (L.ev.net > 0) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(w / 2, h / 2, h * 0.06, now / 200, now / 200 + 4.5); ctx.stroke(); txt(ctx, 'Conexão instável...', w / 2, h / 2 + h * 0.11, Math.round(h * 0.035), '#fff', 'center', 600, 'Inter, Arial'); }
     if (L.ev.mic) { ctx.fillStyle = 'rgba(255,77,94,.9)'; rr(ctx, w * 0.36, h * 0.02, w * 0.28, h * 0.055, 6); ctx.fill(); txt(ctx, 'MICROFONE SEM SINAL', w / 2, h * 0.048, Math.round(h * 0.026), '#fff', 'center', 800); }
     if (L.tech.smooth < 0.75) { freezeUntil = now + (1 - L.tech.smooth) * 500 * Math.random(); frozen = true; }
@@ -395,13 +413,30 @@
   };
 
   // ---------- papel de parede e fundo da tela inicial ----------
+  // papel de parede do PC (nov/2026): fundo escuro com aurora na cor de destaque, linhas de luz, grão fino e o nome do canal
+  let wallBase = null, wallKey = '';
   P.wallpaper = (cv, t) => {
-    const dpr = 1; const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
-    if (cv.width !== w) { cv.width = w * dpr; cv.height = h * dpr; }
-    const c = cv.getContext('2d');
-    c.fillStyle = grad(c, 0, 0, w, h, ['#151033', '#0b0d17', '#0d1a24']); c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 4; i++) { c.strokeStyle = ['rgba(139,92,246,.35)', 'rgba(25,211,197,.22)', 'rgba(255,61,129,.18)', 'rgba(76,195,255,.15)'][i]; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= w; x += 12) { const y = h * (0.45 + i * 0.09) + Math.sin(x / (160 + i * 40) + t * 0.0003 * (i + 1) + i) * 40; x === 0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
-    if (SL.G) { c.globalAlpha = 0.07; txt(c, SL.G.player.channel.toUpperCase(), w - 30, h - 70, Math.round(Math.min(90, w / 10)), '#fff', 'right', 800); c.globalAlpha = 1; }
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const acc = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#8b5cf6').trim();
+    const key = w + 'x' + h + acc + (SL.G ? SL.G.player.channel : '');
+    if (wallKey !== key) {
+      wallKey = key; wallBase = document.createElement('canvas'); wallBase.width = w; wallBase.height = h; const c = wallBase.getContext('2d');
+      c.fillStyle = grad(c, 0, 0, w, h, ['#0d0b1a', '#090a12', '#0a121a']); c.fillRect(0, 0, w, h);
+      const mancha = (x, y, r, cor) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, cor); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); };
+      mancha(w * 0.78, h * 0.22, Math.max(w, h) * 0.55, U.rgba(acc, 0.28)); mancha(w * 0.15, h * 0.95, Math.max(w, h) * 0.5, 'rgba(25,180,200,.14)'); mancha(w * 0.5, h * 0.55, Math.max(w, h) * 0.35, 'rgba(255,61,129,.07)');
+      // horizonte com grade em perspectiva
+      c.strokeStyle = U.rgba(acc, 0.1); c.lineWidth = 1; const hy = h * 0.72;
+      for (let i = -12; i <= 12; i++) { c.beginPath(); c.moveTo(w / 2 + i * w * 0.02, hy); c.lineTo(w / 2 + i * w * 0.16, h); c.stroke(); }
+      for (let i = 1; i < 9; i++) { const y = hy + (h - hy) * Math.pow(i / 9, 1.8); c.globalAlpha = 0.4 + i / 15; c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } c.globalAlpha = 1;
+      const hz = c.createLinearGradient(0, hy - 40, 0, hy + 20); hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(0.7, U.rgba(acc, 0.16)); hz.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = hz; c.fillRect(0, hy - 40, w, 60);
+      // grão fino
+      const r = U.mulberry(9); for (let i = 0; i < w * h / 90; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.018)' : 'rgba(0,0,0,.05)'; c.fillRect(r() * w, r() * h, 1, 1); }
+      if (SL.G) { c.globalAlpha = 0.06; txt(c, SL.G.player.channel.toUpperCase(), w - 30, h - 70, Math.round(Math.min(90, w / 10)), '#fff', 'right', 800, 'Inter, Arial'); c.globalAlpha = 1; }
+    }
+    const c = cv.getContext('2d'); c.drawImage(wallBase, 0, 0);
+    // fitas de luz se mexendo devagar
+    for (let i = 0; i < 3; i++) { c.strokeStyle = [U.rgba(acc, 0.32), 'rgba(25,211,197,.18)', 'rgba(255,61,129,.12)'][i]; c.lineWidth = 1.5; c.beginPath(); for (let x = 0; x <= w; x += 14) { const y = h * (0.42 + i * 0.07) + Math.sin(x / (220 + i * 60) + t * 0.00025 * (i + 1)) * h * 0.06 + Math.sin(x / 90 + i) * 3; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
   };
   // fundo do menu: você ao vivo no seu quarto, com a moldura da live (AO VIVO, público e chat)
   const MENU_CHAT = [['luisgameplays', 'que live boa!'], ['bia_ama', 'boa noite chat'], ['Bigode', 'Seja bem-vindo, chega mais!'], ['ze_trovao', 'joga demais'], ['carol.s', 'primeira vez aqui :)'], ['tetedev', 'qual o setup?'], ['mari_x', 'kkkkkkkk'], ['rafa_tecinfo', 'bora subir esse canal']];

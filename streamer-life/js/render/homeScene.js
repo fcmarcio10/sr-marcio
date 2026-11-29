@@ -501,9 +501,19 @@
       w.dec.forEach(dc => { if (dc.face === d || dc.face === '*') { dc.fn(c, fp, d); if (dc.obj) hits.push(bboxOf(x0, y1, x1, y1, 18, 48).concat(dc.obj)); } });
     }
   };
+  // topo das paredes com textura de reboco (manchas suaves e pontinhos), no lugar do cinza liso
+  let topoP = null;
+  const topoPat = c => {
+    if (topoP) return topoP;
+    const N = 96, g = document.createElement('canvas'); g.width = g.height = N; const x = g.getContext('2d'); const r = U.mulberry(31);
+    x.fillStyle = WALL_TOP; x.fillRect(0, 0, N, N);
+    for (let i = 0; i < 14; i++) { const cx = r() * N, cy = r() * N, rad = 8 + r() * 18; const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rad); gr.addColorStop(0, r() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, N, N); }
+    for (let i = 0; i < 700; i++) { x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.12)'; x.fillRect(r() * N, r() * N, 1, 1); }
+    topoP = c.createPattern(g, 'repeat'); return topoP;
+  };
   const drawWallTops = c => {
     atZ(c, WALLZ, () => {
-      c.fillStyle = WALL_TOP; c.beginPath(); walls.forEach(w => c.rect(w.r[0] - 0.3, w.r[1] - 0.3, w.r[2] - w.r[0] + 0.6, w.r[3] - w.r[1] + 0.6)); c.fill();
+      c.fillStyle = topoPat(c); c.beginPath(); walls.forEach(w => c.rect(w.r[0] - 0.3, w.r[1] - 0.3, w.r[2] - w.r[0] + 0.6, w.r[3] - w.r[1] + 0.6)); c.fill();
       const chuva = chovendo(); const tt = performance.now() / 1000;
       walls.forEach(w => { if (!w.win) return; const hz = w.skip.E || w.skip.W; c.fillStyle = chuva ? '#6f8394' : '#9fc6dd'; if (hz) c.fillRect(w.x * T + 3, w.y * T + 13, T - 6, 6); else c.fillRect(w.x * T + 13, w.y * T + 3, 6, T - 6);
         if (chuva) { c.fillStyle = 'rgba(220,235,255,.55)'; for (let i = 0; i < 4; i++) { const k = ((tt * (0.9 + i * 0.23) + i * 0.37 + w.x * 0.13) % 1); if (hz) c.fillRect(w.x * T + 5 + i * 6, w.y * T + 13 + k * 5, 0.8, 1.6); else c.fillRect(w.x * T + 14 + (i % 2) * 2.5, w.y * T + 4 + k * (T - 9), 0.8, 2); } } });

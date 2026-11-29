@@ -1252,3 +1252,37 @@ body.alto-contraste small, body.alto-contraste .muted, body.alto-contraste .tiny
 .ad2 .ad2-op b { font-size: 18px; } .ad2 .ad2-op small { font-size: 11px; color: var(--muted); } .ad2 .ad2-op em { font-style: normal; font-size: 12px; color: #34d399; }
 .ad2 .ad2-op.on { border-color: var(--accent); background: rgba(145,70,255,.2); box-shadow: 0 0 0 1px var(--accent) inset; }
 .ad2 .ad2-res { font-size: 12px; color: var(--muted); }
+
+/* ===================== ACABAMENTO PROFISSIONAL (nov/2026, fim) =====================
+   Botões com relevo leve (luz em cima, sombra embaixo), estados de passar o mouse e apertar,
+   cartões com borda fina e brilho no topo, janelas com cabeçalho em degradê suave, campos com
+   anel de foco na cor de destaque, abas com sublinhado e chips em pílula. Cores continuam lisas. */
+:root { --pro-borda: rgba(255, 255, 255, .07); --pro-borda2: rgba(255, 255, 255, .12); --pro-luz: inset 0 1px 0 rgba(255, 255, 255, .07); --pro-sombra: 0 1px 2px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .18); }
+.btn { box-shadow: var(--pro-luz), 0 1px 2px rgba(0, 0, 0, .35) !important; transition: background-color .14s, border-color .14s, transform .08s, box-shadow .14s, filter .14s !important; letter-spacing: .1px; }
+.btn:hover:not(:disabled) { filter: brightness(1.08); box-shadow: var(--pro-luz), 0 3px 10px rgba(0, 0, 0, .3) !important; }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(.99); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35) !important; }
+.btn.primary { background: var(--accent) !important; border-color: color-mix(in srgb, var(--accent) 70%, #fff) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent) !important; }
+.btn.ghost { box-shadow: none !important; }
+.btn:focus-visible, .chip:focus-visible, .tab:focus-visible, .input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { background: linear-gradient(180deg, rgba(255, 255, 255, .025), rgba(255, 255, 255, 0)) , var(--panel2, #181c25); border: 1px solid var(--pro-borda) !important; box-shadow: var(--pro-luz), var(--pro-sombra); border-radius: 12px; }
+.chip { border-radius: 999px !important; border: 1px solid var(--pro-borda2) !important; background: rgba(255, 255, 255, .04); transition: background-color .14s, border-color .14s, color .14s; }
+.chip:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .2) !important; }
+.chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent) !important; border-color: var(--accent) !important; color: #fff !important; }
+.input, input[type=text], input[type=number], select.input, textarea { border-radius: 8px !important; border: 1px solid var(--pro-borda2) !important; background: rgba(0, 0, 0, .25) !important; transition: border-color .14s, box-shadow .14s; }
+.input:focus, input[type=text]:focus, input[type=number]:focus, textarea:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent) !important; outline: none; }
+.tabs .tab { position: relative; border-radius: 6px 6px 0 0; transition: color .14s, background-color .14s; }
+.tabs .tab.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.win { box-shadow: 0 24px 64px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06), inset 0 1px 0 rgba(255, 255, 255, .06) !important; }
+.win .wh { background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0)), var(--panel2) !important; border-bottom: 1px solid var(--pro-borda); }
+.app-head { border-bottom: 1px solid var(--pro-borda); }
+.taskbar { box-shadow: 0 -1px 0 rgba(255, 255, 255, .06), 0 -8px 24px rgba(0, 0, 0, .35); }
+.taskbar .tb-start { box-shadow: var(--pro-luz), 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent) !important; }
+.desk-icons .di, .desk-icons button { transition: transform .12s, background-color .12s; }
+.desk-icons .di:hover, .desk-icons button:hover { transform: translateY(-2px); }
+.list .li { transition: background-color .12s; border-radius: 8px; }
+.list .li:hover { background: rgba(255, 255, 255, .035); }
+.tag { border-radius: 999px; border: 1px solid var(--pro-borda); }
+.toast { box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06) !important; }
+.modal { box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .06) !important; }
+.gbtn { box-shadow: var(--pro-luz), 0 4px 14px rgba(0, 0, 0, .35) !important; transition: transform .1s, border-color .14s, background-color .14s !important; }
+.gbtn:hover { transform: translateY(-1px) !important; }
