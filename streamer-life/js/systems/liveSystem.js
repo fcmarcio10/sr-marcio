@@ -39,11 +39,16 @@
     if (msg.vid) { const st = L.present.get(msg.vid); if (st) st.lastMsg = L.min; const v = SL.Viewers.byId(msg.vid); if (v) v.m.msg++; }
   };
   // modos do chat valem para toda fala de espectador (doações e superchats sempre passam)
-  const PASSA = ['donation', 'mod', 'streamer', 'superchat'];
+  // (fim de nov/2026) no "só emojis" até a mensagem que vem com doação/superchat vira emoji; no "só membros" só quem é membro escreve
+  const PASSA = ['mod', 'streamer'];
+  LV.ehMembro = v => !!(v && v.sub);
   LV.filtraModo = (L, msg) => {
     if (!msg.vid || PASSA.includes(msg.kind)) return true;
     const v = SL.Viewers.byId(msg.vid); if (v && v.mod) return true;
-    if (L.followersOnly && !(v && (v.fol || v.npc))) return false;       // quem não segue não consegue escrever (amigos sempre seguem)
+    const doacao = msg.kind === 'donation' || msg.kind === 'superchat';
+    if (!doacao && L.followersOnly && !(v && (v.fol || v.npc))) return false;       // quem não segue não consegue escrever (amigos sempre seguem)
+    if (!doacao && L.membersOnly && !LV.ehMembro(v)) return false;                     // só membros (inscritos) escrevem
+    if (L.emoteOnly && doacao) { if ((msg.raw || '').trim() && !/^(:[a-z]+:\s?)+$/.test(msg.raw.trim())) { msg.raw = U.shuffle(LV.EMOTES.slice()).slice(0, U.ri(1, 3)).join(' '); msg.html = SL.Chat.html(msg.raw); } return true; }
     if (L.emoteOnly && !/^(:[a-z]+:\s?)+$/.test((msg.raw || '').trim())) {
       msg.raw = U.shuffle(LV.EMOTES.slice()).slice(0, U.ri(1, 3)).join(' '); msg.html = SL.Chat.html(msg.raw); msg.q = null; msg.qd = null; msg.intent = 'emote'; if (msg.kind !== 'reply_got') msg.kind = 'msg';
     }
@@ -96,7 +101,7 @@
       stats: { fol: 0, subs: 0, don: 0, donN: 0, msgs: 0, ads: 0, adRev: 0, newV: 0, chatters: new Set(), raid: 0 },
       chat: [], questions: [], donations: [], newcomers: [], moments: [], best: [],
       ev: { net: 0, mic: 0, paused: 0, celeb: null, celebT: 0, boost: 0, raidIn: 0, compNotified: false, discussion: null, endWarned: false },
-      log: [], poll: null, challenge: null, risky: 0, focus: false, followersOnly: !!P.followersOnly, trolls: new Set(), toxic: 0, ctxQ: null,
+      log: [], poll: null, challenge: null, risky: 0, focus: false, followersOnly: !!P.followersOnly, membersOnly: !!(P.membersOnly && P.afil), trolls: new Set(), toxic: 0, ctxQ: null,
       promisesMade: [], sponsors: {}, srcHint: null, alerts: [],
     };
     L.tech = SL.Equip.streamQuality(g, L.quality, L.cam, L.ev);
@@ -173,6 +178,7 @@
     const L = LV.cur, P = G().ch.pulso;
     // teto pelo tamanho do canal (sugestão 7): canal pequeno não recebe R$ 900 de uma vez
     const teto = LV.tetoDoacao();
+    if (L.membersOnly && !LV.ehMembro(v)) return;   // só membros: quem não é membro não manda mensagem com doação
     amount = LV.valorBR(Math.min(amount, teto));
     P.bal += amount * 0.95; L.stats.don += amount; L.stats.donN++;
     if (v) { v.m.don += amount; v.m.ld = SL.Clock.day(); const st = L.present.get(v.id); if (st) st.thanked = false; }
@@ -180,12 +186,13 @@
     // superchat: a partir de R$ 5 a mensagem é lida em voz alta (vozes gravadas no ElevenLabs)
     let sc = null;
     if (amount >= LV.scMin() - 0.001) { L.scUsados = L.scUsados || []; const pool = LV.SUPERCHATS.filter(x => !L.scUsados.includes(x.id)); sc = U.pick(pool.length ? pool : LV.SUPERCHATS); L.scUsados.push(sc.id); text = sc.t; }
+    if (L.emoteOnly) text = U.shuffle(LV.EMOTES.slice()).slice(0, U.ri(1, 3)).join(' ');   // só emojis: a mensagem da doação também
     const msg = SL.Chat.msg(v, text, { kind: 'donation', amount, u, badges: v ? undefined : [] });
     if (sc) msg.sc = sc.id;
     pushMsg(msg, 0.1);
     L.donations.push({ msgId: msg.id, vid: v ? v.id : null, u, amount, at: L.min, thanked: false });
     if (!sc) L.alerts.push({ k: 'don', u, amount, text: '' }); // o superchat ganha o alerta próprio, junto com a voz (um atrás do outro)
-    if (sc) SL.bus.emit('live:superchat', { id: sc.id, u, amount, text: sc.t }); else if (SL.audio) SL.audio.play('donate');
+    if (sc) SL.bus.emit('live:superchat', { id: sc.id, u, amount, text: L.emoteOnly ? '' : sc.t, html: L.emoteOnly ? SL.Chat.html(text) : null }); else if (SL.audio) SL.audio.play('donate');
     L.hype = U.clamp(L.hype + Math.min(12, 2 + amount / 10), 0, 100);
   };
 
@@ -396,15 +403,17 @@
   LV.pushMsg = (m, d) => pushMsg(m, d);
   // modos do chat: todos, só seguidores ou só emojis
   LV.EMOTES = [':hype:', ':fogo:', ':palmas:', ':gg:', ':riso:', ':coracao:', ':nossa:', ':susto:'];
-  LV.chatMode = () => { const L = LV.cur; return !L ? 'todos' : L.emoteOnly ? 'emotes' : L.followersOnly ? 'seguidores' : 'todos'; };
+  LV.chatMode = () => { const L = LV.cur; return !L ? 'todos' : L.emoteOnly ? 'emotes' : L.membersOnly ? 'membros' : L.followersOnly ? 'seguidores' : 'todos'; };
   LV.setChatMode = modo => {
     const L = LV.cur; if (!L) return;
-    L.followersOnly = modo === 'seguidores'; L.emoteOnly = modo === 'emotes'; G().ch.pulso.followersOnly = L.followersOnly;
+    if (modo === 'membros' && !G().ch.pulso.afil) return 'Só dá para ter membros depois de virar afiliado(a).';
+    L.followersOnly = modo === 'seguidores'; L.emoteOnly = modo === 'emotes'; L.membersOnly = modo === 'membros'; G().ch.pulso.followersOnly = L.followersOnly; G().ch.pulso.membersOnly = L.membersOnly;
     if (L.followersOnly) { L.trolls.forEach(id => { const v = SL.Viewers.byId(id); if (v && !v.fol) L.present.delete(id); }); L.trolls.clear(); }
     if (L.emoteOnly) L.trolls.clear();
     // o que já estava na fila para aparecer também segue o modo novo
     LV.queue = LV.queue.filter(q => q.msg.kind === 'streamer' || LV.filtraModo(L, q.msg));
-    sys('alert', modo === 'seguidores' ? 'Chat só para seguidores' : modo === 'emotes' ? 'Chat só com emojis' : 'Chat aberto para todos');
+    if (L.membersOnly) { L.trolls.forEach(id => { const v = SL.Viewers.byId(id); if (v && !v.sub) L.present.delete(id); }); L.trolls.clear(); if (L.conversas) L.conversas = []; }
+    sys('alert', modo === 'seguidores' ? 'Chat só para seguidores' : modo === 'membros' ? 'Chat só para membros' : modo === 'emotes' ? 'Chat só com emojis' : 'Chat aberto para todos');
   };
 
   // ---------- minuto a minuto ----------

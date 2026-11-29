@@ -242,13 +242,14 @@
       else if (v.moments.length && U.chance(0.3)) pool = T.moment;
       else if (v.views < 30 && U.chance(0.3)) pool = T.first;
       else if (U.chance(0.12)) pool = T.pergunta;
+      else if (T.papo && U.chance(0.1)) pool = T.papo;   // comentários sobre outras coisas (de onde assiste, a hora, a vida)
       else pool = q >= 75 ? T.great : q >= 55 ? T.good : q >= 35 ? T.meh : T.bad;
       const fans = G0.viewers.list.filter(x => x.fol && !x.ban);
       const who = fans.length && U.chance(0.55) ? U.pick(fans) : null;
       const u = who ? who.u : SL.Viewers.genIdentity().u;
       const ant = v.comments.length && U.chance(0.2) ? U.pick(v.comments) : null;   // seguidores conversando nos comentários
-      const text = ant && ant.u !== u ? U.pick(D.T.respostasComentario).replace('{u}', ant.u) : U.pick(pool).replace('{m}', (U.pick(v.moments) || 'aquele momento').toLowerCase());
-      v.comments.push({ id: U.uid('c'), u, vid: who ? who.id : null, text, t: G0.time.t, likes: U.ri(0, Math.max(1, Math.round(v.views / 200))), heart: false, reply: null });
+      const text = ant && ant.u !== u ? U.pick(ant.papo && D.T.respostasPapo ? D.T.respostasPapo : D.T.respostasComentario).replace('{u}', ant.u) : U.pick(pool).replace('{m}', (U.pick(v.moments) || 'aquele momento').toLowerCase());
+      v.comments.push({ id: U.uid('c'), u, vid: who ? who.id : null, text, papo: pool === T.papo && !ant, t: G0.time.t, likes: U.ri(0, Math.max(1, Math.round(v.views / 200))), heart: false, reply: null });
     }
     if (v.comments.length > 30) v.comments.splice(0, v.comments.length - 30);
   };

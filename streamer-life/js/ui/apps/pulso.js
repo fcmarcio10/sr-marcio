@@ -231,7 +231,7 @@
     const b = (k, label, icon, cls, title) => `<button class="btn ${cls || ''}" data-la="${k}" title="${esc(title || '')}">${ic(icon, 15)}${label}</button>`;
     const k = (key, label, icon, cls, title) => `<button class="lbtn ${cls || ''}" data-la="${key}" title="${esc(title || label)}">${ic(icon, 15)}<span>${label}</span></button>`;
     // live simples: você fala sozinho e o público conversa entre si; ficam só estes botões
-    const modo = SL.Live.chatMode(); const modoTxt = { todos: 'Chat livre', seguidores: 'Só seguidores', emotes: 'Só emojis' }[modo];
+    const modo = SL.Live.chatMode(); const modoTxt = { todos: 'Chat livre', seguidores: 'Só seguidores', membros: 'Só membros', emotes: 'Só emojis' }[modo];
     const acts = [k('challenge', L.challenge ? 'Em desafio' : 'Desafio', 'trophy', L.challenge ? 'on' : ''), k('ad', L.ev.ad ? 'No intervalo' : (adFalta > 0 ? 'Anúncios · ' + adFalta + ' min' : 'Anúncios') + (adAuto ? ' · auto' : ''), 'ads', L.ev.ad ? 'on' : adFalta > 0 ? 'espera' : '', 'Intervalo de anúncios de 30, 60 ou 120 segundos')];
     if (contracts.length) acts.push(k('sponsor', 'Patrocínio', 'brief', '', 'Mencionar patrocinador'));
     acts.push(k('chatmode', modoTxt, 'shield', modo !== 'todos' ? 'on' : '', 'Quem pode escrever no chat'));
@@ -273,7 +273,7 @@
     if (k === 'ad') return menu(t, () => { const L2 = LVs.cur; if (!LVs.adsLiberado()) return 'Anúncios (trancados)'; const falta = Math.ceil(LVs.adEspera()); return L2 && L2.ev.ad ? 'Intervalo passando agora' : falta > 0 ? 'Anúncios (próximo em ' + falta + ' min)' : 'Anúncios'; },
       () => { const L2 = LVs.cur; if (!L2) return []; if (!LVs.adsLiberado()) return [{ label: 'Liberam quando você virar afiliado(a)', icon: 'lock', desc: 'Veja o caminho na Twitch > Conquistas', disabled: true, fn: () => {} }]; const c = LVs.autoCfg(); const falta = LVs.adEspera(); return [{ label: 'Rodar um intervalo agora (' + c.seg + ' s)', icon: 'ads', desc: '≈ ' + U.money(LVs.adValor(c.seg, L2.viewers)) + ' · cai na conta no dia 21', disabled: falta > 0 || !!L2.ev.ad, fn: () => LVs.ad(c.seg) }, { label: 'Configurar anúncios', icon: 'settings', desc: c.on ? c.porHora + ' por hora de ' + c.seg + ' s' : 'Desligados', fn: () => LUI.janela('anuncios') }]; });
     if (k === 'fonly') LVs.toggleFollowersOnly();
-    if (k === 'chatmode') return menu(t, 'Quem pode escrever no chat', [['todos', 'Todos', 'Chat aberto', 'chat'], ['seguidores', 'Só seguidores', 'Menos trolls, menos gente nova falando', 'shield'], ['emotes', 'Só emojis', 'Sem textos: só emojis, sem trolls', 'star']].map(([id, label, desc, icon]) => ({ label: label + (LVs.chatMode() === id ? ' (agora)' : ''), desc, icon, fn: () => LVs.setChatMode(id) })));
+    if (k === 'chatmode') return menu(t, 'Quem pode escrever no chat', [['todos', 'Todos', 'Chat aberto', 'chat'], ['membros', 'Só membros', SL.G.ch.pulso.afil ? 'Só quem é membro (inscrito) escreve' : 'Precisa ser afiliado(a) para ter membros', 'crown'], ['seguidores', 'Só seguidores', 'Menos trolls, menos gente nova falando', 'shield'], ['emotes', 'Só emojis', 'Sem textos: só emojis, sem trolls', 'star']].map(([id, label, desc, icon]) => ({ label: label + (LVs.chatMode() === id ? ' (agora)' : ''), desc, icon, disabled: id === 'membros' && !SL.G.ch.pulso.afil, fn: () => LVs.setChatMode(id) })));
     if (k === 'mic') LVs.fixMic();
     if (k === 'netq') LVs.fixNet('qualidade');
     if (k === 'netr') LVs.fixNet('roteador');
@@ -300,7 +300,7 @@
     if (!liga) { LUI._aqT = performance.now() + 400; return; }
     al.querySelectorAll('.lalert').forEach(x => x.remove());
     const d = document.createElement('div'); d.className = 'lalert sc';
-    d.innerHTML = '<span class="sc-al"><b>SUPERCHAT ' + U.money(s.amount) + '</b><span>@' + esc(s.u) + '</span><em>' + esc(s.text) + '</em></span>';
+    d.innerHTML = '<span class="sc-al"><b>SUPERCHAT ' + U.money(s.amount) + '</b><span>@' + esc(s.u) + '</span>' + (s.html ? '<em>' + s.html + '</em>' : s.text ? '<em>' + esc(s.text) + '</em>' : '') + '</span>';
     al.appendChild(d);
   };
   SL.bus.on('live:end', () => { LUI._scOn = false; if (SL.audio && SL.audio.paraSuperchats) SL.audio.paraSuperchats(); });

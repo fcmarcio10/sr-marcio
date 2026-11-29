@@ -113,3 +113,10 @@
   soma(T.vcomments.bad, ['O começo demora demais', 'Não entendi o propósito', 'Volta com os vídeos antigos']);
   T.vcomments.pergunta = ['Que jogo é esse?', 'Qual programa você usa pra editar?', 'Vai ter live hoje?', 'Quanto tempo levou pra fazer?', 'Onde compra essa cadeira?'];
 })(window.SL);
+
+// (fim de nov/2026) comentários de vídeo sobre outras coisas e respostas entre quem comenta
+(function (SL) {
+  const T = SL.D.T;
+  T.vcomments.papo = ['Assistindo isso às 3 da manhã em vez de dormir', 'Quem tá vendo em 2027?', 'Vim pelo TikTok e fiquei', 'Assistindo no ônibus indo pro trabalho', 'Meu irmão que me mostrou esse canal', 'Assistindo no intervalo da faculdade', 'Alguém de Minas por aqui?', 'Comentando pra ajudar no algoritmo', 'Vídeo perfeito pra assistir jantando', 'Meu gato assistiu comigo', 'Choveu o dia todo aqui, salvou meu dia', 'Quem mais coloca no 2x e depois volta pro normal?', 'Primeira vez que comento em um vídeo', 'Esse canal merece muito mais inscritos'];
+  T.respostasPapo = ['@{u} eu também kkkk', '@{u} de BH aqui!', '@{u} somos dois', '@{u} vai dormir kkkk', '@{u} o algoritmo agradece', '@{u} mesmo caminho que eu', '@{u} gato tem bom gosto', '@{u} isso, ajuda o canal', '@{u} de Juiz de Fora presente', '@{u} merece mesmo'];
+})(window.SL);
