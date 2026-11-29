@@ -11,6 +11,7 @@
     hud.innerHTML = `<div class="hud-tl">
         <div class="hud-top"><button class="hud-me" data-h="me" title="Sua carreira"><canvas></canvas><span class="hm-t"><b class="ellipsis"></b><small class="ellipsis"></small></span></button>
         <button class="hud-money" data-h="bank" title="Bank">${UI.ic('money', 14)}<span class="mv"></span></button></div>
+        <div class="hud-data" title="Data do jogo: o dia só vira quando você dorme">${UI.ic('calendar', 12)}<span class="hd-t"></span></div>
         <div class="hud-needs">${SL.Life.NEEDS.map(nd => `<div class="hn" data-k="${nd.k}" title="${nd.label}"><span class="hn-i" style="color:${nd.color}">${UI.ic(nd.icon, 14)}</span><span class="hn-l">${nd.label}</span><div class="hn-b"><i style="background:${nd.color}"></i></div></div>`).join('')}</div>
       </div>
       <div class="hud-tc">
@@ -23,7 +24,7 @@
         <button class="gbtn" data-h="menu" title="Menu (Esc)">${UI.ic('more', 20)}<span>Menu</span></button>
       </div>
       <div class="hud-live" hidden></div>`;
-    refs = { cv: $('.hud-me canvas', hud), name: $('.hud-me b', hud), tier: $('.hud-me small', hud), meta: $('.hud-meta', hud), mt: $('.hud-meta b', hud), mbar: $('.hud-meta .hm-bar i', hud), mr: $('.hud-meta .hm-r', hud), speeds: $('.hud-clock .speeds', hud), money: $('.hud-money', hud), mv: $('.mv', hud), badge: $('[data-h="phone"] .badge', hud), act: $('.hud-act', hud), pc: $('[data-h="pc"]', hud), bars: SL.Life.NEEDS.map(nd => ({ nd, el: $('.hn[data-k="' + nd.k + '"]', hud) })) };
+    refs = { data: $('.hud-data .hd-t', hud), cv: $('.hud-me canvas', hud), name: $('.hud-me b', hud), tier: $('.hud-me small', hud), meta: $('.hud-meta', hud), mt: $('.hud-meta b', hud), mbar: $('.hud-meta .hm-bar i', hud), mr: $('.hud-meta .hm-r', hud), speeds: $('.hud-clock .speeds', hud), money: $('.hud-money', hud), mv: $('.mv', hud), badge: $('[data-h="phone"] .badge', hud), act: $('.hud-act', hud), pc: $('[data-h="pc"]', hud), bars: SL.Life.NEEDS.map(nd => ({ nd, el: $('.hn[data-k="' + nd.k + '"]', hud) })) };
     hud.onclick = e => {
       if (HUD.locked()) return;
       const b = e.target.closest('[data-h],[data-speed],[data-actstop]'); if (!b) return; SL.audio.play('click');
@@ -60,7 +61,8 @@
     }
     const aoVivo = !!(SL.Live && SL.Live.cur); if (refs.speeds.hidden === aoVivo) refs.speeds.hidden = !aoVivo;
     refs.name.textContent = G.player.channel; refs.tier.textContent = SL.Career.tierName();
-    refs.mv.textContent = U.money0(G.money); refs.money.classList.toggle('neg', G.money < 0);
+    refs.mv.textContent = U.moneyK(G.money); refs.money.title = 'Bank · ' + U.money(G.money);
+    if (refs.data && SL.Calendario) { const tx = SL.Calendario.texto(); if (refs.data.textContent !== tx) refs.data.textContent = tx; } refs.money.classList.toggle('neg', G.money < 0);
     const un = SL.Notify.unread(); refs.badge.hidden = !un; refs.badge.textContent = un > 99 ? '99+' : un;
     refs.bars.forEach(({ nd, el }) => { const raw = G.needs[nd.k]; const v = nd.tired ? 100 - raw : raw; const bad = nd.tired ? v > 75 : v < 22; const i = el.querySelector('i'); i.style.width = v + '%'; el.classList.toggle('low', bad); });
     refs.pc.hidden = G.loc.area !== 'casa';

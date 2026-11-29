@@ -60,12 +60,8 @@
     if (!somSc && it.som) A.play('donate');
     if (it.onStart) try { it.onStart(); } catch (e) { /* tela fechada */ }
     const fim = () => { if (vez !== vezSc || !tocandoSc) return; tocandoSc = false; atualSc = null; if (it.onEnd) try { it.onEnd(); } catch (e) { /* tela fechada */ } timersSc.push(setTimeout(proximoSc, 500)); };
-    timersSc.push(setTimeout(() => {
-      if (vez !== vezSc) return;
-      const a = A.arquivo(it.id, it.vol || 1); atualSc = a;
-      if (!a) { timersSc.push(setTimeout(fim, 3500)); return; }
-      a.onended = fim; a.onerror = fim; timersSc.push(setTimeout(fim, 12000));
-    }, it.som ? 1100 : 0));
+    // nov/2026 (pedido do dono): superchat sem voz nenhuma, só o som de chegada; o alerta fica 5 s na tela
+    timersSc.push(setTimeout(fim, 5000));
   };
   A.superchat = (id, onStart, onEnd) => { if (filaSc.length < 8) filaSc.push({ id, som: true, onStart, onEnd }); proximoSc(); };
   // corta na hora (live encerrada, PC desligado por sono/fome/sede, sair de casa)

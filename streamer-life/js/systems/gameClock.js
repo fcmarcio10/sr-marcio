@@ -7,7 +7,7 @@
   // nov/2026: o relógio anda 2x mais devagar (normal: 1 minuto do jogo a cada 4 segundos; 1 hora do jogo = 4 minutos)
   C.SPEEDS = [0, 0.25, 0.75];      // minutos de jogo por segundo real
   C.ACT_MULT = [0, 1, 3];          // atividades (dormir, banho...) andam no ritmo delas, multiplicado pela velocidade escolhida
-  C.LIVE_SPEEDS = [0, 0.25, 1.95]; // durante a live: o 3x acelera 160% a mais (pedido do dono)
+  C.LIVE_SPEEDS = [0, 0.25, 3.51];   // nov/2026: o 3x ficou 80% mais rápido (era 1,95) // durante a live: o 3x acelera 160% a mais (pedido do dono)
   // nov/2026 (pedido do dono): sem relógio e sem dias na tela. O tempo só anda quando você faz alguma coisa
   // (dormir, comer, editar, live...). Parado pela casa ou mexendo no PC, nada passa. As velocidades só existem na live.
   C.RITMO = 2;                      // atividades fora da live: ritmo próprio x2 (antes: x1 no normal, x3 no 3x)

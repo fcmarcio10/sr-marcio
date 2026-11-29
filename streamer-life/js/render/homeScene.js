@@ -808,7 +808,9 @@
   // mosaico de censura (como nos jogos de simulação): quadradinhos da cor da pele que tremem
   const censura = (c, skin, sit, t) => {
     // só um quadradinho de mosaico sobre o quadril (antes era uma caixa marrom cobrindo o corpo inteiro)
-    const cell = 2.3, fr = Math.floor(t * 4); const x0 = sit ? 3 : 2.5, x1 = sit ? 12.2 : 10.5, y0 = sit ? -6.2 : -5.2, y1 = -y0;
+    const cell = 2.4, fr = Math.floor(t * 4);
+    // nov/2026: 20% maior (em volta do mesmo centro)
+    const cx0 = sit ? 7.6 : 6.5, mw = (sit ? 9.2 : 8) * 1.2 / 2, mh = (sit ? 12.4 : 10.4) * 1.2 / 2; const x0 = cx0 - mw, x1 = cx0 + mw, y0 = -mh, y1 = mh;
     c.save(); c.beginPath(); rr(c, x0, y0, x1 - x0, y1 - y0, 2); c.clip();
     for (let i = 0; x0 + i * cell < x1; i++) for (let j = 0; y0 + j * cell < y1; j++) {
       const v = (hv(i + fr, j, 3) - 0.5) * 0.4; c.fillStyle = sh(skin, v - 0.06); c.fillRect(x0 + i * cell, y0 + j * cell, cell + 0.2, cell + 0.2);

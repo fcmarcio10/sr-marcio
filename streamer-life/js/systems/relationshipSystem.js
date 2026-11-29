@@ -124,7 +124,14 @@
     parque: { label: 'Passear no parque', place: 'parque', cost: 0, dur: 80 },
     jogar: { label: 'Jogar online juntos', place: 'pc', cost: 0, dur: 120 },
     visita: { label: 'Visitar a casa', place: 'amigos', cost: 0, dur: 120 },
+    cinema: { label: 'Ver um filme no cinema', place: 'shopping', cost: 32, dur: 140 },
+    academia: { label: 'Treinar juntos', place: 'academia', cost: 25, dur: 60 },
+    evento: { label: 'Ir num evento na Expo', place: 'expo', cost: 40, dur: 120 },
+    lanche: { label: 'Comer um lanche', place: 'shopping', cost: 29, dur: 50 },
   };
+  // o que cada amigo gosta de chamar para fazer
+  R.GOSTOS = { duda: ['cafe', 'parque', 'visita', 'cinema', 'lanche', 'evento'], rafa: ['jogar', 'visita', 'evento', 'academia', 'lanche'] };
+  R.CONVITE_INTERVALO = 6;   // dias do jogo, no mínimo, entre um convite e outro do mesmo amigo
   R.invite = (id, kind) => {
     const r = R.get(id); const def = R.def(id); const I = R.INVITES[kind]; if (!r || !I) return { ok: false, line: '...' };
     if (kind === 'visita' && !['duda', 'rafa'].includes(id)) return { ok: false, line: 'Melhor combinar em outro lugar.' };
@@ -270,9 +277,9 @@
       }
       case 'mae_novidade': { const r = R.get('mae'); r.aff += 3; r.last = G0.time.t; reply(SL.Social.totalFollowers() > 500 ? 'Já tem ' + U.num(SL.Social.totalFollowers()) + ' pessoas te seguindo?! Vou contar pra todo mundo!' : 'Que orgulho! Continua assim.'); break; }
       case 'amigo_sim': { const res = R.invite(id, m.data.kind); if (!res.ok) { const r = R.get(id); r.plan = { kind: m.data.kind, place: m.data.place, t: G0.time.t, romantic: false }; } reply('Combinado então! Vá quando puder.'); break; }
-      case 'amigo_nao': { const r = R.get(id); r.flags.declines = (r.flags.declines || 0) + 1; r.aff -= 2; if (r.flags.declines >= 3) { r.flags.conflict = 1; r.flags.declines = 0; reply('Você sempre tá ocupado(a) pra mim, né? Tudo bem.'); remember(r, 'conflito', 'bad', 'se sentiu deixado(a) de lado'); } else reply('Ah, tudo bem. Fica pra próxima.'); break; }
+      case 'amigo_nao': { reply(U.pickNovo(['Tranquilo, fica pra próxima!', 'Sem problema, a gente marca outro dia.', 'De boa! Quando der você me fala.', 'Beleza, descansa aí.', 'Suave, outro dia a gente vê.'], 'recusa_' + id)); break; }   // nov/2026: recusar não tira amizade
       case 'parceiro_sim': { const r = R.get(id); r.rom = U.clamp(r.rom + 3, 0, 100); reply('Te espero no restaurante! :)'); r.plan = { kind: 'jantar', place: 'restaurante', t: G0.time.t, romantic: true }; break; }
-      case 'parceiro_nao': { const r = R.get(id); r.rom -= 4; r.aff -= 2; reply('Hm. Tá bom.'); break; }
+      case 'parceiro_nao': { reply(U.pickNovo(['Tudo bem, outro dia então.', 'Entendo, você tá cheio(a) de coisa. Depois a gente vê.', 'Tá bom! Descansa.'], 'recusa_par')); break; }
       default: if (SL.Sponsors && optId.startsWith('of_')) SL.Sponsors.onDm(threadId, m, optId); else if (SL.Events && optId.startsWith('ev_')) SL.Events.onDm(threadId, m, optId);
     }
     SL.bus.emit('dm', th);
@@ -303,19 +310,29 @@
       if ((r.stage === 'amigo' || r.stage === 'melhor_amigo') && since > 10) r.aff = U.clamp(r.aff - 0.6, -100, 100);
       if (r.stage === 'namorando') {
         const tg = (t - (r.flags.lastTogether || t)) / 1440;
-        if (tg > 5 && U.chance(0.35)) SL.Social.dm(id, U.pickNovo(D.T.npcMsgs.partner, 'npc_partner'), [{ id: 'parceiro_sim', label: 'Marcar um jantar' }, { id: 'parceiro_nao', label: 'Hoje não dá' }]);
+        if (tg > 5 && U.chance(0.08) && day - (r.flags.convDia == null ? -99 : r.flags.convDia) >= 4 && (r.flags.convDia = day) >= 0) SL.Social.dm(id, U.pickNovo(D.T.npcMsgs.partner, 'npc_partner'), [{ id: 'parceiro_sim', label: 'Marcar um jantar' }, { id: 'parceiro_nao', label: 'Hoje não dá' }]);
         if (tg > 10) { r.rom = U.clamp(r.rom - 2.5, 0, 100); if (!r.flags.conflict && U.chance(0.25)) { r.flags.conflict = 1; SL.Social.dm(id, 'A gente precisa conversar. Você só tem tempo pro canal.', null); remember(r, 'conflito', 'bad', 'reclamou da falta de atenção'); } }
         if (r.rom < 25 && U.chance(0.2)) { R.breakUp(id); SL.Social.dm(id, 'Acho melhor a gente terminar. Desculpa.', null); SL.notify({ cat: 'pessoas', icon: 'heart', title: 'Fim do namoro', text: R.name(id) + ' terminou com você.' }); }
       }
       updateStage(id);
     }
     // mensagens espontâneas
-    if (U.chance(0.22)) SL.Social.dm('mae', U.pickNovo(D.T.npcMsgs.mae, 'npc_mae'), [{ id: 'mae_ligar', label: 'Ligar para ela (20 min)' }, { id: 'mae_novidade', label: 'Contar as novidades' }].concat(G0.money < 400 ? [{ id: 'mae_dinheiro', label: 'Pedir uma ajuda com as contas' }] : []));
+    if (U.chance(0.1)) SL.Social.dm('mae', U.pickNovo(D.T.npcMsgs.mae, 'npc_mae'), [{ id: 'mae_ligar', label: 'Ligar para ela (20 min)' }, { id: 'mae_novidade', label: 'Contar as novidades' }].concat(G0.money < 400 ? [{ id: 'mae_dinheiro', label: 'Pedir uma ajuda com as contas' }] : []));
+    // convites dos amigos (nov/2026: ~80% menos que antes; cada amigo espera alguns dias; às vezes passam semanas sem chamar)
+    const ocupado = (G0.flags.conviteFolga || 0) > day;
+    if (!ocupado && U.chance(0.04)) G0.flags.conviteFolga = day + U.ri(4, 9);   // fase em que ninguém chama para nada
+    const cansado = G0.needs.energia < 25 || (SL.Live && SL.Live.cur);
     ['duda', 'rafa'].forEach(id => {
-      const r = G0.rel[id]; if (!r || r.plan || !U.chance(0.12 + r.aff / 600)) return;
-      const kind = id === 'rafa' ? U.pick(['jogar', 'visita']) : U.pick(['cafe', 'parque', 'visita']);
+      const r = G0.rel[id]; if (!r || r.plan || ocupado || cansado) return;
+      if (day - (r.flags.convDia == null ? -99 : r.flags.convDia) < R.CONVITE_INTERVALO) return;
+      if ((r.flags.agenda || 0) > day) return;                                   // o amigo também tem a vida dele
+      if (U.chance(0.15)) { r.flags.agenda = day + U.ri(2, 5); return; }
+      if (!U.chance((0.12 + r.aff / 600) * 0.2)) return;
+      const ops = (R.GOSTOS[id] || ['cafe']).filter(k => k !== r.flags.convUlt);
+      const kind = U.pick(ops);
       const place = kind === 'visita' ? (id === 'rafa' ? 'rafa' : 'amigos') : R.INVITES[kind].place;
-      SL.Social.dm(id, U.pickNovo(D.T.npcMsgs[id], 'npc_' + id) + ' (' + R.INVITES[kind].label.toLowerCase() + '?)', [{ id: 'amigo_sim', label: 'Topar' }, { id: 'amigo_nao', label: 'Recusar' }], { data: { kind, place } });
+      r.flags.convDia = day; r.flags.convUlt = kind;
+      SL.Social.dm(id, U.pickNovo(D.T.npcMsgs[id], 'npc_' + id) + ' (' + R.INVITES[kind].label.toLowerCase() + '?)', [{ id: 'amigo_sim', label: 'Topar' }, { id: 'amigo_nao', label: 'Agora não dá' }], { data: { kind, place } });
     });
     const crush = Object.keys(G0.rel).find(id => G0.rel[id].stage === 'interesse' && !G0.rel[id].plan);
     if (crush && U.chance(0.2)) SL.Social.dm(crush, U.pickNovo(D.T.npcMsgs.crush, 'npc_crush'), null);

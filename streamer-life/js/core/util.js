@@ -64,6 +64,15 @@ window.SL = window.SL || {};
   const nf1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const nfm = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   U.money = v => (v < 0 ? '-R$ ' : 'R$ ') + nfm.format(Math.abs(v));
+  // dinheiro abreviado para lugares pequenos (HUD, widgets, saldo do topo): 999,99 · 1K · 3,7K · 999,9K · 1M · 1B · 1T.
+  // Só muda o que aparece; o valor guardado continua completo.
+  U.moneyK = v => {
+    const s = v < 0 ? '-R$ ' : 'R$ ', a = Math.abs(v);
+    if (a < 1000) return s + nfm.format(a);
+    const un = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(([n]) => a >= n);
+    const x = Math.floor(a / un[0] * 10) / 10;
+    return s + (x % 1 ? x.toFixed(1).replace('.', ',') : String(x)) + un[1];
+  };
   U.money0 = v => Math.abs(v - Math.round(v)) > 0.004 ? U.money(v) : (v < 0 ? '-R$ ' : 'R$ ') + nf0.format(Math.abs(Math.round(v))); // com centavos só quando tem (preços ,99)
   U.int = v => nf0.format(Math.round(v));
   U.num = v => {

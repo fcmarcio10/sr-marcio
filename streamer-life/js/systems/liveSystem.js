@@ -1083,7 +1083,7 @@
       graph: sample(L.graph, 60), hype: sample(L.hypeG, 60), best: L.best.slice(0, 5).map(m => ({ txt: m.txt, clip: m.clip, type: m.type })), reason: reason || 'normal', record, promises: L.promisesMade.length, cortes };
     G0.lives.push(sum); U.cap_list(G0.lives, 120);
     // repasse na hora (antes era toda segunda-feira): doações, inscrições e anúncios caem na conta
-    if (P.bal >= 0.01) { const v = Math.round(P.bal * 100) / 100; P.bal = 0; SL.Econ.add(v, 'doacoes', 'Repasse da Twitch (live)'); sum.pago = v; }
+    sum.pendente = Math.round(P.bal * 100) / 100;   // fica a receber: cai no dia 21 (SL.Calendario)
     // afiliado
     if (!P.afil && LV.reqAfiliado().every(r => r.v >= r.meta)) { P.afil = true; SL.notify({ cat: 'carreira', icon: 'star', title: 'Você virou afiliado(a) da Twitch!', text: 'Agora seus espectadores podem se inscrever e você pode rodar anúncios.' }); if (SL.audio) SL.audio.play('levelup'); }
     if (P.afil && !P.parc && LV.reqParceiro().every(r => r.v >= r.meta)) { P.parc = true; SL.notify({ cat: 'carreira', icon: 'crown', title: 'Parceria Twitch aprovada!', text: 'Selo de parceiro, 1440p e repasse maior.' }); }

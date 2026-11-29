@@ -150,7 +150,7 @@
     const L = SL.Live && SL.Live.cur;
     const redes = [['Twitch', P.f, '#9146ff'], ['YouTube', c.vision.f, '#ff3d3d'], ['TikTok', c.clipz.f, '#25f4ee'], ['Instagram', c.connect.f, '#e1306c']];
     const html = `<button class="wg wg-canal" data-wapp="twitch"><div class="wg-h"><canvas class="wg-ava"></canvas><div><b>${U.esc(G.player.channel)}</b><small>${L ? '<span class="wg-live">AO VIVO</span> ' + U.int(L.viewers) + ' assistindo' : P.parc ? 'Parceiro(a) da Twitch' : P.afil ? 'Afiliado(a) da Twitch' : U.esc(SL.Career.tierName())}</small></div></div><div class="wg-redes">${redes.map(([n, v, cor]) => `<span><i style="background:${cor}"></i>${n}<b>${U.num(v)}</b></span>`).join('')}</div></button>
-      <button class="wg wg-saldo" data-wapp="banco"><small>Saldo</small><b>${U.money0(G.money)}</b><small class="ok">+${U.money0(entrou)} este mês</small></button>
+      <button class="wg wg-saldo" data-wapp="banco"><small>Saldo</small><b>${U.moneyK(G.money)}</b><small class="ok">+${U.moneyK(entrou)} este mês</small></button>
       ${m ? `<button class="wg wg-meta" data-wapp="stats"><small>Próxima meta</small><b>${U.esc(m.g.title)}</b><div class="wg-bar"><i style="width:${Math.round(m.s.p * 100)}%"></i></div>${m.g.r ? `<small>Prêmio ${U.money0(m.g.r)}</small>` : ''}</button>` : ''}`;
     if (box._html === html) return; box._html = html; box.innerHTML = html;
     const cv = $('.wg-ava', box); if (cv) SL.Avatar.toCanvas(cv, G.player.look, { bg: '#5b2bb8', scale: 1.1 });

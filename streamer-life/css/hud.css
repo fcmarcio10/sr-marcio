@@ -1161,3 +1161,10 @@ svg.app-logo { display: block; width: 100%; height: 100%; }
   .pz-dir { align-items: flex-start; padding: 12px 20px 28px; }
   .pz-resumo { display: none; }
 }
+
+/* calendário no HUD e saldo pequeno no topo do Bank (nov/2026) */
+.hud-data { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; color: var(--muted, #9aa); letter-spacing: .02em; }
+.hud-data svg { opacity: .8; }
+.bk-saldo { margin-left: auto; font-size: 12px; color: var(--muted); padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.05); white-space: nowrap; }
+.bk-saldo b { font-size: 13px; margin-left: 4px; }
+.bk-rec h3 { margin: 0; }

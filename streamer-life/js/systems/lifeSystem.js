@@ -15,10 +15,16 @@
   const LIVE_KEYS = { fome: 1, sede: 1, energia: 1 };
   L.fixed = n => { n.sono = n.energia; n.saude = 100; n.higiene = 100; n.humor = 70; n.estresse = 10; };
   // comidas e bebidas matam a fome/sede 80% a mais (pedido do dono, nov/2026); o café e o energético também animam 80% a mais
-  L.COMIDA = 1.8;
+  L.COMIDA = 0.72;   // nov/2026 (2ª vez): comida e bebida 60% mais fracas que antes (era 1,8)
   const COMIDA_KEYS = { fome: 1, sede: 1, energia: 1 };
   L.efeito = (k, v) => (v > 0 && COMIDA_KEYS[k] ? v * L.COMIDA : v);
   L.alimenta = fx => { const o = {}; for (const k in fx) o[k] = L.efeito(k, fx[k]); L.mod(o); };
+  // café: no máximo 2 por dia (renova quando você acorda); o efeito chega aos poucos (30 min) e,
+  // enquanto dura (3 h), o cansaço sobe na metade da velocidade. Não dá energia na hora.
+  L.CAFE_MAX = 2;
+  L.cafesHoje = () => ((G().life || {}).cafes || 0);
+  L.podeCafe = () => L.cafesHoje() < L.CAFE_MAX ? null : 'Você já tomou ' + L.CAFE_MAX + ' cafés hoje. Só depois de dormir.';
+  L.tomaCafe = () => { const lf = G().life || (G().life = { awake: 0, pcRun: 0, offPc: 0, caf: 0, warnT: -9999 }); lf.cafes = (lf.cafes || 0) + 1; lf.caf = 180; lf.cafIni = 30; lf.cafGanho = 5; };
   L.mod = delta => {
     const n = G().needs;
     for (const k in delta) if (LIVE_KEYS[k]) n[k] = U.clamp(n[k] + delta[k], 0, 100);
@@ -107,7 +113,7 @@
       if (a.data && a.data.until && G().time.t >= a.data.until) return 'fim';
       if (!a.data || !a.data.until) { if (G().needs.sono >= 99.5 && G().time.t - a.t0 > 120) return 'fim'; }
     },
-    end: (a, ok) => { const h = (G().time.t - a.t0) / 60; if (h >= 6) L.mod({ humor: 4, saude: 1 }); if (h < 4 && ok) L.mod({ humor: -2 }); const lf = G().life; if (lf) lf.awake = h >= 3 ? 0 : Math.max(0, lf.awake - h * 120);
+    end: (a, ok) => { const h = (G().time.t - a.t0) / 60; if (h >= 6) L.mod({ humor: 4, saude: 1 }); if (h < 4 && ok) L.mod({ humor: -2 }); const lf = G().life; if (lf) { lf.awake = h >= 3 ? 0 : Math.max(0, lf.awake - h * 120); if (h >= 3) lf.cafes = 0; } if (h >= 3) SL.bus.emit('acordou');
       // acordou: as compras online chegam
       if (h >= 3) { G().equip.deliveries.forEach(d => { if (d.kind !== 'food') d.at = Math.min(d.at, G().time.t); }); if (SL.Equip.entregar) SL.Equip.entregar(); } } });
   def('cochilar', { label: 'Cochilando', icon: 'sleep', speed: 10, sleep: true, dur: 60, fx: { sono: 10, energia: 12, estresse: -3 },
@@ -123,12 +129,12 @@
   // comer/beber: data.food; data.taken = já tirou da geladeira; data.q = qualidade do preparo; data.where = 'mesa' para sentar
   def('comer', { label: 'Comendo', icon: 'food', speed: 2,
     dur: a => a.data.dur || Math.min(20, (D.foodById(a.data.food) || { time: 10 }).time),
-    start: a => { if (!a.data.taken && !L.takeFood(a.data.food)) return 'Não tem ' + (D.foodById(a.data.food) || {}).name + ' em casa.'; G().flags.ate = 1; },
+    start: a => { const fd0 = D.foodById(a.data.food); if (fd0 && (fd0.coffee || fd0.id === 'energetico')) { const e = L.podeCafe(); if (e) return e; } if (!a.data.taken && !L.takeFood(a.data.food)) return 'Não tem ' + (fd0 || {}).name + ' em casa.'; G().flags.ate = 1; },
     end: (a, ok) => {
       const fd = D.foodById(a.data.food); if (!fd) return;
       const q = a.data.q || 1; const part = ok ? 1 : U.clamp((G().time.t - a.t0) / (a.dur || 1), 0.3, 1);
       const fx = {}; for (const k in fd.eat) fx[k] = fd.eat[k] * (fd.eat[k] > 0 ? q : 1) * part;
-      L.alimenta(fx); if (fd.coffee || fd.id === 'energetico') G().life.caf = 180;
+      if (fd.coffee || fd.id === 'energetico') { delete fx.energia; delete fx.sono; L.tomaCafe(); } L.alimenta(fx);
       G().home.dirt = U.clamp(G().home.dirt + 1, 0, 100);
     } });
   // cozinhar: com data.food prepara aquele item (já tirado da geladeira) e guarda a qualidade em data.q
@@ -143,8 +149,8 @@
       G().home.dirt = U.clamp(G().home.dirt + 4, 0, 100);
     } });
   def('cafe', { label: 'Passando café', icon: 'coffee', speed: 1.5, dur: 6,
-    start: () => { if (!G().home.items.cafeteira && !G().home.items.fogao) return 'Sem cafeteira nem fogão.'; if (!L.takeFood('cafe')) return 'Acabou o café. Compre no mercado.'; },
-    end: (a, ok) => { if (ok) { L.alimenta({ energia: 14, sono: 6, humor: 1.5 }); G().life.caf = 180; } } });
+    start: () => { const e = L.podeCafe(); if (e) return e; if (!G().home.items.cafeteira && !G().home.items.fogao) return 'Sem cafeteira nem fogão.'; if (!L.takeFood('cafe')) return 'Acabou o café. Compre no mercado.'; },
+    end: (a, ok) => { if (ok) { L.alimenta({ humor: 1.5 }); L.tomaCafe(); } } });
   def('tv', { label: 'Assistindo TV', icon: 'tv', speed: 5, dur: 60, leisure: true, fx: { humor: 8, estresse: -7, energia: 2 },
     end: (a, ok) => { if (ok && SL.Algo) SL.Algo.learnTrend('tv'); } });
   def('videogame', { label: 'Jogando videogame', icon: 'gamepad', speed: 5, dur: 60, leisure: true, fx: { humor: 10, estresse: -7 },
@@ -187,7 +193,7 @@
   def('relaxar', { label: 'Relaxando', icon: 'tree', speed: 6, dur: 60, leisure: true, fx: { estresse: -12, humor: 8, energia: 3 } });
   def('restaurante', { label: 'Almoçando fora', icon: 'utensils', speed: 5, dur: 45, leisure: true, fx: { humor: 6, estresse: -4 },
     end: (a, ok) => { if (ok) L.alimenta({ fome: 70, sede: 25, saude: 1 }); } });
-  def('cafe_fora', { label: 'Tomando café', icon: 'coffee', speed: 3, dur: 20, leisure: true, end: (a, ok) => { if (ok) { L.alimenta({ energia: 15, sono: 5, sede: 10, humor: 4 }); G().life.caf = 180; } } });
+  def('cafe_fora', { label: 'Tomando café', icon: 'coffee', speed: 3, dur: 20, leisure: true, start: () => L.podeCafe(), end: (a, ok) => { if (ok) { L.alimenta({ sede: 10, humor: 4 }); L.tomaCafe(); } } });
   def('lanche_fora', { label: 'Comendo um lanche', icon: 'food', speed: 3, dur: 20, end: (a, ok) => { if (ok) L.alimenta({ fome: 40, sede: 20, humor: 3 }); } });
   def('turno_cafe', { label: 'Trabalhando no Café Grão Fino', icon: 'briefcase', speed: 10, dur: 120, work: true, fx: { energia: -8, estresse: 3, higiene: -3 },
     minute: () => L.skillUp('carisma', 0.006),
@@ -257,7 +263,12 @@
       if (atPc) { lf.pcRun++; lf.offPc = 0; } else if (++lf.offPc >= 10) lf.pcRun = 0;
       if (lf.pcRun > 90) d.energia -= 2 / 60;
       if (n.fome < 8 || n.sede < 8) d.energia -= 6 / 60;
-      if (lf.caf > 0) { if (d.energia < 0) d.energia *= 0.5; if (--lf.caf === 0) d.energia -= 6; }
+      if (lf.caf > 0) {
+        const sobe = lf.cafIni > 0 ? 1 - lf.cafIni / 30 : 1; if (lf.cafIni > 0) lf.cafIni--;   // começa fraco e chega ao efeito cheio em 30 min
+        if (d.energia < 0) d.energia *= 1 - 0.5 * sobe;
+        if (lf.cafGanho > 0) { d.energia += 0.17; lf.cafGanho -= 0.17; }
+        if (--lf.caf === 0) d.energia -= 3;
+      }
     }
     // nov/2026 (pedido do dono): fome e sede gastam 2,5x mais devagar e o cansaço 2,8x mais devagar
     if (d.fome < 0) d.fome /= L.GASTO.fome; if (d.sede < 0) d.sede /= L.GASTO.sede; if (d.energia < 0) d.energia /= L.GASTO.energia;

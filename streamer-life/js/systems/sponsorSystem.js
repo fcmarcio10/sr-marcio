@@ -47,7 +47,7 @@
     const b = D.brandById(o.brand); const mgr = SL.Rel.manager();
     const c = Object.assign({}, o, { state: 'ativo', start: SL.Clock.day(), deadline: SL.Clock.day() + o.days, paid: 0, cut: mgr ? mgr.cut : 0 });
     const up = Math.round(c.value * 0.5 * (1 - c.cut));
-    SL.Econ.add(up, 'patrocinio', 'Adiantamento: ' + b.name); c.paid = up;
+    SL.Calendario.aReceber('patrocinio', up, 'Adiantamento: ' + b.name); c.paid = up;
     G0.contracts.push(c);
     if (SL.Calendar) SL.Calendar.add({ day: c.deadline, kind: 'contrato', title: 'Prazo do contrato ' + b.name, ref: c.id });
     if (b.ethics < 0.3) { SL.Rep.mod({ confianca: -4, imagem: -2 }); SL.Social.newsAboutPlayer('bad'); }
@@ -98,7 +98,7 @@
     const b = D.brandById(c.brand);
     c.state = 'cumprido';
     const rest = Math.round(c.value * 0.5 * (1 - c.cut));
-    SL.Econ.add(rest, 'patrocinio', 'Pagamento final: ' + b.name); c.paid += rest;
+    SL.Calendario.aReceber('patrocinio', rest, 'Pagamento final: ' + b.name); c.paid += rest;
     SL.Rep.mod({ credibilidade: 3, profissional: 2 });
     G().flags['brandFav_' + b.id] = 1;
     if (SL.Calendar) SL.Calendar.removeRef(c.id);

@@ -10,15 +10,25 @@
     render(el, ctx) {
       const st = ctx.st; st.tab = st.tab || 'inicio';
       const tabs = [['inicio', 'Início'], ['contas', 'Contas'], ['extrato', 'Extrato'], ['credito', 'Crédito'], ['patrimonio', 'Patrimônio']];
-      el.innerHTML = `<div class="app"><div class="app-head"><div class="brandbar"><span class="bl" style="background:#0f766e">${ic('bank', 15)}</span>Bank</div><div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${st.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div></div><div class="app-body">${this[st.tab](ctx)}</div></div>`;
+      el.innerHTML = `<div class="app"><div class="app-head"><div class="brandbar"><span class="bl" style="background:#0f766e">${ic('bank', 15)}</span>Bank</div><span class="bk-saldo" title="${U.money(SL.G.money)}">Saldo <b class="${SL.G.money < 0 ? 'bad' : 'ok'}">${U.moneyK(SL.G.money)}</b></span><div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${st.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div></div><div class="app-body">${this[st.tab](ctx)}</div></div>`;
       const cv = el.querySelector('#bk-ch'); if (cv) { const days = SL.G.stats.days.slice(-30); UI.chart(cv, [{ data: days.map(d => d.m), color: '#35d39a' }, { data: days.map(d => d.nw), color: '#4cc3ff', fill: false }], { labels: days.map(() => '') }); }
+    },
+    // o que as plataformas e as marcas vão pagar no dia 21 + pagamentos anteriores
+    receber() {
+      const C = SL.Calendario, pr = C.proximoPagamento(), falta = C.diasAte(pr), tot = C.totalPendente();
+      const hist = (SL.G.pagamentos || []).slice(0, 4);
+      return `<div class="card col gap4 bk-rec"><div class="row"><h3 class="grow">A receber no dia ${pr.d}/${String(pr.m).padStart(2, '0')}</h3><b class="ok">${U.money(tot)}</b></div>
+        <div class="tiny muted">${falta <= 0 ? 'Hoje é dia de pagamento.' : 'Faltam ' + falta + (falta === 1 ? ' dia' : ' dias') + ' (o dia só vira quando você dorme).'}</div>
+        <div class="kv">${C.pendentes().map(x => `<span>${esc(x.nome)}</span><span>${U.money(x.v)}</span>`).join('')}</div>
+        ${hist.length ? `<div class="tiny muted" style="margin-top:6px">Pagamentos anteriores</div><div class="kv">${hist.map(h => `<span>${h.data.d}/${String(h.data.m).padStart(2, '0')}/${h.data.a}</span><span class="ok">${U.money(h.total)}</span>`).join('')}</div>` : ''}</div>`;
     },
     inicio() {
       const G = SL.G; const mk = SL.Clock.monthKey(); const m = G.month[mk] || { in: {}, out: {} };
       const tin = Object.values(m.in).reduce((a, b) => a + b, 0), tout = Object.values(m.out).reduce((a, b) => a + b, 0);
       const P = G.ch; const pend = SL.Econ.pending();
       const mc = SL.Econ.monthlyCosts();
-      return `<div class="balance"><div class="upper" style="color:#9fe8cc">Saldo disponível</div><b class="${G.money < 0 ? 'bad' : ''}">${U.money(G.money)}</b><div class="small" style="color:#9fe8cc">A receber das plataformas: ${U.money(P.pulso.bal + P.vision.bal + P.clipz.bal)}</div></div>
+      return `<div class="balance"><div class="upper" style="color:#9fe8cc">Saldo disponível</div><b class="${G.money < 0 ? 'bad' : ''}">${U.money(G.money)}</b><div class="small" style="color:#9fe8cc">Hoje é ${SL.Calendario.texto(null, true)}</div></div>
+        ${this.receber()}
         <div class="statrow"><div class="card stat"><b class="ok">${U.money0(tin)}</b><span>Entrou este mês</span></div><div class="card stat"><b class="bad">${U.money0(tout)}</b><span>Saiu este mês</span></div><div class="card stat"><b>${U.money0(mc.sum)}</b><span>Custo fixo mensal</span></div><div class="card stat"><b class="${pend.some(b => b.due < SL.Clock.day()) ? 'bad' : ''}">${pend.length}</b><span>Contas em aberto</span></div></div>
         <div class="card"><h3>Saldo e patrimônio (30 dias)</h3>${G.stats.days.length > 1 ? '<canvas class="chart" id="bk-ch"></canvas><div class="tiny muted"><span style="color:#35d39a">saldo</span> · <span style="color:#4cc3ff">patrimônio</span></div>' : '<div class="small muted">O gráfico aparece depois do primeiro dia.</div>'}</div>
         <div class="grid2" style="align-items:start"><div class="card"><h3>Receitas do mês</h3><div class="kv">${Object.keys(m.in).length ? Object.entries(m.in).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span>${esc(SL.Econ.IN[k] || k)}</span><span class="ok">${U.money(v)}</span>`).join('') : '<span>Nada ainda</span><span></span>'}</div></div><div class="card"><h3>Despesas do mês</h3><div class="kv">${Object.keys(m.out).length ? Object.entries(m.out).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span>${esc(SL.Econ.OUT[k] || k)}</span><span class="bad">${U.money(v)}</span>`).join('') : '<span>Nada ainda</span><span></span>'}</div></div></div>

@@ -33,7 +33,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   await page.click('[data-m="creditos"]'); await page.waitForTimeout(200);
   ok('créditos com o botão CRIADOR (Instagram marciomotta.777)', await ev(() => { const a = document.querySelector('.modal [data-criador]'); return !!a && /CRIADOR/.test(a.textContent) && a.href === 'https://www.instagram.com/marciomotta.777/' && a.target === '_blank' && !/código|feito|ElevenLabs/i.test(document.querySelector('.modal').textContent); }));
   await shot('00a_creditos'); await page.click('.modal .mf .btn.primary'); await page.waitForTimeout(150);
-  ok('110 falas de superchat com voz (40 de adolescentes e 40 de zoeira com o chat)', await ev(() => SL.Live.SUPERCHATS.length === 110 && SL.Live.SUPERCHATS.every(x => SL.SONS[x.id]) && SL.Live.SUPERCHATS.filter(x => x.z === 1).length === 40 && SL.Live.SUPERCHATS.filter(x => x.z === 2).length === 40));
+  ok('superchat sem voz: 110 frases em texto e só o som de chegada', await ev(() => SL.Live.SUPERCHATS.length === 110 && SL.Live.SUPERCHATS.every(x => !SL.SONS[x.id]) && !!SL.SONS.sc_som && SL.Live.SUPERCHATS.filter(x => x.z === 1).length === 40 && SL.Live.SUPERCHATS.filter(x => x.z === 2).length === 40));
   await page.click('[data-m="config"]'); await page.waitForTimeout(200);
   ok('opções em abas (Som, Jogo, Tela, Dados) com chaves e barras', await ev(() => document.querySelectorAll('.op-abas button').length === 4 && document.querySelectorAll('.op-corpo .tgl').length >= 3 && document.querySelectorAll('.op-corpo input[type=range]').length >= 3));
   await page.click('[data-aba="tela"]'); await page.click('[data-cor="azul"]'); await page.waitForTimeout(150);
@@ -198,12 +198,17 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   ok('doação abaixo de R$ 5 não tem voz', await ev(() => window.__vozes.length === 0));
   await ev(() => { const L = SL.Live.cur; const v = SL.Viewers.byId([...L.present.keys()][0]); SL.Live.donate(v, 5, ''); });
   await page.waitForTimeout(800);
-  ok('superchat com voz (ElevenLabs), som e destaque no chat', await ev(() => window.__vozes.length >= 1 && /^sc_/.test(window.__vozes[0]) && !!document.querySelector('#lv-chat .cm.superchat') && !!(SL.SONS && SL.SONS.sc_som)));
+  ok('superchat com som e destaque no chat (sem voz)', await ev(() => window.__vozes.length >= 1 && /^sc_/.test(window.__vozes[0]) && !!document.querySelector('#lv-chat .cm.superchat') && !!(SL.SONS && SL.SONS.sc_som)));
   await page.click('[data-la="end"]'); await page.waitForTimeout(200); await page.click('.modal .mf .btn.danger'); await page.waitForTimeout(600);
   ok('resumo da live aparece', await ev(() => !!document.querySelector('#sum-ch')));
   ok('resumo da live: próximos passos (Instagram e vídeo)', await ev(() => document.querySelectorAll('[data-prox]').length >= 2 && !document.querySelector('[data-prox="agenda"]')));
   ok('cortes automáticos no TikTok e no YouTube quando a live acaba', await ev(() => { const s = SL.G.lives[SL.G.lives.length - 1]; return s.cortes && s.cortes.length === 2 && SL.G.videos.filter(v => v.auto && v.status === 'publicado').length === 2 && document.querySelectorAll('.modal [data-ver]').length === 2; }), await ev(() => (SL.G.lives[SL.G.lives.length - 1].cortes || []).map(c => c.plat + ': ' + c.title)));
-  ok('doações, inscrições e anúncios caem na conta no fim da live', await ev(() => { const s = SL.G.lives[SL.G.lives.length - 1]; return s.pago > 0 && SL.G.ch.pulso.bal === 0 && SL.G.ledger.some(l => /Repasse da Twitch/.test(l.desc)); }), await ev(() => SL.G.lives[SL.G.lives.length - 1].pago));
+  ok('ganhos da live ficam a receber e caem no dia 21 do calendário', await ev(() => {
+    const s = SL.G.lives[SL.G.lives.length - 1]; const C = SL.Calendario; const antes = SL.G.money, pend = C.totalPendente();
+    if (!(s.pendente > 0) || !(pend > 0)) return false;
+    const c = C.hoje(); c.d = C.DIA_PAGAMENTO - 1; SL.bus.emit('acordou');
+    return C.hoje().d === C.DIA_PAGAMENTO && SL.G.ch.pulso.bal === 0 && Math.abs(SL.G.money - antes - pend) < 0.05 && SL.G.pagamentos.length >= 1;
+  }));
   await shot('09_resumo_live');
   await page.click('.modal .mf .btn.primary');
   const after1 = await ev(() => ({ lives: SL.G.lives.length, f: SL.G.ch.pulso.f, known: SL.G.viewers.list.length, raw: SL.G.raw.length, visited: SL.G.viewers.list.filter(v => v.m.v >= 1).length }));
