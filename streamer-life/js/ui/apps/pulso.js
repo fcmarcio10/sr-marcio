@@ -310,13 +310,16 @@
   // perguntas, recém-chegados e doações para responder
   LUI.pending = () => {
     const L = SL.Live.cur; const el = $('#lv-pend'); if (!L || !el) return;
-    const qs = [], nc = [], dons = L.donations.filter(d => !d.thanked).slice(-6);   // sem moderador agradecendo: as doações aparecem aqui para você agradecer
-    const sig = JSON.stringify([qs.map(q => q.msgId), nc.map(n => n.vid), dons.map(d => d.msgId), L.poll && L.poll.votes, L.challenge && L.challenge.label]);
+    const qs = [], nc = [], todas = L.donations.filter(d => !d.thanked), dons = todas.slice(-6);   // conta todas; a lista mostra as 6 mais novas   // sem moderador agradecendo: as doações aparecem aqui para você agradecer
+    const sig = JSON.stringify([qs.map(q => q.msgId), nc.map(n => n.vid), dons.map(d => d.msgId), todas.length, L.poll && L.poll.votes, L.challenge && L.challenge.label]);
     if (sig === pendSig) return; pendSig = sig;
     let h = '';
     if (L.poll) { const tot = L.poll.votes.reduce((a, b) => a + b, 0) || 1; h += `<div class="pq"><b class="small">${ic('poll', 13)} ${esc(L.poll.q)}</b>${L.poll.opts.map((o, i) => `<div class="pollbar"><i style="width:${L.poll.votes[i] / tot * 100}%"></i><span>${esc(o)} · ${Math.round(L.poll.votes[i] / tot * 100)}%</span></div>`).join('')}</div>`; }
     if (L.challenge) h += `<div class="pq"><b class="small">${ic('trophy', 13)} Desafio: ${esc(L.challenge.label)}</b><span class="tiny muted">até ${U.dur(Math.max(0, L.challenge.until - L.min))}</span></div>`;
-    if (dons.length) h += `<div class="pq"><div class="row"><b class="small ok grow">${ic('gift', 13)} ${dons.length} doaç${dons.length > 1 ? 'ões' : 'ão'} sem agradecer</b><button class="btn sm ok" data-pa="thankall">Agradecer</button></div><div class="tiny muted">${dons.map(d => '@' + esc(d.u) + ' ' + U.money(d.amount)).join(' · ')}</div></div>`;
+    if (todas.length) {   // quantas pessoas de verdade estão sem agradecimento (antes travava em 6)
+      const pessoas = new Set(todas.map(d => d.vid || d.u)).size, resto = todas.length - dons.length;
+      h += `<div class="pq"><div class="row"><b class="small ok grow">${ic('gift', 13)} ${pessoas} ${pessoas > 1 ? 'pessoas' : 'pessoa'} sem agradecer${todas.length > pessoas ? ` (${todas.length} doações)` : ''}</b><button class="btn sm ok" data-pa="thankall">Agradecer ${pessoas > 1 ? 'todos' : ''}</button></div><div class="tiny muted">${dons.map(d => (d.u ? '@' + esc(d.u) : 'Anônimo') + ' ' + U.money(d.amount)).join(' · ')}${resto > 0 ? ` · e mais ${resto}` : ''}</div></div>`;
+    }
     nc.forEach(n => { const v = SL.Viewers.byId(n.vid); if (v) h += `<div class="pq"><div class="row"><span class="grow small"><span class="who" style="color:${v.c}">@${esc(v.u)}</span> chegou pela primeira vez</span><button class="btn sm" data-pa="welcome" data-v="${v.id}">Dar boas-vindas</button></div></div>`; });
     qs.forEach(q => { const v = SL.Viewers.byId(q.vid); if (!v) return; h += `<div class="pq"><div><span class="who" style="color:${v.c}">@${esc(v.u)}</span> <span class="tiny muted">(${esc(SL.Viewers.label(v))})</span></div><div>${SL.Chat.html(q.text)}</div><div class="row wrap">${(SL.Chat.ANSWERS[q.type] || []).map(o => `<button class="btn sm" data-pa="ans" data-m="${q.msgId}" data-o="${o.id}">${esc(o.label)}</button>`).join('')}</div></div>`; });
     el.innerHTML = h; el.hidden = !h;
