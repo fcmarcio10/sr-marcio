@@ -24,7 +24,7 @@
   L.CAFE_MAX = 2;
   L.cafesHoje = () => ((G().life || {}).cafes || 0);
   L.podeCafe = () => L.cafesHoje() < L.CAFE_MAX ? null : 'Você já tomou ' + L.CAFE_MAX + ' cafés hoje. Só depois de dormir.';
-  L.tomaCafe = () => { const lf = G().life || (G().life = { awake: 0, pcRun: 0, offPc: 0, caf: 0, warnT: -9999 }); lf.cafes = (lf.cafes || 0) + 1; lf.caf = 180; lf.cafIni = 30; lf.cafGanho = 5; };
+  L.tomaCafe = () => { const lf = G().life || (G().life = { awake: 0, pcRun: 0, offPc: 0, caf: 0, warnT: -9999 }); lf.cafes = (lf.cafes || 0) + 1; lf.caf = 180; lf.cafIni = 20; lf.cafGanho = 5; };
   L.mod = delta => {
     const n = G().needs;
     for (const k in delta) if (LIVE_KEYS[k]) n[k] = U.clamp(n[k] + delta[k], 0, 100);
@@ -264,9 +264,10 @@
       if (lf.pcRun > 90) d.energia -= 2 / 60;
       if (n.fome < 8 || n.sede < 8) d.energia -= 6 / 60;
       if (lf.caf > 0) {
-        const sobe = lf.cafIni > 0 ? 1 - lf.cafIni / 30 : 1; if (lf.cafIni > 0) lf.cafIni--;   // começa fraco e chega ao efeito cheio em 30 min
+        // nov/2026: o café tira o cansaço 50% mais rápido (efeito cheio em 20 min, não 30, e o ânimo entra 1,5x mais depressa)
+        const sobe = lf.cafIni > 0 ? 1 - lf.cafIni / 20 : 1; if (lf.cafIni > 0) lf.cafIni--;
         if (d.energia < 0) d.energia *= 1 - 0.5 * sobe;
-        if (lf.cafGanho > 0) { d.energia += 0.17; lf.cafGanho -= 0.17; }
+        if (lf.cafGanho > 0) { const g = Math.min(lf.cafGanho, 0.255); d.energia += g; lf.cafGanho -= g; }
         if (--lf.caf === 0) d.energia -= 3;
       }
     }
