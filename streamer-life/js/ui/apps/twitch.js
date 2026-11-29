@@ -76,6 +76,7 @@
         <div class="tw-box"><div class="tw-box-h"><b>Superchat mínimo</b><small>A partir desse valor a mensagem é lida em voz alta na live</small></div><div class="row wrap gap4">${SL.Live.SC_MINIMOS.map(v => `<button class="chip ${SL.Live.scMin() === v ? 'on' : ''}" data-act="scmin" data-v="${v}">${U.money(v)}</button>`).join('')}</div></div>
         ${P.afil ? `<div class="tw-box"><div class="tw-box-h"><b>Anúncios</b><small>Intervalos de 30, 60 ou 120 segundos durante a live</small></div><button class="btn sm tw-btn" data-act="ads">${ic('ads', 14)} Abrir Anúncios</button></div>` : `<div class="tw-box"><div class="tw-box-h"><b>Ganhe dinheiro com o canal</b><small>Vire afiliado(a) para liberar inscrições e anúncios</small></div><button class="btn sm" data-act="tab" data-t="conquistas">Ver o caminho para afiliado</button></div>`}`;
     },
+    change(t, ctx) { if (t.dataset && t.dataset.auto) return SL.Apps.anuncios.change(t, ctx); },
     act(a, ds, ctx) {
       if (a === 'scmin') { SL.Live.setScMin(ds.v); return ctx.render(); }
       if (a === 'membro') { SL.Live.setMembroPreco(ds.p, ds.v); return ctx.render(); }

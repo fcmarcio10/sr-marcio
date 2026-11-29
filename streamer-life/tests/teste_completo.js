@@ -135,7 +135,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   await page.click('#overlay-live .lv-win [data-lwx]'); await page.waitForTimeout(150);
   await ev(() => { const L = SL.Live.cur; L.lastAd = L.min; }); await page.waitForTimeout(700);
   await page.click('[data-la="ad"]'); await page.waitForTimeout(250);
-  const adTravado = await ev(() => [...document.querySelectorAll('#overlay-live .ctx .opt')].every(o => o.disabled));
+  const adTravado = await ev(() => [...document.querySelectorAll('#overlay-live .ctx .opt')].slice(0, 3).every(o => o.disabled) && /Editar anúncios automáticos/.test(document.querySelector('#overlay-live .ctx').textContent));
   await ev(() => { const L = SL.Live.cur; L.lastAd = L.min - 30; }); await page.waitForTimeout(900);
   ok('menu de anúncios aberto libera sozinho quando acaba a espera (sem fechar e abrir)', adTravado && await ev(() => [...document.querySelectorAll('#overlay-live .ctx .opt')].every(o => !o.disabled)));
   await page.keyboard.press('Escape'); await page.mouse.click(5, 300); await page.waitForTimeout(150);
@@ -167,7 +167,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   const opAds = await ev(() => document.querySelectorAll('#overlay-live .ctx .opt').length);
   const balAntes = await ev(() => [SL.G.ch.pulso.bal, (SL.G.ch.pulso.ads || []).length]);
   await page.click('#overlay-live .ctx .opt[data-i="0"]'); await page.waitForTimeout(300);
-  ok('anúncios de 30/60/120 s na live pagam no saldo da Twitch', opAds === 3 && await ev(b => SL.G.ch.pulso.bal >= b[0] && (SL.G.ch.pulso.ads || []).length === b[1] + 1 && (SL.Live.cur.viewers < 1 || SL.G.ch.pulso.bal > b[0]), balAntes));
+  ok('anúncios de 30/60/120 s na live pagam no saldo da Twitch', opAds === 4 && await ev(b => SL.G.ch.pulso.bal >= b[0] && (SL.G.ch.pulso.ads || []).length === b[1] + 1 && (SL.Live.cur.viewers < 1 || SL.G.ch.pulso.bal > b[0]), balAntes));
   ok('chat no ritmo do público (poucas pessoas, chat calmo)', await ev(() => { const L = SL.Live.cur; const o = L.viewers; L.viewers = 5; const r = SL.LiveUI.chatRate(L); SL.settings.chatCap = 3; const c = SL.LiveUI.chatRate(L); SL.settings.chatCap = 6; L.viewers = o; return r < 0.3 && c < r; }));
   // 3 velocidades em todo lugar; levantar do PC com a live no ar e voltar
   ok('velocidades (pausa, normal, 3x) só aparecem com a live no ar', await ev(() => document.querySelectorAll('#lv-ctl [data-speed]').length === 3 && !document.querySelector('.taskbar .tb-speeds').hidden));
@@ -335,6 +335,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   // 13. todos os apps abrem sem erro
   const appErr = await ev(() => { const bad = []; Object.keys(SL.Apps).forEach(id => { const el = document.createElement('div'); try { const ctx = { app: id, args: {}, st: {}, mode: 'pc', host: el, render() {}, rr() {} }; SL.Apps[id].render(el, ctx); if (SL.Apps[id].render && el.innerHTML.includes('Erro')) bad.push(id); } catch (e) { bad.push(id + ': ' + e.message); } }); return bad; });
   ok('todos os apps renderizam', appErr.length === 0, appErr);
+  ok('mod AutoAnúncios editável: 45 s, 3 por hora, salvo na partida', await ev(() => { const c = SL.Live.autoCfg(); const ant = JSON.stringify(c); const host = document.createElement('div'); document.body.appendChild(host); host.innerHTML = SL.Apps.anuncios.mod(); const ctx = { render() {} }; const f = (k, v) => { const i = host.querySelector('[data-auto="' + k + '"]'); i.value = v; SL.Apps.anuncios.change(i, ctx); }; f('seg', 45); f('unid', 'hora'); f('intervalo', 3); const ok = c.seg === 45 && c.unid === 'hora' && c.vezes === 3 && c.cada === 20 && SL.G.ch.pulso.autoAd === c && SL.Live.adOpcao(45).sai > 0.015 && SL.Live.adOpcao(45).sai < 0.035; host.remove(); Object.assign(c, JSON.parse(ant)); return ok; }));
   // casa: luz liga/desliga de verdade, imóvel comprado fica na lista, estúdio com chroma só depois da obra
   ok('kit de luz liga e desliga (muda a imagem da câmera)', await ev(() => { const G = SL.G; const ant = G.equip.setup.iluminacao; G.equip.setup.iluminacao = 'luz_ring'; G.home.luzOn = true; const on = SL.Equip.stats().light; const acts = SL.HUD.objectActions({ kind: 'luz' }); acts[0].fn(); const off = SL.Equip.stats().light; const r = acts[0].label === 'Desligar a luz' && on === 50 && off === 8 && G.home.luzOn === false; G.home.luzOn = true; G.equip.setup.iluminacao = ant; return r; }));
   ok('casa comprada aparece na hora em Seus imóveis e dá para voltar de graça', await ev(() => { const G = SL.G; const din = G.money, casa0 = G.home.id; G.money += 2000000; const r1 = SL.Home.moveTo('apto', true); const comp = SL.Home.compradas().includes('apto'); const html = SL.Apps.loja.imoveis(); const r2 = SL.Home.moveTo('kitnet', false); const m = G.money; const r3 = SL.Home.moveTo('apto', false); const ok = !r1 && comp && /Seus imóveis/.test(html) && !r2 && !r3 && G.money === m && G.home.owned; G.home.id = casa0; G.home.owned = false; G.home.compradas = []; G.money = din; SL.HomeScene.build(); return ok; }));

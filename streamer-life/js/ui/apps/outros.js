@@ -147,23 +147,39 @@ ${G.flags.mealReady ? `<div class="card" style="border-color:var(--ok)"><div cla
       const LV = SL.Live, tem = LV.temAutoAd(), c = LV.autoCfg(), L = LV.cur;
       const sw = SL.D.software.find(x => x.id === 'auto_ads');
       const chip = (act, v, cur, txt) => `<button class="chip ${String(cur) === String(v) ? 'on' : ''}" data-act="${act}" data-v="${v}">${txt}</button>`;
-      const quando = !c.cada ? 'um atrás do outro (assim que libera, ' + LV.AD_ESPERA + ' min depois do último)' : c.cada === 60 ? '1 vez por hora' : 'a cada ' + c.cada + ' min';
+      const quando = !c.cada ? 'um atrás do outro (assim que libera, ' + LV.AD_ESPERA + ' min depois do último)' : c.unid === 'hora' ? c.vezes + (c.vezes === 1 ? ' vez' : ' vezes') + ' por hora (1 a cada ' + c.cada + ' min)' : 'a cada ' + c.cada + ' min';
       const total = c.maxLive ? ', no máximo ' + c.maxLive + ' na live' : '';
       const resumo = !tem ? 'Compre o mod para os intervalos passarem sozinhos. Já dá para deixar tudo configurado.' : c.on ? 'Ligado: ' + c.seg + ' s, ' + quando + total + '.' : 'Desligado: os anúncios só passam quando você mandar.';
       return `<div class="card mod-ad ${tem && c.on ? 'on' : ''}"><div class="row"><span class="mod-ic">${ic('ads', 18)}</span><div class="grow"><b>Anúncios automáticos (Mod AutoAnúncios)</b><div class="tiny muted">${resumo}</div></div>${tem ? `<label class="tgl"><input type="checkbox" data-act="autoon" ${c.on ? 'checked' : ''}><i></i></label>` : `<button class="btn sm primary" data-act="comprarmod" ${SL.G.money < sw.price ? 'disabled' : ''}>Comprar ${U.money(sw.price)}</button>`}</div>
-        <div class="mod-l"><span>Segundos de anúncio</span><div class="row wrap gap4">${LV.AD_OPCOES.map(o => chip('autoseg', o.s, c.seg, o.s + ' s')).join('')}</div></div>
-        <div class="mod-l"><span>Intervalo entre anúncios</span><div class="row wrap gap4">${chip('autocada', 0, c.cada, 'Assim que liberar')}${[10, 15, 20, 30].map(n => chip('autocada', n, c.cada, 'A cada ' + n + ' min')).join('')}${chip('autocada', 60, c.cada, '1 por hora')}</div></div>
-        ${c.seg === 120 ? '<div class="tiny muted">O de 120 segundos só passa 1 vez por hora.</div>' : ''}
-        <div class="mod-l"><span>Quantos na live</span><div class="row wrap gap4">${chip('automax', 0, c.maxLive, 'Sem limite')}${[2, 4, 6, 10].map(n => chip('automax', n, c.maxLive, 'Até ' + n)).join('')}</div></div>
-        <div class="mod-l"><span>Primeiro intervalo</span><div class="row wrap gap4">${[2, 5, 10].map(m => chip('autoini', m, c.inicio, 'Depois de ' + m + ' min')).join('')}</div></div>
+        <div class="mod-edit">
+          <label class="mod-campo"><span>Duração de cada anúncio</span><div class="row gap4"><input class="input sm" type="number" min="${LV.AD_MIN}" max="${LV.AD_MAX}" step="5" value="${c.seg}" data-auto="seg"><em>segundos</em></div><small>De ${LV.AD_MIN} a ${LV.AD_MAX} s · ≈ ${U.money(LV.adValor(c.seg, L ? L.viewers : 50))} por anúncio ${L ? 'agora' : 'com 50 pessoas'}</small></label>
+          <label class="mod-campo"><span>Intervalo</span><div class="row gap4"><input class="input sm" type="number" min="0" max="${c.unid === 'hora' ? 6 : 120}" step="1" value="${c.unid === 'hora' ? c.vezes : c.cada}" data-auto="intervalo"><select class="input sm" data-auto="unid"><option value="min" ${c.unid !== 'hora' ? 'selected' : ''}>minutos entre um e outro</option><option value="hora" ${c.unid === 'hora' ? 'selected' : ''}>vezes por hora</option></select></div><small>${c.unid === 'hora' ? '1 a 6 por hora' : '0 = assim que liberar; mínimo ' + LV.AD_ESPERA + ' min'} · agora: ${quando}</small></label>
+          <label class="mod-campo"><span>Quantos na live</span><div class="row gap4"><input class="input sm" type="number" min="0" max="50" step="1" value="${c.maxLive}" data-auto="max"><em>anúncios</em></div><small>0 = sem limite</small></label>
+          <label class="mod-campo"><span>Primeiro anúncio</span><div class="row gap4"><input class="input sm" type="number" min="0" max="60" step="1" value="${c.inicio}" data-auto="ini"><em>min de live</em></div><small>Quanto tempo de live antes do primeiro</small></label>
+        </div>
+        <div class="row wrap gap4 mod-rap"><span class="tiny muted">Rápido:</span>${[30, 60, 90, 120].map(n => chip('autoseg', n, c.seg, n + ' s')).join('')}${chip('autocada', 0, c.cada, 'Assim que liberar')}${chip('autovezes', 2, c.unid === 'hora' ? c.vezes : -1, '2 por hora')}${chip('autovezes', 1, c.unid === 'hora' ? c.vezes : -1, '1 por hora')}</div>
+        ${c.seg >= 120 ? '<div class="tiny muted">Anúncios de 120 segundos ou mais só passam 1 vez por hora.</div>' : ''}
+        <div class="tiny ok-t">${ic('check', 12)} Salvo sozinho no seu jogo.</div>
         ${L && L.stats.autoAds ? `<div class="tiny muted">Nesta live o mod já rodou ${L.stats.autoAds} ${L.stats.autoAds === 1 ? 'intervalo' : 'intervalos'}.</div>` : ''}</div>`;
+    },
+    // campos editáveis do mod (duração, intervalo em minutos ou vezes por hora, quantos e primeiro): salvam ao mudar
+    change(t, ctx) {
+      const k = t.dataset && t.dataset.auto; if (!k) return;
+      const LV = SL.Live, c = LV.autoCfg(), v = Math.round(+t.value || 0);
+      if (k === 'seg') c.seg = U.clamp(v, LV.AD_MIN, LV.AD_MAX);
+      if (k === 'unid') { c.unid = t.value === 'hora' ? 'hora' : 'min'; if (c.unid === 'hora') { c.vezes = U.clamp(c.vezes || 2, 1, 6); c.cada = Math.round(60 / c.vezes); } }
+      if (k === 'intervalo') { if (c.unid === 'hora') { c.vezes = U.clamp(v, 1, 6); c.cada = Math.round(60 / c.vezes); } else { c.cada = v <= 0 ? 0 : U.clamp(v, LV.AD_ESPERA, 120); c.vezes = c.cada ? Math.round(60 / c.cada) : 0; } }
+      if (k === 'max') c.maxLive = U.clamp(v, 0, 50);
+      if (k === 'ini') c.inicio = U.clamp(v, 0, 60);
+      SL.audio.play('click'); ctx.render();
     },
     act(a, ds, ctx, ev, t) {
       const LV = SL.Live;
       if (a === 'comprarmod') { const e = SL.Equip.buySoft('auto_ads'); if (e) return e; SL.audio.play('cash'); UI.toast({ title: 'Mod AutoAnúncios instalado', text: 'Configure aqui como os anúncios vão passar.', icon: 'ads', cat: 'sistema' }); return ctx.render(); }
       if (a === 'autoon') { LV.autoCfg().on = t.checked; return ctx.render(); }
       if (a === 'autoseg') { LV.autoCfg().seg = +ds.v; return ctx.render(); }
-      if (a === 'autocada') { LV.autoCfg().cada = +ds.v; return ctx.render(); }
+      if (a === 'autocada') { const c = LV.autoCfg(); c.cada = +ds.v; c.unid = 'min'; c.vezes = c.cada ? Math.round(60 / c.cada) : 0; return ctx.render(); }
+      if (a === 'autovezes') { const c = LV.autoCfg(); c.unid = 'hora'; c.vezes = +ds.v; c.cada = Math.round(60 / c.vezes); return ctx.render(); }
       if (a === 'automax') { LV.autoCfg().maxLive = +ds.v; return ctx.render(); }
       if (a === 'autoini') { LV.autoCfg().inicio = +ds.v; return ctx.render(); }
       if (a === 'rodar') { const e = SL.Live.ad(+ds.s); if (e) return e; UI.toast({ title: 'Intervalo de anúncios', text: ds.s + ' segundos rodando na live.', icon: 'ads', cat: 'canal' }, 'cash'); return ctx.render(); }

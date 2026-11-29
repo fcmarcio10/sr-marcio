@@ -1227,3 +1227,13 @@ svg.app-logo { display: block; width: 100%; height: 100%; }
 body.alto-contraste { --muted: #d4d4dc; --line: rgba(255,255,255,.32); }
 body.alto-contraste .btn, body.alto-contraste .card, body.alto-contraste .win { border-color: rgba(255,255,255,.4) !important; }
 body.alto-contraste small, body.alto-contraste .muted, body.alto-contraste .tiny { color: #e4e4ea !important; }
+
+/* Mod AutoAnúncios editável (nov/2026): campos de número */
+.mod-ad .mod-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+.mod-ad .mod-campo { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.04); }
+.mod-ad .mod-campo > span { font-weight: 600; font-size: 12.5px; }
+.mod-ad .mod-campo input[type=number] { width: 72px; } .mod-ad .mod-campo select { flex: 1; min-width: 0; }
+.mod-ad .mod-campo em { font-style: normal; font-size: 12px; color: var(--muted); align-self: center; }
+.mod-ad .mod-campo small { font-size: 11px; color: var(--muted); }
+.mod-ad .mod-rap { margin-top: 8px; align-items: center; }
+.mod-ad .ok-t { color: #34d399; margin-top: 6px; display: flex; align-items: center; gap: 4px; }

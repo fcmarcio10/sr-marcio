@@ -924,6 +924,15 @@
     { s: 60, label: '60 segundos', sai: 0.035, hype: 6 },
     { s: 120, label: '120 segundos', sai: 0.08, hype: 10 },
   ];
+  // duração livre (editada no mod): 15 a 180 s; quanto tira de gente e de empolgação acompanha a duração
+  LV.AD_MIN = 15; LV.AD_MAX = 180;
+  LV.adOpcao = s => {
+    s = U.clamp(Math.round(+s || 60), LV.AD_MIN, LV.AD_MAX);
+    const fixa = LV.AD_OPCOES.find(x => x.s === s); if (fixa) return fixa;
+    const k = s <= 60 ? (s - 30) / 30 : (s - 60) / 60;
+    const [a, b] = s <= 60 ? [LV.AD_OPCOES[0], LV.AD_OPCOES[1]] : [LV.AD_OPCOES[1], LV.AD_OPCOES[2]];
+    return { s, label: s + ' segundos', sai: Math.max(0.005, a.sai + (b.sai - a.sai) * k), hype: Math.max(1, Math.round(a.hype + (b.hype - a.hype) * k)) };
+  };
   LV.AD_ESPERA = 10;                               // minutos do jogo entre um intervalo e outro
   LV.adValor = (s, viewers) => (viewers || 0) * 0.003 * s * (G().ch.pulso.afil ? 1.25 : 1);   // R$ por intervalo (nov/2026: o dobro)
   LV.adEspera = () => { const L = LV.cur; if (!L || L.lastAd == null) return 0; return Math.max(0, LV.AD_ESPERA - (L.min - L.lastAd)); };
@@ -959,9 +968,12 @@
     if (c.porHora == null) c.porHora = c.modo === 'hora' || c.modo === 'cada' ? 2 : 0;
     if (c.cada == null) c.cada = c.porHora ? Math.round(60 / c.porHora) : 0;   // minutos entre um intervalo e outro (0 = assim que liberar)
     if (c.maxLive == null) c.maxLive = 0;
+    if (!c.unid) c.unid = 'min';                       // o intervalo é editado em 'min' (minutos entre um e outro) ou 'hora' (vezes por hora)
+    if (c.vezes == null) c.vezes = c.cada ? Math.max(1, Math.round(60 / c.cada)) : 0;
+    c.seg = U.clamp(Math.round(+c.seg || 60), LV.AD_MIN, LV.AD_MAX);
     return c;
   };
-  LV.autoLimite = c => c.seg === 120 ? 1 : 0;     // o de 120 s só passa 1 vez por hora
+  LV.autoLimite = c => c.seg >= 120 ? 1 : 0;      // de 120 s para cima, só 1 vez por hora
   LV.autoMinute = () => {
     const L = LV.cur; if (!L || !LV.temAutoAd()) return;
     const c = LV.autoCfg(); if (!c.on || L.ev.ad || LV.adEspera() > 0) return;
@@ -973,7 +985,7 @@
   };
   LV.ad = seg => {
     const L = LV.cur; if (!L) return 'Os anúncios só passam durante a live.';
-    const o = LV.AD_OPCOES.find(x => x.s === (seg || 60)) || LV.AD_OPCOES[1];
+    const o = LV.adOpcao(seg || 60);
     const falta = LV.adEspera(); if (falta > 0) return 'Espere ' + falta + ' min para outro intervalo de anúncios.';
     if (L.ev.ad) return 'Já tem um intervalo de anúncios passando.';
     const P = G().ch.pulso;
