@@ -116,7 +116,7 @@
     // conhecer o jogador
     if (!c.knowsPlayer && (sameNiche || def.small) && U.chance(def.small ? 0.08 : 0.01 + Math.min(0.06, ratio * 0.2))) {
       c.knowsPlayer = true;
-      if (def.warm > 0.4) { G0.ch.connect.f++; SL.Social.dm(c.id, U.pick(D.T.creatorMsgs.congrats.concat(D.T.creatorMsgs.advice)), [{ id: 'cr_agradece', label: 'Agradecer e puxar papo' }, { id: 'cr_seco', label: 'Responder educadamente' }]); rel.met = true; if (rel.stage === 'desconhecido') rel.stage = 'conhecido'; }
+      if (def.warm > 0.4) { G0.ch.connect.f++; SL.Social.dm(c.id, U.pickNovo(D.T.creatorMsgs.congrats.concat(D.T.creatorMsgs.advice), 'cr_parabens'), [{ id: 'cr_agradece', label: 'Agradecer e puxar papo' }, { id: 'cr_seco', label: 'Responder educadamente' }]); rel.met = true; if (rel.stage === 'desconhecido') rel.stage = 'conhecido'; }
       return;
     }
     if (!c.knowsPlayer) return;
@@ -124,7 +124,7 @@
     const size = ratio > 0.25 && ratio < 6 || def.small;
     if (!rel.flags.collabPending && (rel.aff >= 18 || (size && def.warm > 0.55)) && U.chance(0.03 + rel.aff / 1500)) {
       rel.flags.collabPending = 1;
-      SL.Social.dm(c.id, U.pick(D.T.creatorMsgs.collab), [{ id: 'collab_sim', label: 'Topar uma live juntos' }, { id: 'collab_depois', label: 'Agora não, mas quero sim' }, { id: 'collab_nao', label: 'Recusar' }], { data: { kind: 'collab' } });
+      SL.Social.dm(c.id, U.pickNovo(D.T.creatorMsgs.collab, 'cr_collab'), [{ id: 'collab_sim', label: 'Topar uma live juntos' }, { id: 'collab_depois', label: 'Agora não, mas quero sim' }, { id: 'collab_nao', label: 'Recusar' }], { data: { kind: 'collab' } });
     }
     // menção (criador grande que gosta do jogador)
     if (rel.aff >= 45 && U.chance(0.02)) {

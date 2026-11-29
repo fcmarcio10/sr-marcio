@@ -143,7 +143,7 @@
       const fans = G0.viewers.list.filter(v => v.fol && v.loy > 40 && !v.npc && !v.ban);
       if (fans.length) {
         const v = U.pick(fans);
-        const txt = U.pick(['Oi! Só queria dizer que suas lives me ajudam a relaxar depois do trabalho.', 'Assisto desde o começo, continua assim!', 'Você podia fazer live de ' + (D.gameById(v.fg) || {}).name + ', ia ser demais.', 'Meu sonho é ser streamer também. Alguma dica?', 'Seu último vídeo me fez rir demais.']);
+        const txt = U.pickNovo(D.T.fanMsgs, 'fan', 12).replace('{g}', (D.gameById(v.fg) || D.gameById('golplaca')).name);
         S.dm('fan_' + v.id, txt, [{ id: 'fan_obrigado', label: 'Agradecer com carinho' }, { id: 'fan_curto', label: 'Responder rapidinho' }, { id: 'fan_ignorar', label: 'Deixar no visto' }], { name: '@' + v.u + ' (fã)', data: { vid: v.id }, silent: true });
       }
     }

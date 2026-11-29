@@ -33,7 +33,7 @@
       if (m === 'carregar') SC.load();
       if (m === 'config') SC.settings('title');
       if (m === 'creditos') SC.creditos();
-      if (m === 'sair') UI.confirm('Sair do jogo?', 'Seu progresso fica salvo no navegador.', () => { try { window.close(); } catch (e) { /* ignora */ } el.innerHTML = '<div class="tm-tchau"><b>Valeu por jogar!</b><span>Pode fechar esta aba. Para voltar, recarregue a página.</span></div>'; }, 'Sair');
+      if (m === 'sair') UI.confirm('Sair do jogo?', 'Seu progresso fica salvo neste computador.', () => SC.saiDoJogo(), 'Sair');
     });
     const cv = $('canvas.bg', el); const look = meta && meta.look ? meta.look : SL.State.defaultLook();
     cancelAnimationFrame(titleRaf);
@@ -133,16 +133,11 @@
         <div class="kv"><span>Nível</span><span>${U.esc(s.meta.tier || '')}</span><span>Seguidores</span><span>${U.num(s.meta.followers)}</span><span>Dinheiro</span><span>${U.money0(s.meta.money)}</span><span>Salvo em</span><span>${new Date(s.savedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span></div>`}
         <div class="row">${s.empty || s.broken ? '' : `<button class="btn primary sm" data-load="${s.slot}">${UI.ic('play', 14)} Carregar</button>`}${s.empty ? '' : `<button class="btn danger sm" data-del="${s.slot}">${UI.ic('trash', 14)} Excluir</button>`}</div>
       </div>`).join('')}</div>
-      <div class="card col"><h3>Importar salvamento</h3><p class="small muted">Use um arquivo exportado antes, ou cole o código do salvamento.</p>
-        <div class="row wrap"><label class="btn sm">${UI.ic('upload', 14)} Escolher arquivo<input type="file" accept=".json,application/json" hidden id="imp-file"></label></div>
-        <textarea class="textarea" id="imp-txt" placeholder="Ou cole aqui o código do salvamento"></textarea><div class="row end"><button class="btn sm" data-imp>Importar código</button></div></div>
     </div></div>`;
     $$('[data-look]', el).forEach(cv => { const s = list.find(x => x.slot === cv.dataset.look); SL.Avatar.toCanvas(cv, s.meta.look, { scale: 0.95 }); });
     $('[data-back]', el).onclick = () => from === 'game' ? UI.show('game') : SC.title();
     $$('[data-load]', el).forEach(b => b.onclick = () => { const err = SL.Save.load(b.dataset.load); if (err) UI.alert('Não foi possível carregar', err, 'alert'); });
     $$('[data-del]', el).forEach(b => b.onclick = () => UI.confirm('Excluir salvamento', 'Isso apaga ' + name(b.dataset.del).toLowerCase() + ' para sempre.', () => { SL.Save.del(b.dataset.del); SC.load(from); }, 'Excluir', true));
-    $('#imp-file', el).onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const err = SL.Save.importStr(String(r.result)); if (err) UI.alert('Importação falhou', err, 'alert'); }; r.readAsText(f); };
-    $('[data-imp]', el).onclick = () => { const err = SL.Save.importStr($('#imp-txt', el).value.trim()); if (err) UI.alert('Importação falhou', err, 'alert'); };
   };
 
   // ---------- configurações ----------
@@ -160,7 +155,7 @@
     if (t === 'som') corpo = sl('volume', s.volume, 'Volume geral', 'Efeitos, avisos e tudo do jogo') + tg('musicOn', s.musicOn, 'Música calma', 'Lo-fi tocando no fundo') + sl('music', s.music, 'Volume da música') + sl('vozes', s.vozes == null ? 1 : s.vozes, 'Vozes', 'Superchats (a partir de R$ 5)') + tg('ambOn', s.ambOn !== false, 'Sons de fundo', 'Chuva na janela e teclado enquanto trabalha') + tg('teclas', s.teclas !== false, 'Som ao digitar', 'Uma tecla a cada letra que você escreve');
     if (t === 'jogo') corpo = sg('chatCap', s.chatCap, [[3, 'Calmo'], [6, 'Normal'], [12, 'Agitado']], 'Ritmo do chat na live', 'Também depende de quantas pessoas estão assistindo') + tg('autosave', s.autosave !== false, 'Salvar sozinho', 'A cada poucos minutos e depois das lives') + tg('tips', s.tips !== false, 'Dicas na tela', 'Lembretes de teclas e do que fazer');
     if (t === 'tela') corpo = sg('textScale', s.textScale, [[0.9, 'Menor'], [1, 'Normal'], [1.12, 'Maior']], 'Tamanho do texto') + `<div class="op-row col-m"><span class="op-t"><b>Cor de destaque</b><small>Botões, barras e detalhes</small></span><span class="cores">${Object.keys(SC.CORES).map(k => `<button class="cor ${(s.cor || 'roxo') === k ? 'on' : ''}" data-cor="${k}" style="--c:${SC.CORES[k][0]}" title="${k}"></button>`).join('')}</span></div>` + tg('blur', s.blur !== false, 'Painéis de vidro', 'Fundo desfocado atrás das janelas (desligue se o jogo ficar lento)') + tg('reduceMotion', !!s.reduceMotion, 'Menos animações', 'Janelas e avisos aparecem sem movimento');
-    if (t === 'dados') corpo = `<div class="op-row"><span class="op-t"><b>Salvamentos</b><small>${SL.Save.list().filter(x => !x.empty).length} de ${SL.Save.list().length} espaços em uso, tudo no seu navegador</small></span><button class="btn sm" data-op="carregar">Ver salvamentos</button></div>` + (SL.G ? `<div class="op-row"><span class="op-t"><b>Cópia de segurança</b><small>Código da partida atual para guardar</small></span><button class="btn sm" data-op="exportar">Exportar</button></div>` : '') + `<div class="op-row"><span class="op-t"><b>Voltar ao padrão</b><small>Só as opções; suas partidas não mudam</small></span><button class="btn sm red" data-op="padrao">Restaurar</button></div>`;
+    if (t === 'dados') corpo = `<div class="op-row"><span class="op-t"><b>Salvamentos</b><small>${SL.Save.list().filter(x => !x.empty).length} de ${SL.Save.list().length} espaços em uso neste computador</small></span><button class="btn sm" data-op="carregar">Ver salvamentos</button></div>` + `<div class="op-row"><span class="op-t"><b>Voltar ao padrão</b><small>Só as opções; suas partidas não mudam</small></span><button class="btn sm red" data-op="padrao">Restaurar</button></div>`;
     return `<div class="opcoes"><nav class="op-abas">${abas.map(([k, l, i]) => `<button class="${t === k ? 'on' : ''}" data-aba="${k}">${UI.ic(i, 16)}<span>${l}</span></button>`).join('')}</nav><div class="op-corpo">${corpo}</div></div>`;
   };
   SC.bindSettings = (root, redraw) => {
@@ -173,7 +168,6 @@
       if (b.dataset.sg) { s[b.dataset.sg] = +b.dataset.v; save(); SL.audio.play('click'); return again(); }
       if (b.dataset.cor) { s.cor = b.dataset.cor; save(); SL.audio.play('click'); return again(); }
       if (b.dataset.op === 'carregar') { const md = root.closest && root.closest('.modal-bg'); if (md) md.remove(); return SC.load(SL.G ? 'game' : undefined); }
-      if (b.dataset.op === 'exportar') return SC.exportDialog();
       if (b.dataset.op === 'padrao') return UI.confirm('Voltar ao padrão?', 'Volume, cores e outras opções voltam como eram no começo.', () => { Object.assign(s, SC.PADRAO); save(); SL.audio.init(); SL.audio.music(s.musicOn); again(); }, 'Restaurar', true);
     };
     root.querySelectorAll('[data-tg]').forEach(i => i.onchange = () => { s[i.dataset.tg] = i.checked; save(); if (i.dataset.tg === 'musicOn') { SL.audio.init(); SL.audio.music(s.musicOn); } });
@@ -193,30 +187,55 @@
     $('[data-back]', el).onclick = () => SC.title();
   };
 
-  // ---------- menu do jogo ----------
+  // ---------- menu de pausa (nov/2026: refeito como menu de jogo de PC, tela cheia) ----------
+  // Continuar · Salvar jogo · Carregar jogo · Opções · Menu principal · Sair do jogo
   SC.pauseMenu = () => {
     if (SL.Live && SL.Live.cur) return UI.err('Encerre a live para abrir o menu.');
-    const G = SL.G;
-    const pm = (k, ic, t, sub, cls) => `<button class="mi ${cls || ''}" data-pm="${k}">${UI.ic(ic, 20)}<div><b>${t}</b>${sub ? '<small>' + sub + '</small>' : ''}</div></button>`;
-    const m = UI.modal({ title: 'Pausa', icon: 'pause', hold: true, cls: 'game pause-modal', html: `<nav class="menu wide">
-      ${pm('voltar', 'play', 'Continuar', 'Voltar para o jogo', 'main')}
-      <div class="upper" style="margin-top:4px">Salvar o jogo</div><div class="slots3">${['1', '2', '3'].map(s => `<button class="slot-b" data-save="${s}"><b>Espaço ${s}</b><small>${(SL.Save.readMeta(s) || {}).meta ? 'Substituir' : 'Vazio'}</small></button>`).join('')}</div>
-      ${pm('carregar', 'folder', 'Carregar outra partida', '')}
-      ${pm('config', 'settings', 'Configurações', 'Som, tela e salvamento')}
-      ${pm('export', 'upload', 'Exportar salvamento', 'Código ou arquivo de segurança')}
-      ${pm('sair', 'exit', 'Salvar e sair', 'Volta para o menu inicial', 'quit')}</nav>` });
-    $$('[data-save]', m.el).forEach(b => b.onclick = () => { const err = SL.Save.write(b.dataset.save); m.close(); if (err) UI.alert('Não foi possível salvar', err, 'alert'); else UI.toast({ title: 'Jogo salvo', text: 'Espaço ' + b.dataset.save + ' · ' + SL.Clock.fmtStamp(G.time.t), icon: 'save', cat: 'sistema' }, 'success'); });
-    $$('[data-pm]', m.el).forEach(b => b.onclick = () => {
-      const a = b.dataset.pm; m.close();
-      if (a === 'export') SC.exportDialog();
-      if (a === 'carregar') SC.load('game');
-      if (a === 'config') SC.settings('game');
-      if (a === 'sair') { SL.Save.write(G.slot || '1'); SL.quitToTitle(); }
+    if ($('.pausa-bg')) return;
+    const G = SL.G; const st = { painel: null };
+    const seg = SL.Social ? SL.Social.totalFollowers() : 0;
+    const dia = SL.Clock.day() + 1;
+    const itens = [['voltar', 'Continuar'], ['salvar', 'Salvar jogo'], ['carregar', 'Carregar jogo'], ['opcoes', 'Opções'], ['menu', 'Menu principal'], ['sair', 'Sair do jogo']];
+    const slotTxt = s => { const r = SL.Save.readMeta(s); return r && !r.broken ? new Date(r.savedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Vazio'; };
+    const painel = () => st.painel === 'salvar'
+      ? `<div class="pz-painel"><b class="pz-pt">Salvar jogo</b>${['1', '2', '3'].map(s => `<button class="pz-slot" data-save="${s}"><span>Espaço ${s}</span><small>${slotTxt(s)}</small></button>`).join('')}<small class="pz-dica">O jogo também salva sozinho depois das lives.</small></div>`
+      : st.painel === 'sair' || st.painel === 'menu'
+      ? `<div class="pz-painel"><b class="pz-pt">${st.painel === 'sair' ? 'Sair do jogo?' : 'Voltar ao menu principal?'}</b><small class="pz-dica">O progresso é salvo antes de sair.</small><button class="pz-conf" data-ok="${st.painel}">${st.painel === 'sair' ? 'Salvar e sair' : 'Salvar e voltar'}</button><button class="pz-canc" data-cancela>Cancelar</button></div>`
+      : `<div class="pz-painel pz-resumo"><canvas class="pz-ava"></canvas><b>${U.esc(G.player.channel)}</b><small>${U.esc(SL.Career.tierName())}</small><div class="pz-kv"><span>Dia</span><b>${dia}</b><span>Seguidores</span><b>${U.num(seg)}</b><span>Dinheiro</span><b>${U.money0(G.money)}</b></div></div>`;
+    const html = () => `<div class="pausa"><div class="pz-esq"><div class="pz-tit">PAUSADO</div><nav class="pz-menu">${itens.map(([k, t], i) => `<button class="pz-it ${st.painel === k ? 'on' : ''}" data-pz="${k}" style="--i:${i}">${t}</button>`).join('')}</nav><div class="pz-rod">Streamer Life · Esc para continuar</div></div><div class="pz-dir">${painel()}</div></div>`;
+    const m = UI.modal({ cls: 'pausa-modal', hold: true, html: html() });
+    m.el.classList.add('pausa-bg');
+    const desenha = () => {
+      m.body.innerHTML = html();
+      const cv = $('.pz-ava', m.el); if (cv) SL.Avatar.toCanvas(cv, G.player.look, { scale: 1.2 });
+      const f = $('.pz-it.on', m.el) || $('.pz-it', m.el); if (f) f.focus({ preventScroll: true });
+    };
+    const fechar = () => { document.removeEventListener('keydown', tecla, true); m.close(); };
+    const sair = tipo => { SL.Save.write(G.slot || '1'); fechar(); SL.quitToTitle(); if (tipo === 'sair') SC.saiDoJogo(); };
+    const tecla = e => {
+      if (!document.body.contains(m.el)) return document.removeEventListener('keydown', tecla, true);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (st.painel) { st.painel = null; return desenha(); } return fechar(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const bs = [...$$('.pz-it', m.el)]; const i = bs.indexOf(document.activeElement); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
+    };
+    document.addEventListener('keydown', tecla, true);
+    m.el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; SL.audio.play('click');
+      if (b.dataset.pz) {
+        const a = b.dataset.pz;
+        if (a === 'voltar') return fechar();
+        if (a === 'carregar') { fechar(); return SC.load('game'); }
+        if (a === 'opcoes') { fechar(); return SC.settings('game'); }
+        st.painel = st.painel === a ? null : a; return desenha();
+      }
+      if (b.dataset.save) { const err = SL.Save.write(b.dataset.save); if (err) return UI.alert('Não foi possível salvar', err, 'alert'); G.slot = b.dataset.save; b.querySelector('small').textContent = 'Salvo agora'; b.classList.add('ok'); return; }
+      if (b.dataset.ok) return sair(b.dataset.ok);
+      if (b.hasAttribute('data-cancela')) { st.painel = null; return desenha(); }
     });
+    desenha();
   };
-  SC.exportDialog = () => {
-    const str = SL.Save.exportStr();
-    const m = UI.modal({ title: 'Exportar salvamento', icon: 'upload', wide: true, html: `<p class="small muted">Guarde este código num lugar seguro. Para voltar, use "Importar" na tela de carregar partida.</p><textarea class="textarea mono" style="min-height:160px;font-size:11px" readonly id="exp-txt"></textarea>`, buttons: [(location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) && { label: 'Baixar arquivo', icon: 'save', keep: true, fn: () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([str], { type: 'application/json' })); a.download = 'streamer-life-' + SL.G.player.user + '.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { UI.err('O navegador bloqueou o download. Copie o código.'); } } }, { label: 'Copiar código', cls: 'primary', keep: true, fn: () => { const t = $('#exp-txt', m.el); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(str) : Promise.reject()).then(() => UI.toast({ title: 'Código copiado', icon: 'check', cat: 'sistema' }, null, true)).catch(() => { document.execCommand && document.execCommand('copy'); }); } }] });
-    $('#exp-txt', m.el).value = str;
+  // fecha o jogo como um programa: no app instalado fecha a janela; senão mostra a tela de despedida
+  SC.saiDoJogo = () => {
+    try { if (window.slNativo && window.slNativo.sair) return window.slNativo.sair(); window.close(); } catch (e) { /* segue para a despedida */ }
+    const el = $('#scr-title'); if (el) el.innerHTML = '<div class="tm-tchau"><b>Valeu por jogar!</b><span>Até a próxima live.</span></div>';
   };
 })(window.SL);

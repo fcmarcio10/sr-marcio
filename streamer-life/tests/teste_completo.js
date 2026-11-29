@@ -347,8 +347,8 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   await page2.click('[data-load="2"]'); await page2.waitForTimeout(500);
   const snap2 = await page2.evaluate(() => ({ t: SL.G.time.t, f: SL.G.ch.pulso.f, viewers: SL.G.viewers.list.length, vids: SL.G.videos.length, money: Math.round(SL.G.money), mem: SL.G.viewers.list.filter(v => v.m.v >= 2).map(v => v.u + ':' + v.m.v).slice(0, 5) }));
   ok('carregar depois de reabrir o navegador restaura tudo', JSON.stringify(snap) === JSON.stringify(snap2), { snap, snap2 });
-  const exp = await page2.evaluate(() => { const s = SL.Save.exportStr(); return SL.Save.importStr(s); });
-  ok('exportar e importar salvamento', exp === null, exp);
+  const semBackup = await page2.evaluate(() => !SL.Save.exportStr && !SL.Screens.exportDialog);
+  ok('sem exportar/importar (só salvamentos do jogo)', semBackup);
   await page2.waitForTimeout(300); await page2.screenshot({ path: path.join(out, '21_depois_de_carregar.png') });
 
   console.log('\nErros no console: ' + (errors.length ? '\n' + errors.slice(0, 15).join('\n') : 'nenhum'));

@@ -1,4 +1,4 @@
-/* Salvamento: 3 espaços manuais + automático, com versão dos dados e migração. Também exporta/importa arquivo. */
+/* Salvamento: 3 espaços manuais + automático, com versão dos dados e migração. */
 'use strict';
 (function (SL) {
   const U = SL.U;
@@ -42,7 +42,7 @@
     const str = S.serialize(G);
     let packed; try { packed = 'LZ1:' + U.lzPack(str); } catch (e) { packed = str; }
     const ok = U.store.set(S.PREFIX + slot, packed);
-    if (!ok) return 'O navegador não deixou salvar (armazenamento cheio ou bloqueado). Use "Exportar arquivo".';
+    if (!ok) return 'Não foi possível salvar: sem espaço para o salvamento.';
     U.store.set(S.PREFIX + slot + '_meta', JSON.stringify({ meta: S.meta(G), savedAt: Date.now(), v: SL.State.SAVE_VERSION }));
     U.store.set(S.LAST_KEY, slot);
     S.lastWrite = Date.now();
@@ -66,12 +66,6 @@
   };
   S.del = slot => { U.store.del(S.PREFIX + slot); U.store.del(S.PREFIX + slot + '_meta'); };
   S.last = () => { const l = U.store.get(S.LAST_KEY); const r = l && S.readMeta(l); if (r && !r.broken) return l; const any = S.list().filter(x => !x.empty && !x.broken).sort((a, b) => b.savedAt - a.savedAt)[0]; return any ? any.slot : null; };
-  S.exportStr = () => SL.G ? S.serialize(SL.G) : null;
-  S.importStr = str => {
-    let r; try { r = JSON.parse(str); } catch (e) { return 'O arquivo não é um salvamento válido.'; }
-    if (!r || r.app !== 'streamer-life' || !r.data) return 'O arquivo não é um salvamento do Streamer Life.';
-    try { SL.loadGame(S.migrate(r.data)); return null; } catch (e) { return e.message; }
-  };
   S.lastWrite = 0;
   S.auto = force => {
     if (!SL.G || !(SL.settings && SL.settings.autosave !== false)) return;
