@@ -1286,3 +1286,41 @@ body.alto-contraste small, body.alto-contraste .muted, body.alto-contraste .tiny
 .modal { box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .06) !important; }
 .gbtn { box-shadow: var(--pro-luz), 0 4px 14px rgba(0, 0, 0, .35) !important; transition: transform .1s, border-color .14s, background-color .14s !important; }
 .gbtn:hover { transform: translateY(-1px) !important; }
+
+/* ===== Botões de interagir no tema do jogo (fim de nov/2026) =====
+   Painel escuro de vidro com faixa na cor de destaque (estilo overlay de live), opções com ícone em quadradinho,
+   tecla de atalho, brilho ao passar o mouse e rodapé "Cancelar · Esc"; botão E com tecla acesa pulsando */
+body .pie { min-width: 240px !important; max-width: 320px !important; padding: 0 !important; border-radius: 14px !important; overflow: visible; background: rgba(13, 14, 22, .92) !important; border: 1px solid rgba(255, 255, 255, .1) !important; box-shadow: 0 18px 50px rgba(0, 0, 0, .55), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), inset 0 1px 0 rgba(255, 255, 255, .06) !important; backdrop-filter: blur(12px); }
+body .pie::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 14px 14px 0 0; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 40%, #19d3c5)); }
+body .pie::after { background: rgba(13, 14, 22, .92) !important; border-color: rgba(255, 255, 255, .1) !important; }
+body .pie-c { display: flex !important; align-items: center; gap: 10px; padding: 12px 12px 10px !important; border-bottom: 1px solid rgba(255, 255, 255, .06); white-space: normal !important; }
+body .pie-c .pie-hic { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000)); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); }
+body .pie-c span { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+body .pie-c b { font: 700 13px var(--f-display); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .pie-c small { font: 500 11px var(--f-body); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+body .pie-l { gap: 3px !important; padding: 8px !important; }
+body .pie-o { position: relative; padding: 7px 8px !important; gap: 10px !important; border-radius: 9px !important; background: transparent !important; border: 1px solid transparent !important; color: var(--text, #e4e6ec) !important; font: 600 12.5px var(--f-body) !important; transition: background-color .12s, border-color .12s, transform .1s !important; animation: pieIn .18s ease-out both; animation-delay: var(--d); }
+@keyframes pieIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+body .pie-o .pie-ico { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, .03)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); color: color-mix(in srgb, var(--accent) 70%, #fff); }
+body .pie-o .pie-ico .ic { color: inherit !important; }
+body .pie-o small { color: var(--muted) !important; font-weight: 500 !important; }
+body .pie-o kbd { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; display: inline-grid; place-items: center; font: 700 11px var(--f-mono, monospace); color: #cfd3de; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); border-bottom-width: 2px; box-shadow: none !important; }
+body .pie-o:hover:not([disabled]) { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important; transform: translateX(2px) !important; box-shadow: none !important; filter: none !important; }
+body .pie-o:hover:not([disabled]) .pie-ico { background: var(--accent); color: #fff; border-color: var(--accent); }
+body .pie-o:hover:not([disabled]) kbd { background: var(--accent); border-color: var(--accent); color: #fff; }
+body .pie-o:active:not([disabled]) { transform: scale(.98) !important; }
+body .pie-o[disabled] { opacity: .5; filter: grayscale(.6) !important; }
+body .pie-o.cancel { margin-top: 4px; padding: 7px 10px !important; border-top: 1px solid rgba(255, 255, 255, .06) !important; border-radius: 0 0 9px 9px !important; color: var(--muted) !important; background: transparent !important; font-weight: 500 !important; justify-content: space-between; }
+body .pie-o.cancel:hover { color: #ffb3bd !important; background: rgba(255, 77, 94, .08) !important; border-color: transparent !important; transform: none !important; }
+body .pie-o.cancel:hover kbd { background: rgba(255, 77, 94, .25); border-color: rgba(255, 77, 94, .4); }
+/* botão E perto dos móveis */
+body .e-prompt { display: flex !important; align-items: center; gap: 8px; padding: 5px 12px 5px 5px !important; border-radius: 12px !important; background: rgba(13, 14, 22, .9) !important; border: 1px solid color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, .1)) !important; box-shadow: 0 8px 24px rgba(0, 0, 0, .45), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent) !important; color: #fff; backdrop-filter: blur(8px); cursor: pointer; }
+body .e-prompt::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; transform: translateX(-50%) rotate(45deg); background: rgba(13, 14, 22, .9); border-right: 1px solid color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, .1)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, .1)); }
+body .e-prompt kbd { min-width: 28px !important; height: 28px !important; border-radius: 8px !important; display: grid !important; place-items: center; font: 800 13px var(--f-display) !important; color: #fff !important; background: var(--accent) !important; border: 0 !important; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25), 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent) !important; animation: eTecla 1.8s ease-out infinite; }
+@keyframes eTecla { 0% { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 70%, 100% { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25), 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); } }
+body .e-prompt .ep-ic { display: grid; place-items: center; color: color-mix(in srgb, var(--accent) 65%, #fff); }
+body .e-prompt .ep-t { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+body .e-prompt .ep-t small { font: 600 10px var(--f-body); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+body .e-prompt .ep-t b { font: 700 12.5px var(--f-display); color: #fff; white-space: nowrap; }
+body .e-prompt:hover { border-color: var(--accent) !important; transform-origin: bottom center; }
+body.reduce-motion .e-prompt kbd, body.reduce-motion .pie-o { animation: none !important; }

@@ -12,9 +12,13 @@
     UI.closeCtx();
     const host = $('#stage-ui'); const el = document.createElement('div'); el.className = 'pie';
     const all = opts.concat([{ label: 'Cancelar', icon: 'x', cancel: true }]);
-    el.innerHTML = `<div class="pie-c">${U.esc(title)}</div><div class="pie-l">` + all.map((o, i) => {
+    // (fim de nov/2026) painel no estilo do jogo: cabeçalho com ícone do móvel e contagem, opções com ícone em quadradinho,
+    // texto de apoio e tecla; o Cancelar vira um rodapé discreto com Esc
+    const hIc = opts.find(o => o.icon) ? opts.find(o => o.icon).icon : 'chevR', livres = opts.filter(o => !o.disabled).length;
+    el.innerHTML = `<div class="pie-c"><i class="pie-hic">${UI.ic(hIc, 15)}</i><span><b>${U.esc(title)}</b><small>${livres ? livres + (livres > 1 ? ' ações' : ' ação') : 'nada para fazer agora'}</small></span></div><div class="pie-l">` + all.map((o, i) => {
       const sub = o.disabled && o.why ? o.why : o.sub || '';
-      return `<button class="pie-o ${o.cancel ? 'cancel' : ''}" data-i="${i}" style="--d:${i * 35}ms" ${o.disabled ? 'disabled' : ''}>${UI.ic(o.icon || 'chevR', 16)}<span>${U.esc(o.label)}${sub ? `<small>${U.esc(sub)}</small>` : ''}</span>${i < 9 && !o.cancel ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
+      if (o.cancel) return `<button class="pie-o cancel" data-i="${i}" style="--d:${i * 35}ms"><span>Cancelar</span><kbd>Esc</kbd></button>`;
+      return `<button class="pie-o" data-i="${i}" style="--d:${i * 35}ms" ${o.disabled ? 'disabled' : ''}><i class="pie-ico">${UI.ic(o.icon || 'chevR', 15)}</i><span>${U.esc(o.label)}${sub ? `<small>${U.esc(sub)}</small>` : ''}</span>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
     }).join('') + '</div>';
     host.appendChild(el);
     const W0 = host.clientWidth, H0 = host.clientHeight, w = el.offsetWidth, h = el.offsetHeight;
@@ -151,14 +155,20 @@
     SL.audio.play('click'); HUD.openObjectMenu(o);
   };
   // botão E que acompanha o móvel mais perto
+  HUD.ICONE_OBJ = { cama: 'sleep', mesa: 'laptop', geladeira: 'fridge', fogao: 'stove', pia: 'drink', cafeteira: 'coffee', chuveiro: 'shower', vaso: 'hygiene', pia_b: 'hygiene', sofa: 'sofa', tv: 'tv', armario: 'broom', guarda: 'user', mesa_jantar: 'food', bike: 'bike', porta: 'door', luz: 'light', estudio: 'live', chroma: 'image', xit: 'sparkle' };
   let promptEl = null;
   HUD.prompt = () => {
-    const G = SL.G; if (!promptEl) { promptEl = document.createElement('button'); promptEl.className = 'e-prompt'; promptEl.innerHTML = '<kbd>E</kbd><span></span>'; promptEl.onclick = e => { e.stopPropagation(); HUD.interactNear(); }; }
+    const G = SL.G; if (!promptEl) { promptEl = document.createElement('button'); promptEl.className = 'e-prompt'; promptEl.innerHTML = '<kbd>E</kbd><i class="ep-ic"></i><span class="ep-t"><small></small><b></b></span>'; promptEl.onclick = e => { e.stopPropagation(); HUD.interactNear(); }; }
     const host = $('#stage-ui'); if (promptEl.parentNode !== host) host.appendChild(promptEl);
     const o = G && G.loc.area === 'casa' && !UI._ctx && !Seq.busy() && !(G.act && G.act.id !== 'usar_pc') ? SL.HomeScene.near() : null;
     const p = o && SL.HomeScene.nearPos();
     if (!o || !p) { promptEl.hidden = true; return; }
-    promptEl.hidden = false; const sp = promptEl.querySelector('span'); if (sp.textContent !== o.label) sp.textContent = o.label;
+    promptEl.hidden = false;
+    if (promptEl._id !== o.id + o.label) {   // muda só quando o móvel muda: ícone, nome e a primeira ação
+      promptEl._id = o.id + o.label; const acts = HUD.objectActions(o).filter(a => !a.disabled);
+      promptEl.querySelector('.ep-ic').innerHTML = UI.ic(HUD.ICONE_OBJ[o.kind] || (acts[0] && acts[0].icon) || 'hand', 14);
+      promptEl.querySelector('b').textContent = o.label; promptEl.querySelector('small').textContent = acts.length ? acts[0].label + (acts.length > 1 ? ' e mais ' + (acts.length - 1) : '') : 'Ver';
+    }
     promptEl.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
   };
   SL.HomeScene.onExit = () => { const o = obj('porta'); if (o) HUD.openObjectMenu(o); };
