@@ -43,7 +43,7 @@
     const mic = Q.item('microfone'); s.audio = mic ? mic.audio : (pc ? 14 : 0);
     const cam = Q.item('webcam'); s.video = cam ? cam.video : (pc && pc.id === 'pc_note' ? 16 : 0);
     s.hasCam = !!cam || (pc && pc.id === 'pc_note');
-    const light = Q.item('iluminacao'); s.light = light ? light.light : 8;
+    const light = Q.item('iluminacao'); s.luzOn = !!light && G0.home.luzOn !== false; s.light = s.luzOn ? light.light : 8;   // luz desligada não ilumina a câmera
     const head = Q.item('headset'); s.audio += head ? head.audio * 0.08 : 0;
     s.game = ['headset', 'teclado', 'mouse'].reduce((a, k) => a + ((Q.item(k) || {}).game || 0), 0);
     const mon = Q.item('monitor'); s.monQ = mon ? mon.q : 15; s.dual = !!(mon && mon.dual); s.game += mon ? mon.q / 20 : 0;
@@ -151,7 +151,7 @@
     G().equip.soft[id] = SL.Clock.day() + 1; SL.bus.emit('equip'); return null; // +1: comprado no dia 0 não pode virar 0 (falso)
   };
   // salvamentos antigos: programa comprado no dia 0 ficou guardado como 0 e parecia não comprado
-  SL.bus.on('loaded', () => { const s = G() && G().equip.soft; if (s) for (const k in s) if (s[k] === 0) s[k] = 1; if (G() && G().home) G().home.deco = []; if (s && s.bot_chat) { s.mod_bigode = s.bot_chat; delete s.bot_chat; } const dm = G() && G().dms; if (dm) for (const k in dm) { if (k.startsWith('brand_')) delete dm[k]; else dm[k].app = SL.Social.canalDe(k); } });   // decorações saíram do jogo
+  SL.bus.on('loaded', () => { const s = G() && G().equip.soft; if (s) for (const k in s) if (s[k] === 0) s[k] = 1; if (G() && G().home) G().home.deco = []; if (s && s.bot_chat) { s.mod_bigode = s.bot_chat; delete s.bot_chat; } const hm = G() && G().home; if (hm) { H.compradas(); if (hm.studio) (hm.estudios = hm.estudios || {})[hm.id] = true; } const dm = G() && G().dms; if (dm) for (const k in dm) { if (k.startsWith('brand_')) delete dm[k]; else dm[k].app = SL.Social.canalDe(k); } });   // decorações saíram do jogo
   Q.buyVehicle = id => {
     const v = D.vehicles.find(x => x.id === id); if (!v || G().equip.vehicles.includes(id)) return 'Indisponível.';
     if (!SL.Econ.spend(v.price, 'transporte', v.name)) return 'Dinheiro insuficiente.';
@@ -214,30 +214,34 @@
   };
   H.removeDeco = idx => { const G0 = G(); const id = G0.home.deco[idx]; if (!id) return; G0.home.deco.splice(idx, 1); const f = D.furnById(id); SL.Econ.add(Math.round(f.price * 0.25), 'venda', 'Venda de ' + f.name); SL.bus.emit('home'); };
 
+  H.compradas = () => { const h = G().home; if (!h.compradas) h.compradas = h.owned ? [h.id] : []; return h.compradas; };
   H.moveTo = (homeId, buy) => {
     const G0 = G(); const h = D.homeById(homeId); if (!h) return 'Casa inválida.';
     if (G0.home.id === homeId && (!buy || G0.home.owned)) return 'Você já mora aqui.';
     const moveCost = 900;
-    if (buy) {
+    if (!buy && H.compradas().includes(homeId)) buy = 'sua';   // voltar para uma casa que já é sua não custa nada
+    if (buy === 'sua') { /* sem custo */ } else if (buy) {
       if (!SL.Econ.spend(h.price, 'aluguel', 'Compra: ' + h.name)) return 'Dinheiro insuficiente para comprar à vista.';
     } else {
       const deposit = h.rent * 2 + moveCost;
       if (!SL.Econ.spend(deposit, 'aluguel', 'Caução e mudança: ' + h.name)) return 'Precisa de ' + U.money(deposit) + ' (caução de 2 aluguéis + mudança).';
     }
     // contas de aluguel antigas em aberto continuam (dívida)
-    G0.home.id = homeId; G0.home.owned = !!buy; G0.home.studio = false;
+    // imóveis comprados ficam seus para sempre (lista G.home.compradas) e o estúdio fica construído na casa onde foi feito
+    const comp = H.compradas(); if (buy && !comp.includes(homeId)) comp.push(homeId);
+    G0.home.id = homeId; G0.home.owned = comp.includes(homeId); G0.home.studio = !!(G0.home.estudios || {})[homeId];
     if (G0.home.deco.length > H.decoMax()) G0.home.deco.length = H.decoMax();
     G0.loc = { area: 'casa', tx: 3, ty: 3, place: null, dir: 1 };
     SL.bus.emit('home'); SL.bus.emit('loc');
     if (SL.Goals) SL.Goals.check();
-    SL.notify({ cat: 'vida', icon: 'home', title: buy ? 'Casa própria!' : 'Mudança feita', text: 'Agora você mora em: ' + h.name + ' (' + h.district + ').' });
+    SL.notify({ cat: 'vida', icon: 'home', title: buy === 'sua' ? 'De volta para casa' : buy ? 'Casa própria!' : 'Mudança feita', text: 'Agora você mora em: ' + h.name + ' (' + h.district + ').' });
     return null;
   };
   H.buildStudio = () => {
     const G0 = G(); if (G0.home.id !== 'casa') return 'Só a casa do Alto da Colina tem espaço para estúdio.';
     if (G0.home.studio) return 'O estúdio já está pronto.';
     if (!SL.Econ.spend(D.STUDIO_COST, 'casa', 'Obra do estúdio')) return 'Dinheiro insuficiente.';
-    G0.home.studio = true; SL.bus.emit('home');
+    G0.home.studio = true; (G0.home.estudios = G0.home.estudios || {})[G0.home.id] = true; SL.bus.emit('home');
     if (SL.Rep) SL.Rep.mod({ profissional: 5 });
     SL.notify({ cat: 'carreira', icon: 'sparkle', title: 'Estúdio construído', text: 'Isolamento acústico, cenário profissional e espaço para gravar.' });
     return null;

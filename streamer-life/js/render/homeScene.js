@@ -14,7 +14,7 @@
   // plantas: cômodos, portas, saída, objetos (x, y, w, h e casa onde a pessoa fica para usar)
   const LAY = {
     A: {
-      w: 22, h: 13,
+      w: 22, h: 13, sofaDy: -13,
       rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 7, h: 5, floor: 'wood' }, { id: 'escritorio', name: 'Escritório', x: 9, y: 1, w: 6, h: 5, floor: 'wood2' }, { id: 'banheiro', name: 'Banheiro', x: 16, y: 1, w: 5, h: 5, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 1, y: 7, w: 11, h: 5, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 13, y: 7, w: 8, h: 5, floor: 'tile2' }],
       doors: [[4, 6], [10, 6], [18, 6], [12, 9], [8, 3]], entry: [6, 12],
       objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [10, 1, 4, 1, 11, 2], luz: [14, 1, 1, 1], bike: [14, 4, 1, 1, 13, 4], chuveiro: [19, 1, 2, 2, 19, 3], vaso: [16, 1, 1, 1], pia_b: [16, 4, 1, 1, 17, 4], geladeira: [20, 7, 1, 1, 20, 8], fogao: [16, 7, 2, 1, 16, 8], pia: [14, 7, 2, 1, 14, 8], cafeteira: [13, 7, 1, 1, 13, 8], sofa: [5, 10, 4, 1, 6, 9], tv: [6, 7, 2, 1, 6, 9], armario: [20, 10, 1, 2, 19, 11], porta: [6, 12, 1, 1, 6, 11], guarda: [6, 1, 2, 1], mesa_jantar: [15, 10, 2, 1, 15, 9] },
@@ -22,17 +22,17 @@
     },
     B: {
       w: 28, h: 15,
-      rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 9, h: 6, floor: 'wood' }, { id: 'escritorio', name: 'Escritório', x: 11, y: 1, w: 8, h: 6, floor: 'wood2' }, { id: 'banheiro', name: 'Banheiro', x: 20, y: 1, w: 7, h: 5, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 1, y: 8, w: 14, h: 6, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 16, y: 7, w: 11, h: 7, floor: 'tile2' }],
-      doors: [[5, 7], [13, 7], [23, 6], [15, 10], [10, 3], [14, 7]], entry: [8, 14],
-      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [12, 1, 5, 1, 14, 2], luz: [18, 1, 1, 1], bike: [17, 5, 1, 1, 16, 5], chuveiro: [24, 1, 2, 2, 24, 3], vaso: [20, 1, 1, 1], pia_b: [20, 4, 1, 1, 21, 4], geladeira: [26, 7, 1, 1, 26, 8], fogao: [20, 7, 2, 1, 20, 8], pia: [18, 7, 2, 1, 18, 8], cafeteira: [17, 7, 1, 1, 17, 8], sofa: [5, 12, 5, 1, 7, 11], tv: [6, 8, 3, 1, 7, 11], armario: [26, 12, 1, 2, 25, 13], porta: [8, 14, 1, 1, 8, 13], guarda: [7, 1, 2, 1], mesa_jantar: [20, 11, 3, 1, 20, 10] },
+      rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 9, h: 6, floor: 'wood' }, { id: 'escritorio', name: 'Escritório', x: 11, y: 1, w: 8, h: 6, floor: 'wood2' }, { id: 'banheiro', name: 'Banheiro', x: 20, y: 1, w: 7, h: 6, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 1, y: 8, w: 14, h: 6, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 16, y: 8, w: 11, h: 6, floor: 'tile2' }],
+      doors: [[5, 7], [13, 7], [23, 7], [15, 10], [10, 3]], entry: [8, 14],
+      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [12, 1, 5, 1, 14, 2], luz: [18, 1, 1, 1], bike: [17, 5, 1, 1, 16, 5], chuveiro: [24, 1, 2, 2, 24, 3], vaso: [20, 1, 1, 1], pia_b: [20, 4, 1, 1, 21, 4], geladeira: [26, 8, 1, 1, 26, 9], fogao: [20, 8, 2, 1, 20, 9], pia: [18, 8, 2, 1, 18, 9], cafeteira: [17, 8, 1, 1, 17, 9], sofa: [5, 11, 5, 1, 7, 10], tv: [6, 8, 3, 1, 7, 10], armario: [26, 12, 1, 2, 25, 13], porta: [8, 14, 1, 1, 8, 13], guarda: [7, 1, 2, 1], mesa_jantar: [20, 11, 3, 1, 20, 10] },
       decoWall: [[11, 'escritorio'], [18, 'escritorio'], [13, 'escritorio'], [17, 'escritorio'], [3, 'quarto'], [3, 'sala'], [11, 'sala'], [6, 'quarto'], [18, 'cozinha']], neonX: 15, dirE: { neon: 2.2, posters: [4.1, 5.1, 6.1] }, decoFloor: [[11, 1], [18, 6], [11, 6], [9, 6], [1, 13], [13, 13], [16, 13], [1, 6], [10, 9], [26, 10], [3, 13]], windows: [[4, 0], [21, 0], [12, 0, 'x'], [10, 7, 'x'], [3, 7, 'x']], start: [6, 4],
     },
     C: {
       w: 34, h: 17,
-      rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 9, h: 7, floor: 'wood' }, { id: 'escritorio', name: 'Escritório', x: 11, y: 1, w: 8, h: 7, floor: 'wood2' }, { id: 'estudio', name: 'Estúdio', x: 20, y: 1, w: 13, h: 7, floor: 'studio' }, { id: 'banheiro', name: 'Banheiro', x: 1, y: 9, w: 6, h: 7, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 8, y: 9, w: 13, h: 7, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 22, y: 9, w: 11, h: 7, floor: 'tile2' }],
-      doors: [[10, 4], [19, 4], [5, 8], [14, 8], [26, 8], [7, 12], [21, 12]], entry: [14, 16],
-      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [12, 1, 5, 1, 14, 2], luz: [18, 1, 1, 1], bike: [11, 6, 1, 1, 12, 6], chuveiro: [3, 9, 2, 2, 3, 11], vaso: [1, 9, 1, 1], pia_b: [1, 13, 1, 1, 2, 13], geladeira: [32, 9, 1, 1, 32, 10], fogao: [28, 9, 2, 1, 28, 10], pia: [23, 9, 2, 1, 23, 10], cafeteira: [22, 9, 1, 1, 22, 10], sofa: [14, 14, 5, 1, 16, 13], tv: [15, 9, 3, 1, 16, 13], armario: [32, 14, 1, 2, 31, 15], porta: [14, 16, 1, 1, 14, 15], guarda: [7, 1, 2, 1], mesa_jantar: [26, 13, 3, 1, 26, 12], estudio: [22, 2, 9, 4, 26, 6] },
-      decoWall: [[11, 'escritorio'], [18, 'escritorio'], [12, 'escritorio'], [13, 'escritorio'], [24, 'estudio'], [29, 'estudio'], [3, 'quarto'], [10, 'sala'], [17, 'sala'], [6, 'quarto'], [25, 'cozinha']], neonX: 16.5, dirE: { neon: 2.2, posters: [6, 7] }, decoFloor: [[11, 1], [18, 7], [18, 5], [9, 7], [8, 15], [20, 15], [22, 15], [1, 7], [9, 10], [32, 12], [6, 15], [1, 15], [20, 10], [11, 10], [19, 15], [8, 10]], windows: [[4, 0], [14, 0, 'x'], [24, 0], [29, 0], [3, 8, 'x'], [27, 8, 'x']], start: [6, 5],
+      rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 9, h: 7, floor: 'wood' }, { id: 'estudio', name: 'Estúdio', x: 11, y: 1, w: 22, h: 7, floor: 'studio' }, { id: 'banheiro', name: 'Banheiro', x: 1, y: 9, w: 6, h: 7, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 8, y: 9, w: 13, h: 7, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 22, y: 9, w: 11, h: 7, floor: 'tile2' }],
+      doors: [[10, 4], [5, 8], [14, 8], [26, 8], [7, 12], [21, 12]], entry: [14, 16],
+      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [19, 1, 5, 1, 21, 2], luz: [24, 1, 1, 1], bike: [11, 6, 1, 1, 12, 6], chuveiro: [3, 9, 2, 2, 3, 11], vaso: [1, 9, 1, 1], pia_b: [1, 13, 1, 1, 2, 13], geladeira: [32, 9, 1, 1, 32, 10], fogao: [28, 9, 2, 1, 28, 10], pia: [23, 9, 2, 1, 23, 10], cafeteira: [22, 9, 1, 1, 22, 10], sofa: [14, 13, 5, 1, 16, 12], tv: [15, 9, 3, 1, 16, 12], armario: [32, 14, 1, 2, 31, 15], porta: [14, 16, 1, 1, 14, 15], guarda: [7, 1, 2, 1], mesa_jantar: [26, 13, 3, 1, 26, 12], estudio: [27, 2, 5, 4, 26, 4], chroma: [18, 6, 7, 1, 21, 5] },
+      decoWall: [[13, 'estudio'], [16, 'estudio'], [27, 'estudio'], [30, 'estudio'], [3, 'quarto'], [10, 'sala'], [17, 'sala'], [6, 'quarto'], [25, 'cozinha']], neonX: 21.5, dirE: { neon: 2.2, posters: [6, 7] }, decoFloor: [[11, 1], [18, 7], [18, 5], [9, 7], [8, 15], [20, 15], [22, 15], [1, 7], [9, 10], [32, 12], [6, 15], [1, 15], [20, 10], [11, 10], [19, 15], [8, 10]], windows: [[4, 0], [14, 0], [29, 0], [3, 8, 'x'], [27, 8, 'x']], start: [6, 5],
     },
   };
   H.LAY = LAY;
@@ -130,11 +130,12 @@
     add('fogao', 'fogao', fb(it.fogao).name || 'Fogão', it.fogao, 28);
     add('pia', 'pia', 'Pia da cozinha', null, 28);
     if (it.cafeteira) add('cafeteira', 'cafeteira', 'Cafeteira', it.cafeteira, 40);
-    if (it.sofa) add('sofa', 'sofa', fb(it.sofa).name, it.sofa, 30);
+    if (it.sofa) { add('sofa', 'sofa', fb(it.sofa).name, it.sofa, 30); const so = objs[objs.length - 1]; if (so.id === 'sofa' && lay.sofaDy) so.dy = lay.sofaDy; }   // sofá um pouco mais perto da TV
     if (it.tv || G.equip.setup.console) add('tv', 'tv', it.tv ? fb(it.tv).name : 'Console', it.tv, 46);
     add('armario', 'armario', 'Armário de limpeza', null, 50); add('porta', 'porta', 'Porta de saída', null, 52); add('guarda', 'guarda', 'Guarda-roupa', null, 54);
     add('mesa_jantar', 'mesa_jantar', 'Mesa de refeições', null, 22);
-    if (lay.objs.estudio) add('estudio', 'estudio', G.home.studio ? 'Estúdio profissional' : 'Cômodo vazio (obra)', null, G.home.studio ? 54 : 20);
+    if (lay.objs.estudio) add('estudio', 'estudio', G.home.studio ? 'Estúdio profissional' : 'Área do estúdio (obra)', null, G.home.studio ? 54 : 20);
+    if (lay.objs.chroma && G.home.studio) add('chroma', 'chroma', 'Chroma key', null, 56);   // só aparece depois de comprar a obra do estúdio
     // decoração
     let wi = 0, fi = 0;
     (SL.Placas ? SL.Placas.lista() : []).forEach(pl => { const s = lay.decoWall[wi++]; if (!s) return; const r = lay.rooms.find(q => q.id === s[1]); objs.push({ id: 'placa_' + pl.id, kind: 'placa', placa: pl.id, label: pl.nome + ' do YouTube', wall: true, x: s[0], y: r.y - 1, w: 1, h: 1, z: 30 }); });
@@ -264,7 +265,7 @@
     const at = (o, d) => o && o.use ? { stand: o.use, x: (o.use[0] + 0.5) * T, y: (o.use[1] + 0.5) * T, ang: Math.atan2((o.y + o.h / 2) * T - (o.use[1] + 0.5) * T, (o.x + o.w / 2) * T - (o.use[0] + 0.5) * T), host: null, ...d } : null;
     if (def.sleep) { if (a.data && a.data.floor) return { x: ch.x, y: ch.y, floor: true, host: 'chao' }; const b = ob('cama'); if (b) return { host: 'cama', stand: b.use, sleep: true }; return { x: ch.x, y: ch.y, floor: true, host: 'chao' }; }
     if (def.pc) { const d = ob('mesa'); if (d && d.use) return { host: 'mesa', stand: d.use, x: (d.use[0] + 0.5) * T, y: (d.use[1] + 0.22) * T, ang: -Math.PI / 2, sit: true, type: a.id !== 'pc_lazer' }; }
-    if (['tv', 'videogame', 'descansar', 'ler'].includes(a.id)) { const s = ob('sofa'); if (s) return { host: 'sofa', stand: s.use, x: (s.x + s.w / 2) * T, y: s.y * T + 14, ang: -Math.PI / 2, sit: true }; if (a.id === 'ler') { const b = ob('cama'); if (b) return { host: 'cama', stand: b.use, sleep: true, reading: true }; } }
+    if (['tv', 'videogame', 'descansar', 'ler'].includes(a.id)) { const s = ob('sofa'); if (s) return { host: 'sofa', stand: s.use, x: (s.x + s.w / 2) * T, y: s.y * T + 14 + (s.dy || 0), ang: -Math.PI / 2, sit: true }; if (a.id === 'ler') { const b = ob('cama'); if (b) return { host: 'cama', stand: b.use, sleep: true, reading: true }; } }
     if (/banho/.test(a.id)) { const s = ob('chuveiro'); if (s) return { host: 'chuveiro', stand: s.use, x: (s.x + s.w / 2) * T, y: (s.y + s.h / 2) * T, ang: Math.PI / 2 }; }
     if (a.id === 'bike') { const b = ob('bike'); if (b) return { host: 'bike', stand: b.use, x: (b.x + 0.5) * T, y: (b.y + 0.62) * T, ang: -Math.PI / 2, sit: true, pedal: true }; }
     if (a.id === 'comer_pedido' || (a.id === 'comer' && a.data && a.data.where === 'mesa')) { const m = ob('mesa_jantar'); if (m && m.use) return { host: 'mesa_jantar', stand: m.use, x: (m.use[0] + 0.5) * T, y: (m.use[1] + 0.62) * T, ang: Math.PI / 2, sit: true }; }
@@ -533,8 +534,9 @@
         const cx = X + 16, cy = Y + 10;
         cyl(c, cx, cy + 4, 6, 0, 2, '#222222', '#333333');
         box(c, cx - 1.5, cy - 1.5, cx + 1.5, cy + 1.5, 0, 46, '#2a2a2a', '#3a3a3a');
-        if (id === 'luz_ring') atZ(c, 48, () => { c.strokeStyle = '#f4f4f4'; c.lineWidth = 3.5; c.beginPath(); c.arc(cx, cy + 2, 9, 0, 7); c.stroke(); });
-        else box(c, cx - 12, cy - 2, cx + 12, cy + 6, 40, 54, '#e8e8e8', '#f6f6f6', { front: 'S', ff: (c2, fp) => fq(c2, fp, 0.08, 0.92, 42, 52, id === 'luz_pro' ? 'hsl(' + (t * 30 % 360) + ',80%,75%)' : '#fff6d8') });
+        const lig = G.home.luzOn !== false;
+        if (id === 'luz_ring') atZ(c, 48, () => { if (lig) { c.strokeStyle = 'rgba(255,255,240,.35)'; c.lineWidth = 8; c.beginPath(); c.arc(cx, cy + 2, 9, 0, 7); c.stroke(); } c.strokeStyle = lig ? '#ffffff' : '#9a9aa2'; c.lineWidth = 3.5; c.beginPath(); c.arc(cx, cy + 2, 9, 0, 7); c.stroke(); });
+        else box(c, cx - 12, cy - 2, cx + 12, cy + 6, 40, 54, '#e8e8e8', '#f6f6f6', { front: 'S', ff: (c2, fp) => fq(c2, fp, 0.08, 0.92, 42, 52, !lig ? '#8d8f96' : id === 'luz_pro' ? 'hsl(' + (t * 30 % 360) + ',80%,75%)' : '#fff6d8') });
         break;
       }
       case 'bike': {
@@ -600,9 +602,34 @@
         const cooking = G.act && G.act.id === 'cozinhar';
         box(c, r[0], r[1], r[2], r[3], 0, 28, dark ? '#c8b89a' : col, dark ? '#d8cbb0' : sh(col, 0.05), { front: o.front, ff: (c2, fp) => { if (!dark) { fq(c2, fp, 0.1, 0.9, 6, 20, '#3a3d45'); fq(c2, fp, 0.14, 0.86, 8, 18, cooking ? '#6a3a20' : '#22252c'); } }, tf: (c2, x, y, w, h) => {
           if (dark) { c2.fillStyle = '#16171c'; rr(c2, x + 3, y + 3, w - 6, h - 6, 3); c2.fill(); }
-          const n = tier ? 4 : 2; for (let i = 0; i < n; i++) { const bx = x + (n === 2 ? w * (0.3 + i * 0.4) : w * (0.25 + (i % 2) * 0.5)), by = y + (n === 2 ? h / 2 : h * (0.3 + Math.floor(i / 2) * 0.42)); c2.fillStyle = dark ? '#2e3038' : '#3b3d44'; c2.beginPath(); c2.arc(bx, by, 6, 0, 7); c2.fill(); if (cooking && i === 0) { c2.strokeStyle = 'rgba(255,120,40,.9)'; c2.lineWidth = 1.6; c2.beginPath(); c2.arc(bx, by, 5, 0, 7); c2.stroke(); } }
+          // nov/2026: bocas com metade do tamanho, bem espaçadas, e um painel no meio (botões no fogão, toque no cooktop)
+          const n = tier ? 4 : 2, rb = 3;
+          const pos = i => n === 2 ? [x + w * (0.22 + i * 0.56), y + h / 2] : [x + w * (i % 2 ? 0.8 : 0.2), y + h * (i < 2 ? 0.3 : 0.7)];
+          for (let i = 0; i < n; i++) {
+            const [bx, by] = pos(i); const aceso = cooking && i === 0;
+            if (dark) {   // cooktop de vidro: anéis desenhados no vidro
+              c2.strokeStyle = aceso ? 'rgba(255,90,40,.95)' : 'rgba(255,255,255,.22)'; c2.lineWidth = 0.8;
+              c2.beginPath(); c2.arc(bx, by, rb + 1.6, 0, 7); c2.stroke(); c2.beginPath(); c2.arc(bx, by, rb * 0.55, 0, 7); c2.stroke();
+              if (aceso) { c2.fillStyle = 'rgba(255,80,30,.35)'; c2.beginPath(); c2.arc(bx, by, rb + 1.4, 0, 7); c2.fill(); }
+            } else {      // fogão a gás: queimador, coroa e grade em cruz
+              c2.fillStyle = '#2b2d33'; c2.beginPath(); c2.arc(bx, by, rb + 1.5, 0, 7); c2.fill();
+              c2.fillStyle = '#5b5e66'; c2.beginPath(); c2.arc(bx, by, rb, 0, 7); c2.fill();
+              c2.fillStyle = '#1d1e22'; c2.beginPath(); c2.arc(bx, by, rb * 0.45, 0, 7); c2.fill();
+              c2.strokeStyle = '#17181c'; c2.lineWidth = 1; c2.beginPath(); c2.moveTo(bx - rb - 3, by); c2.lineTo(bx + rb + 3, by); c2.moveTo(bx, by - rb - 3); c2.lineTo(bx, by + rb + 3); c2.stroke();
+              if (aceso) { c2.strokeStyle = 'rgba(80,150,255,.95)'; c2.lineWidth = 1.1; c2.beginPath(); c2.arc(bx, by, rb + 0.6, 0, 7); c2.stroke(); }
+            }
+          }
+          const mx = x + w / 2, my = y + h / 2;
+          if (dark) {   // painel de toque no meio
+            c2.fillStyle = 'rgba(255,255,255,.07)'; rr(c2, mx - 4, y + h * 0.18, 8, h * 0.64, 2); c2.fill();
+            for (let k = 0; k < 4; k++) { c2.fillStyle = cooking && k === 0 ? '#ff6a3a' : 'rgba(255,255,255,.45)'; c2.beginPath(); c2.arc(mx, y + h * (0.27 + k * 0.155), 0.9, 0, 7); c2.fill(); }
+          } else {      // botões de girar no meio, com o risquinho de posição
+            const nb = n === 2 ? 2 : 4;
+            for (let k = 0; k < nb; k++) { const ky = y + h * (nb === 2 ? 0.35 + k * 0.3 : 0.2 + k * 0.2); c2.fillStyle = '#c9ccd2'; c2.beginPath(); c2.arc(mx, ky, 1.9, 0, 7); c2.fill(); c2.strokeStyle = '#555a62'; c2.lineWidth = 0.6; c2.beginPath(); c2.moveTo(mx, ky); c2.lineTo(mx + (cooking && k === 0 ? 1.6 : 0), ky - 1.6); c2.stroke(); }
+          }
+          c2.fillStyle = 'rgba(255,255,255,.08)'; c2.fillRect(x + 3, y + 3, w - 6, 1);
         } });
-        if (cooking) { const bx = r[0] + (r[2] - r[0]) * (tier ? 0.25 : 0.3), by = r[1] + (r[3] - r[1]) * (tier ? 0.3 : 0.5); cyl(c, bx, by, 7.5, 28, 37, '#8a8f99', '#a4a9b2', c2 => { c2.fillStyle = '#c86f3c'; c2.beginPath(); c2.arc(bx, by, 5.5, 0, 7); c2.fill(); }); for (let i = 0; i < 5; i++) { const ph = (t * 0.4 + i / 5) % 1; const p = P(bx + Math.sin(t * 2 + i) * 4, by, 38 + ph * 30); c.fillStyle = 'rgba(255,255,255,' + 0.3 * (1 - ph) + ')'; c.beginPath(); c.arc(p[0], p[1], 3 + ph * 7, 0, 7); c.fill(); } }
+        if (cooking) { const bx = r[0] + (r[2] - r[0]) * 0.2 + (tier ? 0 : (r[2] - r[0]) * 0.02), by = r[1] + (r[3] - r[1]) * (tier ? 0.3 : 0.5); cyl(c, bx, by, 6, 28, 37, '#8a8f99', '#a4a9b2', c2 => { c2.fillStyle = '#c86f3c'; c2.beginPath(); c2.arc(bx, by, 5.5, 0, 7); c2.fill(); }); for (let i = 0; i < 5; i++) { const ph = (t * 0.4 + i / 5) % 1; const p = P(bx + Math.sin(t * 2 + i) * 4, by, 38 + ph * 30); c.fillStyle = 'rgba(255,255,255,' + 0.3 * (1 - ph) + ')'; c.beginPath(); c.arc(p[0], p[1], 3 + ph * 7, 0, 7); c.fill(); } }
         break;
       }
       case 'pia': {
@@ -619,14 +646,16 @@
         break;
       }
       case 'sofa': {
+        const Y = o.y * T + (o.dy || 0);   // casa A: sofá desenhado 20% mais perto da TV
         const col = tier === 2 ? '#3a4a7a' : '#7a4a5a';
         box(c, X + 1, Y + 2, X + W - 1, Y + Hh - 1, 0, 12, sh(col, -0.15), sh(col, -0.05));
         const n = Math.max(2, Math.round(o.w / 2)); const cw = (W - 18) / n;
         for (let i = 0; i < n; i++) box(c, X + 9 + i * cw + 0.5, Y + 3, X + 9 + (i + 1) * cw - 0.5, Y + Hh - 9, 12, 17, col, sh(col, 0.12));
         if (host) person(c, G.player.look, ps.x, ps.y, ps.ang, { sit: true });
-        box(c, X + 1, Y + Hh - 9, X + W - 1, Y + Hh - 1, 12, 31, sh(col, -0.08), sh(col, 0.05));
-        box(c, X + 1, Y + 2, X + 9, Y + Hh - 1, 12, 23, sh(col, -0.08), sh(col, 0.06));
-        box(c, X + W - 9, Y + 2, X + W - 1, Y + Hh - 1, 12, 23, sh(col, -0.08), sh(col, 0.06));
+        // braços terminam onde começa o encosto (antes os blocos se cruzavam e, vistos da cozinha, o braço aparecia por cima do encosto)
+        box(c, X + 1, Y + 2, X + 9, Y + Hh - 9, 12, 23, sh(col, -0.08), sh(col, 0.06));
+        box(c, X + W - 9, Y + 2, X + W - 1, Y + Hh - 9, 12, 23, sh(col, -0.08), sh(col, 0.06));
+        box(c, X + 1, Y + Hh - 9, X + W - 1, Y + Hh - 1, 12, 31, sh(col, -0.08), sh(col, 0.05), { tf: (c2, x, y, w, h) => { c2.fillStyle = 'rgba(0,0,0,.12)'; c2.fillRect(x + 8, y + h * 0.45, w - 16, 1); } });
         break;
       }
       case 'tv': {
@@ -671,14 +700,28 @@
       }
       case 'estudio': {
         if (G.home.studio) {
-          box(c, X + 8, Y + 2, X + W - 70, Y + 6, 0, 56, '#159a50', '#1fb860', { front: 'S', ff: (c2, fp) => fq(c2, fp, 0, 1, 2, 54, '#19b45c') });
-          box(c, X + 40, Y + 70, X + 200, Y + 96, 0, 24, '#1a1a22', '#24242e');
-          [[X + 70], [X + 130]].forEach(([mx]) => box(c, mx, Y + 74, mx + 48, Y + 78, 24, 48, '#0d0f14', '#1a1c24', { front: 'S', ff: (c2, fp) => fq(c2, fp, 0.05, 0.95, 26, 46, '#5b3fd6') }));
-          [[X + 20, Y + 30], [X + 230, Y + 30]].forEach(([lx, ly]) => { box(c, lx - 1.5, ly - 1.5, lx + 1.5, ly + 1.5, 0, 46, '#222222', '#333333'); box(c, lx - 12, ly - 6, lx + 12, ly + 4, 40, 54, '#e8e8e8', '#fff8e0'); });
+          // móveis especiais do estúdio (liberados só depois da obra): bancada de podcast com 2 microfones,
+          // painéis acústicos na parede, câmera no tripé e duas softboxes
+          for (let i = 0; i < 4; i++) box(c, X + 6 + i * 38, Y - 30, X + 38 + i * 38, Y - 27, 30, 52, '#2c2f3a', '#3a3e4c', { front: 'S', ff: (c2, fp) => { for (let k = 0; k < 4; k++) fq(c2, fp, k / 4 + 0.03, k / 4 + 0.21, 32, 50, k % 2 ? '#30344a' : '#464b66'); } });
+          box(c, X + 28, Y + 40, X + W - 28, Y + 84, 0, 24, '#3a2b20', '#4f3b2c', { tf: (c2, x, y, w, h) => { grain(c2, x, y, w, h, 9); c2.fillStyle = 'rgba(0,0,0,.18)'; c2.fillRect(x + 4, y + h / 2 - 0.5, w - 8, 1); } });
+          [[X + 60, Y + 50], [X + W - 60, Y + 74]].forEach(([mx, my]) => { box(c, mx - 1, my - 1, mx + 1, my + 1, 24, 36, '#222', '#333'); cyl(c, mx, my, 3.4, 34, 42, '#111111', '#2a2a2a'); });
+          [[X + 52, Y + 30], [X + W - 52, Y + 96]].forEach(([cx2, cy2]) => box(c, cx2 - 7, cy2 - 7, cx2 + 7, cy2 + 7, 0, 18, '#20222a', '#2b2e38'));   // banquinhos
+          { const tx = X + W / 2, ty = Y + Hh + 10; [[-5, 0], [5, 0], [0, -6]].forEach(([dx, dy]) => box(c, tx + dx - 0.8, ty + dy - 0.8, tx + dx + 0.8, ty + dy + 0.8, 0, 40, '#222', '#333')); box(c, tx - 6, ty - 4, tx + 6, ty + 4, 40, 48, '#111111', '#1d1d22', { front: 'N', ff: (c2, fp) => fq(c2, fp, 0.35, 0.65, 42, 46, '#3a6bd6') }); }
+          const lig = G.home.luzOn !== false;
+          [[X + 10, Y + 10], [X + W - 10, Y + 10]].forEach(([lx, ly]) => { box(c, lx - 1.5, ly - 1.5, lx + 1.5, ly + 1.5, 0, 46, '#222222', '#333333'); box(c, lx - 12, ly - 6, lx + 12, ly + 4, 40, 54, '#e8e8e8', lig ? '#fff8e0' : '#b8b8be'); });
         } else {
           atZ(c, 0.5, () => { c.strokeStyle = '#ffb547'; c.lineWidth = 2.5; c.setLineDash([10, 8]); c.strokeRect(X, Y, W, Hh); c.setLineDash([]); });
-          for (let i = 0; i < 5; i++) { const bx = X + 26 + i * 50, by = Y + 30 + (i % 2) * 34; box(c, bx, by, bx + 30, by + 24, 0, 18 + (i % 3) * 6, '#9a7448', '#b88d5a', { tf: (c2, x, y, w, h) => { c2.fillStyle = 'rgba(230,210,160,.8)'; c2.fillRect(x, y + h / 2 - 2, w, 4); } }); }
+          for (let i = 0; i < 4; i++) { const bx = X + 14 + (i % 2) * 70, by = Y + 22 + Math.floor(i / 2) * 50; box(c, bx, by, bx + 30, by + 24, 0, 18 + (i % 3) * 6, '#9a7448', '#b88d5a', { tf: (c2, x, y, w, h) => { c2.fillStyle = 'rgba(230,210,160,.8)'; c2.fillRect(x, y + h / 2 - 2, w, 4); } }); }
         }
+        break;
+      }
+      case 'chroma': {
+        // tela verde em pé atrás da cadeira (a parede que a câmera do PC vê); fica mais viva com a luz ligada
+        const lig = G.home.luzOn !== false && SL.Equip.item('iluminacao');
+        const vd = lig ? '#22c35e' : '#178a43', vt = lig ? '#2bd86a' : '#1a9a4b';
+        box(c, X + 2, Y + 14, X + 6, Y + 18, 0, 60, '#2a2a2a', '#3a3a3a'); box(c, X + W - 6, Y + 14, X + W - 2, Y + 18, 0, 60, '#2a2a2a', '#3a3a3a');
+        box(c, X + 4, Y + 12, X + W - 4, Y + 15, 2, 58, sh(vd, -0.15), vt, { front: 'N', ff: (c2, fp) => { fq(c2, fp, 0, 1, 3, 57, vd); if (lig) fq(c2, fp, 0.3, 0.7, 20, 50, 'rgba(255,255,255,.08)'); } });
+        atZ(c, 0, () => { c.fillStyle = sh(vd, -0.08); c.fillRect(X + 4, Y + 15, W - 8, 10); });   // o pano verde desce até o chão
         break;
       }
       default: break;
@@ -690,6 +733,39 @@
   const grain = (c, x, y, w, h, seed) => { c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 0.6; for (let i = 0; i < Math.max(2, h / 4); i++) { const yy = y + 2 + i * 4 + hv(seed, i) * 2; c.beginPath(); c.moveTo(x + 1, yy); c.bezierCurveTo(x + w * 0.3, yy + (hv(i, seed) - 0.5) * 3, x + w * 0.7, yy - (hv(seed + 1, i) - 0.5) * 3, x + w - 1, yy); c.stroke(); } };
   const inset = (o, a, b) => { const X = o.x * T, Y = o.y * T, W = o.w * T, Hh = o.h * T; const s = { N: [a, a, a, b], S: [a, b, a, a], W: [a, a, b, a], E: [b, a, a, a] }[o.back] || [a, a, a, a]; return [X + s[0], Y + s[1], X + W - s[2], Y + Hh - s[3]]; };
 
+  // teclado visto de cima (nov/2026): teclas uma a uma, fileira de números, espaço, Enter, Shift e setas; mecânico com luz RGB
+  const tecladoMesa = (c, cx, Y, dz, t) => {
+    const tc = SL.Equip.item('teclado'); const tier = tc ? tc.tier || 1 : 0; const rgb = tier >= 2;
+    const x0 = cx - 20, y0 = Y + 15.5, w = 40, h = 10;
+    box(c, x0, y0, x0 + w, y0 + h, dz, dz + 1.6, tier >= 2 ? '#15161b' : '#2a2d35', tier >= 2 ? '#1b1c22' : '#353943', { tf: (c2, x, y, ww, hh) => {
+      const k = 1.95, g = 0.42, base = tier >= 2 ? '#2b2d35' : '#4a4e58';
+      const cor = (i, j) => rgb ? 'hsl(' + ((t * 70 + i * 14 + j * 22) % 360) + ',95%,' + (tier >= 3 ? 62 : 55) + '%)' : 'rgba(255,255,255,.55)';
+      const tecla = (px, py, pw, i, j) => { c2.fillStyle = base; c2.fillRect(px, py, pw, k * 0.82); if (rgb) { c2.fillStyle = cor(i, j); c2.globalAlpha = 0.85; c2.fillRect(px + 0.15, py + k * 0.82 - 0.35, pw - 0.3, 0.35); c2.globalAlpha = 1; } else { c2.fillStyle = 'rgba(255,255,255,.08)'; c2.fillRect(px + 0.2, py + 0.2, pw - 0.4, 0.3); } };
+      const lx = x + 0.9, ty = y + 0.6, cols = 13;
+      for (let j = 0; j < 4; j++) { const off = [0, 0.5, 0.8, 1.2][j] * k; for (let i = 0; i < cols - (j > 1 ? 1 : 0); i++) tecla(lx + off + i * (k + g), ty + j * (k * 0.82 + g), k, i, j); }
+      tecla(lx + (cols - 1) * (k + g) + 0.5 * k, ty + (k * 0.82 + g), k * 1.4, cols, 1);           // Enter
+      tecla(lx, ty + 3 * (k * 0.82 + g), k * 1.9, 0, 3);                                         // Shift
+      tecla(lx + 3.2 * (k + g), ty + 4 * (k * 0.82 + g), k * 6.2, 5, 4);                         // espaço
+      const ax = x + ww - 3 * (k * 0.8 + 0.3) - 0.6, ay = ty + 3 * (k * 0.82 + g);                // setas
+      tecla(ax + (k * 0.8 + 0.3), ay, k * 0.8, 11, 3); [0, 1, 2].forEach(i => tecla(ax + i * (k * 0.8 + 0.3), ay + k * 0.82 + g, k * 0.8, 10 + i, 4));
+      if (rgb) { c2.globalCompositeOperation = 'lighter'; c2.fillStyle = 'hsla(' + (t * 70 % 360) + ',90%,60%,.12)'; c2.fillRect(x, y + hh - 0.7, ww, 0.7); c2.globalCompositeOperation = 'source-over'; }
+    } });
+    if (rgb) atZ(c, dz, () => { const g = c.createRadialGradient(cx, y0 + h / 2, 2, cx, y0 + h / 2, 26); g.addColorStop(0, 'hsla(' + (t * 70 % 360) + ',90%,60%,.16)'); g.addColorStop(1, 'hsla(' + (t * 70 % 360) + ',90%,60%,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(cx - 26, y0 - 14, 52, 38); c.restore(); });
+  };
+  // mouse: básico liso; gamer com dois botões, rodinha e luz; ultraleve com furinhos
+  const mouseMesa = (c, mx, my, dz, t) => {
+    const ms = SL.Equip.item('mouse'); if (!ms) return; const tier = ms.tier || 1;
+    atZ(c, dz, () => { c.fillStyle = tier >= 2 ? 'rgba(120,60,200,.18)' : 'rgba(0,0,0,.08)'; rr(c, mx - 6, my - 7, 12, 15, 3); c.fill(); });   // mousepad
+    atZ(c, dz + 2.5, () => {
+      c.fillStyle = tier >= 2 ? '#17181d' : '#3a3c44';
+      c.beginPath(); c.moveTo(mx - 2.6, my - 4.2); c.quadraticCurveTo(mx, my - 5.6, mx + 2.6, my - 4.2); c.quadraticCurveTo(mx + (tier >= 2 ? 3.6 : 3), my + 1, mx + 2.2, my + 4.6); c.quadraticCurveTo(mx, my + 5.6, mx - 2.2, my + 4.6); c.quadraticCurveTo(mx - (tier >= 2 ? 3.6 : 3), my + 1, mx - 2.6, my - 4.2); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(mx, my - 5.2); c.lineTo(mx, my - 1.2); c.moveTo(mx - 2.8, my - 1); c.quadraticCurveTo(mx, my - 0.3, mx + 2.8, my - 1); c.stroke();
+      c.fillStyle = tier >= 2 ? '#9a9aa6' : '#6a6c74'; rr(c, mx - 0.5, my - 4, 1, 2, 0.5); c.fill();                // rodinha
+      if (tier >= 2) { c.fillStyle = 'hsl(' + (t * 70 % 360) + ',95%,60%)'; c.fillRect(mx - 0.4, my + 2.2, 0.8, 1.6); c.fillRect(mx - 3.1, my - 0.4, 0.5, 2.6); c.fillRect(mx + 2.6, my - 0.4, 0.5, 2.6); }
+      if (tier >= 3) { c.fillStyle = '#05060a'; for (let i = -1; i <= 1; i++) for (let j = 0; j < 2; j++) { c.beginPath(); c.arc(mx + i * 1.2, my + 1.2 + j * 1.2, 0.35, 0, 7); c.fill(); } }
+      c.strokeStyle = '#1a1b20'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(mx, my - 5.4); c.quadraticCurveTo(mx - 1, my - 9, mx - 6, my - 8.5); c.stroke();   // fio
+    });
+  };
   const drawDesk = (c, o, t, X, Y, W) => {
     const G = SL.G;
     const desk = D.furnById(G.home.items.mesa) || { tier: 0 }; const tier = desk.tier || 0; const pcIt = D.equipById(G.equip.setup.computador);
@@ -715,10 +791,10 @@
       };
       drawMon(cx - mw / 2 - (mon && mon.dual ? mw / 2 + 3 : 0));
       if (mon && mon.dual) drawMon(cx + 3);
-      box(c, cx - 18, Y + 17, cx + 18, Y + 23, dz, dz + 1.5, '#23262e', '#2f333d', { tf: (c2, x, y, w, h) => { c2.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) c2.fillRect(x + 2 + i * 2.7, y + 1.3 + j * 2.2, 1.8, 1.4); } });
+      tecladoMesa(c, cx, Y, dz, t);
       if (pcIt && pcIt.tier >= 1) box(c, X + W - 22, Y + 6, X + W - 8, Y + 26, dz, dz + 28, '#16181f', '#20232c', { front: 'S', ff: (c2, fp) => { if (pcIt.tier >= 2) fq(c2, fp, 0.2, 0.3, dz + 3, dz + 25, 'hsl(' + (t * 50 % 360) + ',90%,60%)'); } });
     }
-    if (SL.Equip.item('mouse')) atZ(c, dz + 1, () => { c.fillStyle = '#2b2b2b'; c.beginPath(); c.ellipse(cx + 28, Y + 20, 3, 4.5, 0, 0, 7); c.fill(); });
+    mouseMesa(c, cx + 29, Y + 20.5, dz, t);
     const mic = SL.Equip.item('microfone');
     if (mic) { box(c, X + 8, Y + 8, X + 12, Y + 12, dz, dz + 22, '#2a2a2a', '#333333'); atZ(c, dz + 22, () => { c.strokeStyle = '#2a2a2a'; c.lineWidth = 2; c.beginPath(); c.moveTo(X + 10, Y + 10); c.lineTo(X + 22, Y + 22); c.stroke(); }); cyl(c, X + 22, Y + 22, 3.4, dz + 16, dz + 24, mic.audio > 70 ? '#111111' : '#444444', mic.audio > 70 ? '#222222' : '#555555'); }
     const cam = SL.Equip.item('webcam'); if (cam) box(c, cx - 6, Y + 7, cx + 6, Y + 11, dz + 30, dz + 34, '#111111', '#1d1d1d', { front: 'S', ff: (c2, fp) => fq(c2, fp, 0.42, 0.58, dz + 31, dz + 33, '#4cc3ff') });
@@ -758,15 +834,17 @@
         c.fillStyle = shoe; c.beginPath(); c.ellipse(15 + pd, -4.3, 3.4, 2.8, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(15 - pd, 4.3, 3.4, 2.8, 0, 0, 7); c.fill();
       } else {
         // pernas inteiras com a calça (antes eram só dois ovinhos e quase sempre só o sapato aparecia)
-        const a = sw * 8, perna = (fx, ly) => {
-          const x0 = Math.min(-2, fx - 2), x1 = Math.max(-2, fx) + 1;
-          c.fillStyle = sh(pc, -0.18); rr(c, x0 - 0.5, ly - 3.3, x1 - x0 + 1, 6.6, 3.2); c.fill();
-          c.fillStyle = pc; rr(c, x0, ly - 2.8, x1 - x0, 5.6, 2.8); c.fill();
-          c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x0 + 1, ly - 2, x1 - x0 - 2, 1.1);
-          c.fillStyle = shoe; c.beginPath(); c.ellipse(fx + 2.6, ly, 3.8, 2.8, 0, 0, 7); c.fill();
-          if (!o.nude) { c.fillStyle = '#f2f2f2'; c.beginPath(); c.ellipse(fx + 4.6, ly, 1.6, 2.2, 0, -1.2, 1.2); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(fx + 1.2, ly - 0.5, 2.2, 1); }
+        // nov/2026: cada perna sai sempre do mesmo ponto do quadril e balança para a frente e para trás por igual,
+        // com a mesma largura (antes a perna da frente esticava e a de trás encolhia, a calça parecia deformada)
+        const a = sw * 8.5, QX = 3.6, perna = (fx, ly) => {
+          const x0 = Math.min(QX, fx) - 1.4, x1 = Math.max(QX, fx) + 1.4;
+          c.fillStyle = sh(pc, -0.18); rr(c, x0 - 0.5, ly - 3.2, x1 - x0 + 1, 6.4, 3.2); c.fill();
+          c.fillStyle = pc; rr(c, x0, ly - 2.7, x1 - x0, 5.4, 2.7); c.fill();
+          c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x0 + 1, ly - 1.9, Math.max(0, x1 - x0 - 2), 1);
+          c.fillStyle = shoe; c.beginPath(); c.ellipse(fx + 2.2, ly, 3.7, 2.7, 0, 0, 7); c.fill();
+          if (!o.nude) { c.fillStyle = '#f2f2f2'; c.beginPath(); c.ellipse(fx + 4.1, ly, 1.5, 2.1, 0, -1.2, 1.2); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(fx + 0.9, ly - 0.5, 2.2, 1); }
         };
-        perna(5.5 + a, -3.9); perna(5.5 - a, 3.9);
+        perna(QX + 1.6 + a, -3.9); perna(QX + 1.6 - a, 3.9);
       }
     });
     if (!sit) atZ(c, 19, () => {
@@ -952,6 +1030,29 @@
       c.stroke(); c.restore();
     });
   };
+  // kit de luz ligado: ilumina de verdade o cômodo do computador (no chão e, mais fraco, por cima dos móveis)
+  const luzPass = (c, t, topo) => {
+    const G = SL.G; const lz = SL.Equip.item('iluminacao'); if (!lz || G.home.luzOn === false) return;
+    const desk = ob('mesa'); if (!desk) return; const o = ob('luz'); const mesa = lz.id === 'luz_mesa' || !o;
+    const sx = mesa ? (desk.x + desk.w - 0.8) * T : (o.x + 0.5) * T, sy = mesa ? desk.y * T + 16 : o.y * T + 14;
+    const rid = roomAtTile(desk.x, desk.y); const room = lay.rooms.find(q => q.id === rid); if (!room) return;
+    const rgb = lz.id === 'luz_pro', forca = 0.25 + lz.light / 100 * 0.55;
+    const rad = mesa ? 2.6 * T : (2.4 + lz.light / 100 * 3.4) * T;
+    const cor = rgb ? '255,244,226' : lz.id === 'luz_ring' ? '255,252,246' : '255,236,204';
+    atZ(c, topo ? 34 : 0, () => {
+      c.save(); c.beginPath(); c.rect(room.x * T, room.y * T, room.w * T, room.h * T); c.clip(); c.globalCompositeOperation = 'lighter';
+      const a = (topo ? 0.1 : 0.3) * forca;
+      const g = c.createRadialGradient(sx, sy + T * 0.6, 4, sx, sy + T * 0.6, rad); g.addColorStop(0, 'rgba(' + cor + ',' + a + ')'); g.addColorStop(0.55, 'rgba(' + cor + ',' + a * 0.45 + ')'); g.addColorStop(1, 'rgba(' + cor + ',0)');
+      c.fillStyle = g; c.fillRect(room.x * T, room.y * T, room.w * T, room.h * T);
+      if (rgb) {   // painéis RGB: duas manchas de cor girando nos cantos do cômodo
+        [[room.x + 0.6, room.y + 0.6, 0], [room.x + room.w - 0.6, room.y + 0.6, 140]].forEach(([qx, qy, d]) => {
+          const hue = (t * 30 + d) % 360; const g2 = c.createRadialGradient(qx * T, qy * T, 2, qx * T, qy * T, 2.6 * T);
+          g2.addColorStop(0, 'hsla(' + hue + ',90%,60%,' + (topo ? 0.08 : 0.22) + ')'); g2.addColorStop(1, 'hsla(' + hue + ',90%,60%,0)'); c.fillStyle = g2; c.fillRect(room.x * T, room.y * T, room.w * T, room.h * T);
+        });
+      }
+      c.restore();
+    });
+  };
   const sunPass = c => {
     const dk = dayK(); if (dk <= 0.01) return;
     atZ(c, 0, () => {
@@ -1017,7 +1118,7 @@
     c.fillStyle = '#0b0d12'; c.fillRect(0, 0, cw, chh);
     drawGround(c);
     atZ(c, 0, () => c.drawImage(floorCv, 0, 0, lay.w * T, lay.h * T));
-    sunPass(c);
+    sunPass(c); luzPass(c, t, false);
     hits = [];
     // tudo o que tem altura, do mais longe da câmera para o mais perto
     const dist = (x0, y0, x1, y1) => { const dx = Math.max(x0 - V.cx, 0, V.cx - x1), dy = Math.max(y0 - V.cy, 0, V.cy - y1); return dx * dx + dy * dy; };
@@ -1042,6 +1143,7 @@
       else if (e.me) person(c, G.player.look, ch.x, ch.y, ch.ang, { walk: ch.moving ? ch.ph : 0, hold: SL.Seq && SL.Seq.holding });
     });
     objs.forEach(o => { if (!o.wall) return; const b = arteBox(o); if (inView(b[0], b[1], b[2], b[3])) drawArte(c, o, t); });
+    luzPass(c, t, true);
     drawWallTops(c);
     // árvores, postes e carros (mais altos que as paredes)
     props.filter(p => inView(p.x - 60, p.y - 60, p.x + 60, p.y + 60)).sort((a, b) => dist(b.x, b.y, b.x, b.y) - dist(a.x, a.y, a.x, a.y)).forEach(p => drawProp(c, p, t));

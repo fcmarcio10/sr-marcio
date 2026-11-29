@@ -92,6 +92,12 @@
   };
 
   // ---------- opções de cada objeto ----------
+  // kit de luz: liga e desliga de verdade (ilumina o cômodo na casa e melhora a imagem da câmera na live)
+  HUD.addLuz = add => {
+    const G = SL.G; const lz = SL.Equip.item('iluminacao'); if (!lz) return;
+    const on = G.home.luzOn !== false;
+    add(on ? 'Desligar a luz' : 'Ligar a luz', 'light', () => { G.home.luzOn = !on; SL.audio.play('click'); SL.bus.emit('equip'); UI.toast({ title: lz.name, text: on ? 'Luz desligada. A câmera fica mais escura.' : 'Luz ligada. Imagem da câmera melhor.', icon: 'light' }); }, lz.name);
+  };
   HUD.objectActions = o => {
     const G = SL.G; const L = SL.Life; const it = G.home.items; const out = [];
     const life = (id, data, label) => () => L.start(id, data, label ? { label } : undefined);
@@ -103,7 +109,7 @@
       case 'cafeteira': add('Passar café', 'coffee', () => UI.consume('cafe'), L.foodCount('cafe') + ' doses', !L.foodCount('cafe'), 'Sem café'); break;
       case 'pia': add('Beber água', 'drink', life('beber')); break;
       case 'cama': add('Dormir', 'sleep', life('dormir', {})); add('Cochilar', 'sleep', life('cochilar'), '1 hora'); break;
-      case 'mesa': add('Usar o computador', 'laptop', () => UI.openPC()); break;
+      case 'mesa': add('Usar o computador', 'laptop', () => UI.openPC()); if (SL.Equip.item('iluminacao')) HUD.addLuz(add); break;
       case 'chuveiro': add('Tomar banho', 'shower', life('banho'), '15 min'); break;
       case 'pia_b': add('Lavar o rosto', 'hygiene', life('escovar', {}, 'Lavando o rosto')); break;
       case 'vaso': add('Usar o banheiro', 'hygiene', life('vaso'), '5 min'); break;
@@ -113,8 +119,9 @@
       case 'guarda': add('Trocar de roupa', 'user', () => HUD.lookDialog(false)); break;
       case 'mesa_jantar': if (G.flags.mealReady) add('Comer o pedido', 'food', () => Seq.run([S.walk('mesa_jantar'), S.act('comer_pedido')], 'Comendo')); else add('Mesa vazia', 'info', null, 'peça comida no iFood', true); break;
       case 'bike': add('Pedalar', 'bike', life('bike'), '40 min'); break;
-      case 'estudio': if (!G.home.studio) add('Construir o estúdio', 'sparkle', () => UI.confirm('Construir estúdio', 'A obra custa ' + U.money(D.STUDIO_COST) + ' e deixa as suas lives com cenário, som e imagem muito melhores.', () => UI.err(SL.Home.buildStudio()), 'Construir'), U.money0(D.STUDIO_COST)); else add('Usar o estúdio', 'live', () => UI.openPC()); break;
-      case 'luz': add('Luz do setup', 'light', null, '', true); break;
+      case 'estudio': if (!G.home.studio) add('Construir o estúdio', 'sparkle', () => UI.confirm('Construir estúdio', 'A obra custa ' + U.money(D.STUDIO_COST) + ' e deixa as suas lives com cenário, som e imagem muito melhores.', () => UI.err(SL.Home.buildStudio()), 'Construir'), U.money0(D.STUDIO_COST)); else { add('Usar o estúdio', 'live', () => UI.openPC()); HUD.addLuz(add); } break;
+      case 'chroma': { const on = G.home.chromaOn !== false; add(on ? 'Tirar o fundo virtual da live' : 'Usar o fundo virtual na live', 'image', () => { G.home.chromaOn = !on; SL.audio.play('click'); UI.toast({ title: 'Chroma key', text: on ? 'A câmera da live mostra o pano verde.' : 'A câmera da live troca o verde por um fundo limpo.' + (SL.Equip.item('iluminacao') && G.home.luzOn !== false ? '' : ' Ligue a luz para o recorte ficar bom.'), icon: 'image' }); }); HUD.addLuz(add); break; }
+      case 'luz': HUD.addLuz(add); break;
       default: if (o.deco != null) add('Vender', 'coin', () => SL.Home.removeDeco(o.deco), '25% do valor');
     }
     return out;

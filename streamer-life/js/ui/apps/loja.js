@@ -186,10 +186,17 @@
       return `<div class="card"><h3>Compatibilidade com os jogos (720p)</h3><div class="tablewrap"><table class="table"><tr><th>Jogo</th>${pcs.map(p => `<th>${esc(p.name.replace('PC ', ''))}</th>`).join('')}</tr>${D.games.filter(g => !g.console).map(g => `<tr><td class="small">${esc(g.name)}</td>${pcs.map(p => { const f = Math.min(1, p.perf / (g.demand + 15 + 4)); return `<td class="n ${f >= 0.95 ? 'ok' : f >= 0.75 ? 'warn' : 'bad'}">${f >= 0.95 ? 'liso' : f >= 0.75 ? 'trava às vezes' : 'trava muito'}</td>`; }).join('')}</tr>`).join('')}</table></div><p class="tiny muted">GTA 6 é exclusivo de console: precisa do VortexStation 5 e de uma placa de captura.</p></div>`;
     },
     imoveis() {
-      const G = SL.G;
-      return `<div class="col">${D.homes.filter(h => h.id !== 'mae').map(h => `<div class="ml-imovel ${G.home.id === h.id ? 'owned' : ''}"><div class="ml-casa c-${h.id}"><i></i><b></b></div><div class="grow"><div class="ml-nome">${esc(h.name)} <span class="tag">${esc(h.district)}</span></div><div class="small muted">${esc(h.desc)}</div><div class="ml-preco"><b>${U.money0(h.rent * SL.State.DIFF[G.player.diff].rent)}<small>/mês</small></b>${h.price ? `<span class="muted small"> · ou ${U.money0(h.price)} à vista</span>` : ''}</div></div>
-        <div class="ml-bts">${G.home.id === h.id ? `<button class="btn sm ml-off-bt" disabled>${ic('check', 13)} ${G.home.owned ? 'Sua casa' : 'Você mora aqui'}</button>${h.price && !G.home.owned ? `<button class="btn sm" data-act="buyhome" data-v="${h.id}">Comprar este</button>` : ''}` : `<button class="btn sm" data-act="rent" data-v="${h.id}">Alugar e mudar</button>${h.price ? `<button class="btn sm primary" data-act="buyhome" data-v="${h.id}">Comprar</button>` : ''}`}</div></div>`).join('')}
-        ${G.home.id === 'casa' && !G.home.studio ? `<div class="card row"><span class="acc">${ic('sparkle', 24)}</span><div class="grow"><b>Construir estúdio</b><div class="small muted">Cenário profissional e isolamento acústico.</div></div><button class="btn primary sm" data-act="studio">${U.money0(D.STUDIO_COST)}</button></div>` : ''}</div>`;
+      const G = SL.G; const comp = SL.Home.compradas();
+      const minhas = D.homes.filter(h => comp.includes(h.id));
+      const sit = h => G.home.id === h.id ? (comp.includes(h.id) ? 'Sua casa · você mora aqui' : 'Você mora aqui (aluguel)') : comp.includes(h.id) ? 'Sua · comprada' : '';
+      const bts = h => {
+        if (G.home.id === h.id) return `<button class="btn sm ml-off-bt" disabled>${ic('check', 13)} ${comp.includes(h.id) ? 'Sua casa' : 'Você mora aqui'}</button>${h.price && !comp.includes(h.id) ? `<button class="btn sm" data-act="buyhome" data-v="${h.id}">Comprar este</button>` : ''}`;
+        if (comp.includes(h.id)) return `<button class="btn sm primary" data-act="voltar" data-v="${h.id}">Mudar para cá (grátis)</button>`;
+        return `<button class="btn sm" data-act="rent" data-v="${h.id}">Alugar e mudar</button>${h.price ? `<button class="btn sm primary" data-act="buyhome" data-v="${h.id}">Comprar</button>` : ''}`;
+      };
+      const linha = h => `<div class="ml-imovel ${G.home.id === h.id || comp.includes(h.id) ? 'owned' : ''}"><div class="ml-casa c-${h.id}"><i></i><b></b></div><div class="grow"><div class="ml-nome">${esc(h.name)} <span class="tag">${esc(h.district)}</span>${sit(h) ? ` <span class="tag ok">${sit(h)}</span>` : ''}</div><div class="small muted">${esc(h.desc)}</div><div class="ml-preco">${comp.includes(h.id) ? `<b>Comprada</b><span class="muted small"> · só condomínio e IPTU quando você mora</span>` : `<b>${U.money0(h.rent * SL.State.DIFF[G.player.diff].rent)}<small>/mês</small></b>${h.price ? `<span class="muted small"> · ou ${U.money0(h.price)} à vista</span>` : ''}`}</div></div><div class="ml-bts">${bts(h)}</div></div>`;
+      return `<div class="col">${minhas.length ? `<div class="ml-sec-h"><b>Seus imóveis (${minhas.length})</b></div>${minhas.map(linha).join('')}<div class="ml-sec-h"><b>À venda e para alugar</b></div>` : ''}${D.homes.filter(h => h.id !== 'mae' && !comp.includes(h.id)).map(linha).join('')}
+        ${G.home.id === 'casa' && !G.home.studio ? `<div class="card row"><span class="acc">${ic('sparkle', 24)}</span><div class="grow"><b>Construir estúdio</b><div class="small muted">Cenário profissional, isolamento acústico, bancada de podcast e chroma key.</div></div><button class="btn primary sm" data-act="studio">${U.money0(D.STUDIO_COST)}</button></div>` : ''}</div>`;
     },
     act(a, ds, ctx, ev, t) {
       const st = ctx.st; const phys = ctx.args && ctx.args.physical;
@@ -214,6 +221,7 @@
       if (a === 'soft') return done(SL.Equip.buySoft(ds.v));
       if (a === 'veh') return done(SL.Equip.buyVehicle(ds.v));
       if (a === 'rent') return UI.confirm('Mudar de casa', 'Paga 2 aluguéis de caução + R$ 900 de mudança. Seus móveis e equipamentos vão junto.', () => { const r = SL.Home.moveTo(ds.v, false); if (r) UI.err(r); else { SL.HomeScene.build(); ctx.render(); } }, 'Mudar');
+      if (a === 'voltar') { const r = SL.Home.moveTo(ds.v, false); if (r) return UI.err(r); SL.HomeScene.build(); return ctx.render(); }
       if (a === 'buyhome') return UI.confirm('Comprar imóvel', 'Pagamento à vista de ' + U.money(D.homeById(ds.v).price) + '. Sem aluguel daqui pra frente (só condomínio e IPTU).', () => { const r = SL.Home.moveTo(ds.v, true); if (r) UI.err(r); else { SL.HomeScene.build(); ctx.render(); } }, 'Comprar');
       if (a === 'studio') return done(SL.Home.buildStudio());
     },
