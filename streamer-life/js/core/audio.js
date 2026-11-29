@@ -1,7 +1,7 @@
 /* Sons sintetizados com WebAudio (nenhum arquivo externo). Só começam depois do primeiro clique. */
 'use strict';
 (function (SL) {
-  let ctx = null, master = null, musicGain = null, musicTimer = null;
+  let ctx = null, master = null, musicGain = null, fx = null, musicTimer = null;
   const A = SL.audio = {};
 
   A.init = () => {
@@ -10,6 +10,7 @@
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createGain(); master.connect(ctx.destination);
       musicGain = ctx.createGain(); musicGain.connect(master); musicGain.gain.value = 0;
+      fx = ctx.createGain(); fx.connect(master);   // efeitos sonoros e sons de fundo (volume próprio nas Opções)
       A.applyVolume();
     } catch (e) { ctx = null; }
   };
@@ -18,6 +19,7 @@
     const s = SL.settings || {};
     master.gain.value = (s.volume == null ? 0.6 : s.volume);
     musicGain.gain.value = (s.music == null ? 0.25 : s.music) * 0.35;
+    fx.gain.value = s.sfx == null ? 1 : s.sfx;
   };
 
   function tone(freq, dur, type = 'sine', vol = 0.2, when = 0, slide = 0) {
@@ -29,7 +31,7 @@
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
+    o.connect(g); g.connect(fx); o.start(t0); o.stop(t0 + dur + 0.02);
   }
   function noise(dur, vol = 0.1, when = 0, hp = 1500) {
     if (!ctx) return;
@@ -39,14 +41,14 @@
     const s = ctx.createBufferSource(); s.buffer = buf;
     const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
     const g = ctx.createGain(); g.gain.value = vol;
-    s.connect(f); f.connect(g); g.connect(master); s.start(t0);
+    s.connect(f); f.connect(g); g.connect(fx); s.start(t0);
   }
 
   // arquivos de som gravados (vozes do superchat e o som do superchat, ElevenLabs): SL.SONS em js/data/sons.js
   A.arquivo = (id, vol) => {
     const src = SL.SONS && SL.SONS[id]; if (!src || typeof Audio === 'undefined') return null;
     const s = SL.settings || {}; const a = new Audio(src);
-    a.volume = Math.max(0, Math.min(1, (s.volume == null ? 0.6 : s.volume) * (vol == null ? 1 : vol) * (s.vozes == null ? 1 : s.vozes)));
+    a.volume = Math.max(0, Math.min(1, (s.volume == null ? 0.6 : s.volume) * (vol == null ? 1 : vol) * (s.sfx == null ? 1 : s.sfx)));
     const p = a.play(); if (p && p.catch) p.catch(() => {});
     return a;
   };
@@ -76,7 +78,7 @@
     if (eco || !ctx) return eco;
     const d = ctx.createDelay(); d.delayTime.value = 0.13; const fb = ctx.createGain(); fb.gain.value = 0.22; const wet = ctx.createGain(); wet.gain.value = 0.25;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
-    d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(master); eco = d; return eco;
+    d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(fx); eco = d; return eco;
   };
   // sino: fundamental + oitava + quinta curtinha, com um pouco de eco
   function sino(freq, dur, vol, when) {
@@ -84,7 +86,7 @@
     [[1, 1], [2, 0.35], [3, 0.12]].forEach(([m, k]) => {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(freq * m, t0);
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * k, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur / m);
-      o.connect(g); g.connect(master); if (e) g.connect(e); o.start(t0); o.stop(t0 + dur + 0.05);
+      o.connect(g); g.connect(fx); if (e) g.connect(e); o.start(t0); o.stop(t0 + dur + 0.05);
     });
   }
   // clique macio (como botão de interface de celular)
@@ -92,7 +94,7 @@
     if (!ctx) return; const t0 = ctx.currentTime + (when || 0);
     const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(freq * 0.6, t0 + 0.05);
     f.type = 'lowpass'; f.frequency.value = 2400; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
-    o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.08);
+    o.connect(f); f.connect(g); g.connect(fx); o.start(t0); o.stop(t0 + 0.08);
   }
   // whoosh: ruído filtrado subindo ou descendo
   function whoosh(dur, vol, de, ate, when) {
@@ -100,7 +102,7 @@
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate); const dd = buf.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
     const sr = ctx.createBufferSource(); sr.buffer = buf; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(de, t0); f.frequency.exponentialRampToValueAtTime(ate, t0 + dur);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    sr.connect(f); f.connect(g); g.connect(master); sr.start(t0);
+    sr.connect(f); f.connect(g); g.connect(fx); sr.start(t0);
   }
   const SFX = {
     click: () => toque(900, 0.05),
@@ -113,7 +115,7 @@
     sub: () => { [659, 784, 988, 1318].forEach((f, i) => sino(f, 0.6, 0.05, i * 0.08)); whoosh(0.4, 0.025, 3000, 8000, 0.2); },
     donate: () => { sino(1568, 0.4, 0.06); sino(2093, 0.6, 0.05, 0.08); whoosh(0.3, 0.02, 5000, 9000, 0.05); },
     cash: () => { toque(2400, 0.04); sino(1760, 0.35, 0.05, 0.04); sino(2637, 0.45, 0.04, 0.1); },
-    error: () => { const t = ctx.currentTime; [330, 247].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.12); g.gain.exponentialRampToValueAtTime(0.07, t + i * 0.12 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + 0.18); o.connect(g); g.connect(master); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.2); }); },
+    error: () => { const t = ctx.currentTime; [330, 247].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.12); g.gain.exponentialRampToValueAtTime(0.07, t + i * 0.12 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + 0.18); o.connect(g); g.connect(fx); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.2); }); },
     success: () => { [523, 659, 784, 1046].forEach((f, i) => sino(f, 0.5, 0.05, i * 0.07)); },
     levelup: () => { [392, 523, 659, 784, 1046, 1318].forEach((f, i) => sino(f, 0.7, 0.05, i * 0.08)); whoosh(0.6, 0.03, 800, 6000, 0.1); },
     raid: () => { whoosh(0.7, 0.07, 300, 3000); [262, 330, 392, 523].forEach((f, i) => sino(f, 0.6, 0.05, 0.25 + i * 0.08)); },
@@ -136,7 +138,7 @@
   const ruido = seg => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seg), ctx.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { last = last * 0.86 + (Math.random() * 2 - 1) * 0.14; d[i] = last * 3; } return b; };
   const ligaChuva = () => {
     if (chuvaG) return;
-    chuvaG = ctx.createGain(); chuvaG.gain.value = 0; chuvaG.connect(master);
+    chuvaG = ctx.createGain(); chuvaG.gain.value = 0; chuvaG.connect(fx);
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; f.connect(chuvaG);
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220; hp.connect(f);
     chuvaSrc = ctx.createBufferSource(); chuvaSrc.buffer = ruido(3); chuvaSrc.loop = true; chuvaSrc.connect(hp); chuvaSrc.start();

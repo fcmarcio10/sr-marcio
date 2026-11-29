@@ -1181,3 +1181,49 @@ svg.app-logo { display: block; width: 100%; height: 100%; }
 .metas-live .mt-l i em { display: block; height: 100%; border-radius: 3px; }
 .metas-live .mt-l small { grid-column: 1 / -1; color: rgba(255,255,255,.6); font-size: 10px; }
 @media (max-width: 760px) { .preview-box .metas-live { width: 46%; bottom: 30px; } .metas-live .mt-l small { display: none; } }
+
+/* Instagram refeito (nov/2026): perfil, grade, mensagens e publicidade */
+.ig-perfil { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; width: 100%; }
+.ig-cab { display: flex; align-items: center; gap: 22px; }
+.ig-foto { width: 86px; height: 86px; border-radius: 50%; flex: none; box-shadow: 0 0 0 3px #d62976, 0 0 0 5px rgba(255,255,255,.08); }
+.ig-nums { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.ig-nums b { display: block; font-size: 17px; } .ig-nums small { color: var(--muted); font-size: 11.5px; }
+.ig-info p { margin: 4px 0 0; font-size: 13px; white-space: pre-wrap; }
+.ig-abas { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+.ig-abas button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 4px; border: 0; background: none; color: var(--muted); font: 600 12px var(--f-ui, Inter, sans-serif); cursor: pointer; border-top: 2px solid transparent; margin-top: -1px; }
+.ig-abas button.on { color: var(--text, #fff); border-top-color: var(--text, #fff); }
+.ig-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.ig-grade .empty { grid-column: 1 / -1; }
+.ig-tile { position: relative; aspect-ratio: 1 / 1; border: 0; padding: 0; overflow: hidden; cursor: pointer; background: linear-gradient(135deg, #2a1f3d, #3d1f33); color: #fff; }
+.ig-tile.vid { aspect-ratio: 9 / 12; }
+.ig-tile canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ig-txt { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; overflow: hidden; }
+.ig-stat { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; align-items: center; justify-content: center; padding: 4px; font-size: 10.5px; background: linear-gradient(transparent, rgba(0,0,0,.65)); opacity: 0; transition: opacity .15s; }
+.ig-tile:hover .ig-stat, .ig-tile:focus-visible .ig-stat { opacity: 1; }
+.ig-pin { position: absolute; top: 5px; right: 5px; color: #fff; filter: drop-shadow(0 1px 2px #000); }
+.ig-publi { position: absolute; top: 5px; left: 5px; font-style: normal; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.6); }
+.ig-plat { position: absolute; top: 5px; left: 5px; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.6); }
+.ig-cms { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; margin-top: 8px; font-size: 12.5px; }
+.ig-cm b { margin-right: 4px; }
+.app-body.ig-dms { padding: 0 !important; display: flex; }
+.ig-dm-host { flex: 1; min-height: 0; display: flex; }
+.ig-dm-host > .app { flex: 1; }
+
+/* Mercado Livre simples (nov/2026): sem lateral de filtros; título, ordem, 2 opções e grade */
+.ml-app .ml-simples { display: flex; flex-direction: column; gap: 12px; }
+.ml-app .ml-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #fff; border-radius: 6px; padding: 12px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.ml-app .ml-tit h2 { margin: 0; font-size: 20px; font-weight: 600; color: #333; } .ml-app .ml-tit small { color: #888; }
+.ml-app .ml-ctrl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ml-app .ml-ctrl select { height: 30px; border-radius: 6px; border: 1px solid #ddd; background: #fff; color: #333; padding: 0 8px; font: inherit; font-size: 13px; }
+.ml-app .ml-ctrl .chip, .ml-app .ml-tipos .chip { background: #fff; color: #3483fa; border: 1px solid #cfe0fb; }
+.ml-app .ml-ctrl .chip.on, .ml-app .ml-tipos .chip.on { background: #3483fa; color: #fff; border-color: #3483fa; }
+.ml-app .ml-tipos { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Opções (nov/2026): controles e alto contraste */
+.op-teclas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.op-tecla { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.04); font-size: 12.5px; }
+.op-tecla kbd { flex: none; min-width: 64px; text-align: center; padding: 3px 7px; border-radius: 5px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-bottom-width: 2px; font: 600 11.5px var(--f-ui, Inter, sans-serif); color: #fff; }
+.op-abas { flex-wrap: wrap; }
+body.alto-contraste { --muted: #d4d4dc; --line: rgba(255,255,255,.32); }
+body.alto-contraste .btn, body.alto-contraste .card, body.alto-contraste .win { border-color: rgba(255,255,255,.4) !important; }
+body.alto-contraste small, body.alto-contraste .muted, body.alto-contraste .tiny { color: #e4e4ea !important; }

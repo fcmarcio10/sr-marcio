@@ -32,8 +32,7 @@
     const o = { id: U.uid('of'), brand: b.id, value, deliv, days: U.ri(10, 21), excl: b.cat, t: G0.time.t, expires: G0.time.t + 4 * 1440, neg: 0, state: 'aberta' };
     G0.offers.push(o);
     const desc = deliv.map(d => d.n + 'x ' + SP.KIND[d.k].toLowerCase() + (d.k === 'live' ? ' (mín. ' + d.minV + ' pessoas assistindo)' : '')).join(', ');
-    SL.Social.dm('brand_' + b.id, 'Olá! Somos da ' + b.name + '. Queremos fazer uma parceria: ' + U.money(value) + ' por ' + desc + ' em até ' + o.days + ' dias.' + (mgr ? ' (negociado por ' + mgr.short + ')' : ''),
-      [{ id: 'of_aceitar', label: 'Aceitar a proposta' }, { id: 'of_negociar', label: 'Pedir 20% a mais' }, { id: 'of_recusar', label: 'Recusar' }], { name: b.name + ' (parcerias)', data: { offer: o.id } });
+    SL.notify({ cat: 'carreira', icon: 'brief', title: 'Nova proposta: ' + b.name, text: U.money(value) + ' por ' + desc + ' (veja no Gmail).' + (mgr ? ' Negociado por ' + mgr.short + '.' : ''), app: 'parcerias' });
     SL.bus.emit('offers');
     return o;
   };
@@ -62,8 +61,8 @@
     o.neg++;
     const p = 0.78 - pct * 1.6 + G0.rep.credibilidade / 250 + (SL.Rel.manager() ? 0.15 : 0);
     const b = D.brandById(o.brand);
-    if (U.chance(p)) { o.value = Math.round(o.value * (1 + pct) / 50) * 50; SL.Social.dm('brand_' + b.id, 'Conseguimos chegar em ' + U.money(o.value) + '. Fechamos?', [{ id: 'of_aceitar', label: 'Fechar' }, { id: 'of_recusar', label: 'Recusar' }], { name: b.name + ' (parcerias)', data: { offer: o.id }, silent: true }); SL.bus.emit('offers'); return { ok: true, text: 'A marca aceitou: ' + U.money(o.value) }; }
-    if (U.chance(0.5)) { G0.offers = G0.offers.filter(x => x.id !== id); SL.Social.dm('brand_' + b.id, 'Infelizmente não conseguimos subir o valor. Vamos procurar outro criador.', null, { name: b.name + ' (parcerias)', silent: true }); SL.bus.emit('offers'); return { ok: false, text: 'A marca desistiu da parceria.' }; }
+    if (U.chance(p)) { o.value = Math.round(o.value * (1 + pct) / 50) * 50; SL.bus.emit('offers'); return { ok: true, text: 'A marca aceitou: ' + U.money(o.value) }; }
+    if (U.chance(0.5)) { G0.offers = G0.offers.filter(x => x.id !== id); SL.bus.emit('offers'); return { ok: false, text: 'A marca desistiu da parceria.' }; }
     SL.bus.emit('offers');
     return { ok: false, text: 'A marca manteve o valor original. A proposta continua de pé.' };
   };

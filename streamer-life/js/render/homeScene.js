@@ -1022,7 +1022,7 @@
     // tudo o que tem altura, do mais longe da câmera para o mais perto
     const dist = (x0, y0, x1, y1) => { const dx = Math.max(x0 - V.cx, 0, V.cx - x1), dy = Math.max(y0 - V.cy, 0, V.cy - y1); return dx * dx + dy * dy; };
     const vx0 = V.cx - vw / 2 - 2 * T, vy0 = V.cy - vh / 2 - 2 * T, vx1 = V.cx + vw / 2 + 2 * T, vy1 = V.cy + vh / 2 + 2 * T;
-    chuvaFora(c, t, vx0, vy0, vx1, vy1);
+    if (!SL.settings || SL.settings.chuvaFx !== false) chuvaFora(c, t, vx0, vy0, vx1, vy1);
     const inView = (x0, y0, x1, y1) => x1 > vx0 && x0 < vx1 && y1 > vy0 && y0 < vy1;
     const list = [];
     walls.forEach(w => { const x0 = w.x * T, y0 = w.y * T; if (inView(x0, y0, x0 + T, y0 + T)) list.push({ d: dist(x0, y0, x0 + T, y0 + T), w }); });

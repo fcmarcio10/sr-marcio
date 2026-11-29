@@ -143,18 +143,30 @@
   // ---------- configurações ----------
   // ---------- opções (nov/2026: refeitas em abas) ----------
   SC.CORES = { roxo: ['#8b5cf6', '#b49dff'], azul: ['#3b82f6', '#93c5fd'], verde: ['#10b981', '#6ee7b7'], rosa: ['#ec4899', '#f9a8d4'], laranja: ['#f97316', '#fdba74'] };
-  SC.PADRAO = { volume: 0.6, music: 0.25, musicOn: true, vozes: 1, ambOn: true, teclas: true, autosave: true, reduceMotion: false, textScale: 1, chatCap: 6, tips: true, cor: 'roxo', blur: true };
+  SC.PADRAO = { volume: 0.6, music: 0.25, sfx: 1, musicOn: true, ambOn: true, teclas: true, autosave: true, reduceMotion: false, textScale: 1, chatCap: 6, tips: true, cor: 'roxo', blur: true, res: 'alta', chuvaFx: true, contraste: false };
   SC.optTab = 'som';
+  SC.TECLAS = [['W A S D / setas', 'Andar pela casa'], ['Shift', 'Correr'], ['E', 'Usar o móvel mais perto'], ['1 a 9', 'Escolher na lista de opções'], ['Clique no chão', 'Andar até lá'], ['Roda do mouse', 'Aproximar ou afastar a câmera'], ['Esc', 'Pausar / fechar janela'], ['Espaço', 'Pausar a live (só ao vivo)'], ['1 / 2 / 3', 'Velocidade da live (só ao vivo)']];
+  SC.telaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  SC.alternaTelaCheia = () => {
+    const d = document, el = d.documentElement;
+    try {
+      if (SC.telaCheia()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else { const f = el.requestFullscreen || el.webkitRequestFullscreen; const pr = f && f.call(el); if (pr && pr.catch) pr.catch(() => UI.toast({ title: 'Tela cheia', text: 'O navegador não deixou entrar em tela cheia. Tente F11.' }, 'err')); }
+    } catch (e) { UI.toast({ title: 'Tela cheia', text: 'Tente a tecla F11.' }, 'err'); }
+  };
   SC.settingsHTML = () => {
     const s = SL.settings; const t = SC.optTab;
     const tg = (id, on, nome, desc) => `<label class="op-row"><span class="op-t"><b>${nome}</b>${desc ? `<small>${desc}</small>` : ''}</span><span class="tgl"><input type="checkbox" data-tg="${id}" ${on ? 'checked' : ''}><i></i></span></label>`;
     const sl = (id, v, nome, desc) => `<div class="op-row"><span class="op-t"><b>${nome}</b>${desc ? `<small>${desc}</small>` : ''}</span><span class="op-sl"><input type="range" min="0" max="1" step="0.05" value="${v}" data-sl="${id}" style="--p:${Math.round(v * 100)}%"><em>${Math.round(v * 100)}%</em></span></div>`;
     const sg = (id, cur, ops, nome, desc) => `<div class="op-row col-m"><span class="op-t"><b>${nome}</b>${desc ? `<small>${desc}</small>` : ''}</span><span class="seg">${ops.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-sg="${id}" data-v="${v}">${l}</button>`).join('')}</span></div>`;
-    const abas = [['som', 'Som', 'music'], ['jogo', 'Jogo', 'gamepad'], ['tela', 'Tela', 'laptop'], ['dados', 'Dados', 'folder']];
+    const abas = [['som', 'Som', 'music'], ['tela', 'Tela', 'laptop'], ['jogo', 'Jogo', 'gamepad'], ['controles', 'Controles', 'keyboard'], ['acess', 'Acessibilidade', 'eye'], ['desemp', 'Desempenho', 'energy'], ['dados', 'Dados', 'folder']];
     let corpo = '';
-    if (t === 'som') corpo = sl('volume', s.volume, 'Volume geral', 'Efeitos, avisos e tudo do jogo') + tg('musicOn', s.musicOn, 'Música calma', 'Lo-fi tocando no fundo') + sl('music', s.music, 'Volume da música') + sl('vozes', s.vozes == null ? 1 : s.vozes, 'Vozes', 'Superchats (a partir de R$ 5)') + tg('ambOn', s.ambOn !== false, 'Sons de fundo', 'Chuva na janela e teclado enquanto trabalha') + tg('teclas', s.teclas !== false, 'Som ao digitar', 'Uma tecla a cada letra que você escreve');
+    if (t === 'som') corpo = sl('volume', s.volume, 'Volume geral', 'Tudo o que toca no jogo') + sl('music', s.music, 'Volume da música') + tg('musicOn', s.musicOn, 'Música calma', 'Lo-fi tocando no fundo') + sl('sfx', s.sfx == null ? 1 : s.sfx, 'Volume dos efeitos', 'Cliques, avisos, superchat, chuva e teclado') + tg('ambOn', s.ambOn !== false, 'Sons de fundo', 'Chuva na janela e teclado enquanto trabalha') + tg('teclas', s.teclas !== false, 'Som ao digitar', 'Uma tecla a cada letra que você escreve');
+    if (t === 'tela') corpo = `<div class="op-row"><span class="op-t"><b>Tela cheia</b><small>${SC.telaCheia() ? 'Ligada agora' : 'Esconde a barra do navegador'} (F11 também funciona)</small></span><button class="btn sm" data-op="telacheia">${SC.telaCheia() ? 'Sair da tela cheia' : 'Entrar em tela cheia'}</button></div>` + sg('res', s.res || 'alta', [['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']], 'Resolução da casa e da cidade', 'Alta deixa tudo nítido; Baixa ajuda computador fraco') + `<div class="op-row col-m"><span class="op-t"><b>Cor de destaque</b><small>Botões, barras e detalhes</small></span><span class="cores">${Object.keys(SC.CORES).map(k => `<button class="cor ${(s.cor || 'roxo') === k ? 'on' : ''}" data-cor="${k}" style="--c:${SC.CORES[k][0]}" title="${k}"></button>`).join('')}</span></div>`;
     if (t === 'jogo') corpo = sg('chatCap', s.chatCap, [[3, 'Calmo'], [6, 'Normal'], [12, 'Agitado']], 'Ritmo do chat na live', 'Também depende de quantas pessoas estão assistindo') + tg('autosave', s.autosave !== false, 'Salvar sozinho', 'A cada poucos minutos e depois das lives') + tg('tips', s.tips !== false, 'Dicas na tela', 'Lembretes de teclas e do que fazer');
-    if (t === 'tela') corpo = sg('textScale', s.textScale, [[0.9, 'Menor'], [1, 'Normal'], [1.12, 'Maior']], 'Tamanho do texto') + `<div class="op-row col-m"><span class="op-t"><b>Cor de destaque</b><small>Botões, barras e detalhes</small></span><span class="cores">${Object.keys(SC.CORES).map(k => `<button class="cor ${(s.cor || 'roxo') === k ? 'on' : ''}" data-cor="${k}" style="--c:${SC.CORES[k][0]}" title="${k}"></button>`).join('')}</span></div>` + tg('blur', s.blur !== false, 'Painéis de vidro', 'Fundo desfocado atrás das janelas (desligue se o jogo ficar lento)') + tg('reduceMotion', !!s.reduceMotion, 'Menos animações', 'Janelas e avisos aparecem sem movimento');
+    if (t === 'controles') corpo = `<div class="op-teclas">${SC.TECLAS.map(([k, d]) => `<div class="op-tecla"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div><p class="tiny muted" style="margin:8px 2px 0">No celular: toque no chão para andar e no botão do móvel para usar.</p>`;
+    if (t === 'acess') corpo = sg('textScale', s.textScale, [[0.9, 'Menor'], [1, 'Normal'], [1.12, 'Maior'], [1.25, 'Grande']], 'Tamanho do texto') + tg('contraste', !!s.contraste, 'Alto contraste', 'Textos mais claros e bordas mais fortes') + tg('reduceMotion', !!s.reduceMotion, 'Menos animações', 'Janelas e avisos aparecem sem movimento');
+    if (t === 'desemp') corpo = tg('blur', s.blur !== false, 'Painéis de vidro', 'Fundo desfocado atrás das janelas (desligue se o jogo ficar lento)') + tg('chuvaFx', s.chuvaFx !== false, 'Chuva em volta da casa', 'Gotas e pingos do lado de fora nos dias de chuva') + sg('res', s.res || 'alta', [['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']], 'Resolução', 'A mesma opção da aba Tela');
     if (t === 'dados') corpo = `<div class="op-row"><span class="op-t"><b>Salvamentos</b><small>${SL.Save.list().filter(x => !x.empty).length} de ${SL.Save.list().length} espaços em uso neste computador</small></span><button class="btn sm" data-op="carregar">Ver salvamentos</button></div>` + `<div class="op-row"><span class="op-t"><b>Voltar ao padrão</b><small>Só as opções; suas partidas não mudam</small></span><button class="btn sm red" data-op="padrao">Restaurar</button></div>`;
     return `<div class="opcoes"><nav class="op-abas">${abas.map(([k, l, i]) => `<button class="${t === k ? 'on' : ''}" data-aba="${k}">${UI.ic(i, 16)}<span>${l}</span></button>`).join('')}</nav><div class="op-corpo">${corpo}</div></div>`;
   };
@@ -165,8 +177,9 @@
     host.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.aba) { SC.optTab = b.dataset.aba; SL.audio.play('click'); return again(); }
-      if (b.dataset.sg) { s[b.dataset.sg] = +b.dataset.v; save(); SL.audio.play('click'); return again(); }
+      if (b.dataset.sg) { const v = b.dataset.v; s[b.dataset.sg] = isNaN(+v) ? v : +v; save(); SL.audio.play('click'); return again(); }
       if (b.dataset.cor) { s.cor = b.dataset.cor; save(); SL.audio.play('click'); return again(); }
+      if (b.dataset.op === 'telacheia') { SC.alternaTelaCheia(); setTimeout(again, 300); return; }
       if (b.dataset.op === 'carregar') { const md = root.closest && root.closest('.modal-bg'); if (md) md.remove(); return SC.load(SL.G ? 'game' : undefined); }
       if (b.dataset.op === 'padrao') return UI.confirm('Voltar ao padrão?', 'Volume, cores e outras opções voltam como eram no começo.', () => { Object.assign(s, SC.PADRAO); save(); SL.audio.init(); SL.audio.music(s.musicOn); again(); }, 'Restaurar', true);
     };
@@ -176,8 +189,10 @@
   SC.applySettings = () => {
     const s = SL.settings; const r = document.documentElement.style; r.setProperty('--ts', s.textScale);
     const c = SC.CORES[s.cor || 'roxo'] || SC.CORES.roxo; r.setProperty('--accent', c[0]); r.setProperty('--accent2', c[1]); r.setProperty('--b-roxo', c[0]); r.setProperty('--b-roxo-l', c[1]); r.setProperty('--accent-soft', c[0] + '29');
-    document.body.classList.toggle('reduce-motion', !!s.reduceMotion); document.body.classList.toggle('sem-vidro', s.blur === false); SL.audio.applyVolume();
+    document.body.classList.toggle('reduce-motion', !!s.reduceMotion); document.body.classList.toggle('sem-vidro', s.blur === false); document.body.classList.toggle('alto-contraste', !!s.contraste); SL.audio.applyVolume();
   };
+  // resolução das telas desenhadas (casa e cidade): Baixa 0,75x, Média 1x, Alta até 2x (tela nítida)
+  SC.escalaTela = () => { const r = (SL.settings || {}).res || 'alta'; return r === 'baixa' ? 0.75 : r === 'media' ? 1 : Math.min(2, window.devicePixelRatio || 1); };
   SC.settings = from => {
     if (from === 'game') { const m = UI.modal({ title: 'Opções', icon: 'settings', wide: true, html: SC.settingsHTML(), buttons: [{ label: 'Pronto', cls: 'primary' }] }); SC.bindSettings(m.el); return; }
     UI.show('settings');

@@ -132,15 +132,44 @@
   // ---------- CONNECT ----------
   SL.Apps.connect = {
     title: 'Instagram', short: 'Instagram', icon: 'connect', color: 'linear-gradient(135deg,#f9a03f,#d62976 55%,#7b3fe4)', order: 5, pc: true, phone: true, w: 760, h: 680,
-    watch: ['feed', 'posts', 'tick:hour'],
+    watch: ['feed', 'posts', 'tick:hour', 'dm'],
+    badge: () => SL.Social.unreadDMs('insta'),
     render(el, ctx) {
-      const st = ctx.st; if (ctx.args && ctx.args.compose && !st.used) { st.used = 1; st.tab = 'publicar'; st.kind = 'foto'; st.photo = ctx.args.photo; }
-      st.tab = st.tab || 'feed';
-      const tabs = [['feed', 'Feed'], ['publicar', 'Publicar'], ['perfil', 'Seu perfil']];
-      el.innerHTML = `<div class="app"><div class="app-head"><div class="brandbar"><span class="bl" style="background:#3b82f6">${ic('connect', 15)}</span>Instagram</div><div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${st.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div></div><div class="app-body">${this[st.tab](ctx)}</div></div>`;
+      const st = ctx.st; const G = SL.G;
+      if (ctx.args && ctx.args.compose && !st.used) { st.used = 1; st.tab = 'publicar'; st.kind = 'foto'; st.photo = ctx.args.photo; }
+      if (ctx.args && ctx.args.dm && !st.usedDm) { st.usedDm = 1; st.tab = 'dms'; st.dmst = { th: ctx.args.dm }; }
+      if (ctx.args && ctx.args.publi && !st.usedPubli) { st.usedPubli = 1; st.tab = 'publicar'; st.kind = 'publi'; }
+      st.tab = st.tab || 'perfil';
+      const naoLidas = SL.Social.unreadDMs('insta');
+      const tabs = [['perfil', 'Perfil', 'user'], ['feed', 'Feed', 'home'], ['publicar', 'Publicar', 'plus'], ['dms', 'Mensagens' + (naoLidas ? ' (' + naoLidas + ')' : ''), 'chat']];
+      el.innerHTML = `<div class="app ig"><div class="app-head"><div class="brandbar"><span class="bl" style="background:linear-gradient(135deg,#f9a03f,#d62976,#7b3fe4)">${ic('connect', 15)}</span>Instagram</div><div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${st.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div></div><div class="app-body ${st.tab === 'dms' ? 'ig-dms' : ''}">${st.tab === 'dms' ? '<div class="ig-dm-host"></div>' : this[st.tab](ctx)}</div></div>`;
+      if (st.tab === 'dms') { st.dmst = st.dmst || {}; SL.Apps.mensagens.render.call({ canal: 'insta' }, $('.ig-dm-host', el), { st: st.dmst, mode: ctx.mode, args: { canal: 'insta' }, canal: 'insta' }); }
       paintAvatars(el);
-      $$('canvas[data-photo]', el).forEach(cv => { const p = SL.G.posts.find(x => x.id === cv.dataset.photo) || (ctx.st.preview && ctx.st.preview.id === cv.dataset.photo ? ctx.st.preview : null); if (p && p.photo) SL.Preview.photo(cv, p.photo); });
-      $$('canvas[data-th]', el).forEach(cv => { const v = SL.G.videos.find(x => x.id === cv.dataset.th); if (v) SL.Preview.thumbTo(cv, { game: v.game, th: v.thumb, title: v.title, seed: v.id }); });
+      $$('canvas[data-photo]', el).forEach(cv => { const p = G.posts.find(x => x.id === cv.dataset.photo) || (ctx.st.preview && ctx.st.preview.id === cv.dataset.photo ? ctx.st.preview : null); if (p && p.photo) SL.Preview.photo(cv, p.photo); });
+      $$('canvas[data-th]', el).forEach(cv => { const v = G.videos.find(x => x.id === cv.dataset.th); if (v) SL.Preview.thumbTo(cv, { game: v.game, th: v.thumb, title: v.title, seed: v.id }); });
+    },
+    // perfil no estilo de rede social: foto, nome, @, bio, números, destaques e grade de publicações/vídeos
+    perfil(ctx) {
+      const G = SL.G, st = ctx.st, ch = G.ch.connect; st.grade = st.grade || 'posts';
+      const posts = G.posts.filter(p => !p.arquivado).slice().reverse().sort((a, b) => (b.fixo ? 1 : 0) - (a.fixo ? 1 : 0));
+      const arquivados = G.posts.filter(p => p.arquivado);
+      const vids = G.videos.filter(v => v.plat === 'vision' || v.plat === 'clipz').slice().reverse();
+      const bio = ch.bio || ('Streamer de ' + ((D.gameById(SL.Creators.playerMainGame()) || {}).name || 'jogos') + ' · live na Twitch @' + G.player.user);
+      const tile = p => `<button class="ig-tile ${p.fixo ? 'fixo' : ''}" data-act="verpost" data-v="${p.id}">${p.photo ? `<canvas data-photo="${p.id}"></canvas>` : `<span class="ig-txt">${esc((p.text || (p.poll && p.poll.q) || '').slice(0, 70))}</span>`}${p.fixo ? `<i class="ig-pin">${ic('pin', 11)}</i>` : ''}${p.publi ? '<em class="ig-publi">publi</em>' : ''}<span class="ig-stat">${ic('heart', 11)} ${U.num(Math.round(p.likes || 0))} ${ic('comment', 11)} ${U.num(Math.round(p.ccount || 0))}</span></button>`;
+      const vtile = v => `<button class="ig-tile vid" data-act="vervideo" data-v="${v.id}"><canvas data-th="${v.id}"></canvas><span class="ig-plat">${v.plat === 'clipz' ? 'TikTok' : 'YouTube'}</span><span class="ig-stat">${ic('eye', 11)} ${U.num(v.views)}</span></button>`;
+      const lista = st.grade === 'posts' ? posts.map(tile).join('') : st.grade === 'videos' ? vids.map(vtile).join('') : arquivados.map(tile).join('');
+      return `<div class="ig-perfil">
+        <div class="ig-cab"><canvas data-av="me" class="ig-foto"></canvas><div class="ig-nums"><div><b>${U.num(G.posts.length)}</b><small>publicações</small></div><div><b>${U.num(ch.f)}</b><small>seguidores</small></div><div><b>${U.num(Math.min(900, 40 + G.posts.length * 3))}</b><small>seguindo</small></div></div></div>
+        <div class="ig-info"><b>${esc(G.player.name)}</b> <span class="tag">${esc(SL.Career.tierName())}</span><div class="muted small">@${esc(G.player.user)}</div><p>${esc(bio)}</p></div>
+        <div class="row gap4"><button class="btn sm grow" data-act="editbio">${ic('edit', 13)} Editar perfil</button><button class="btn sm grow" data-act="tab" data-t="publicar">${ic('plus', 13)} Nova publicação</button><button class="btn sm" data-act="tab" data-t="dms">${ic('chat', 13)}</button></div>
+        <div class="ig-abas"><button class="${st.grade === 'posts' ? 'on' : ''}" data-act="grade" data-v="posts">${ic('grid', 14)} Publicações</button><button class="${st.grade === 'videos' ? 'on' : ''}" data-act="grade" data-v="videos">${ic('video', 14)} Vídeos</button><button class="${st.grade === 'arq' ? 'on' : ''}" data-act="grade" data-v="arq">${ic('folder', 14)} Arquivadas${arquivados.length ? ' (' + arquivados.length + ')' : ''}</button></div>
+        <div class="ig-grade">${lista || `<div class="empty">${st.grade === 'videos' ? 'Seus vídeos do YouTube e do TikTok aparecem aqui.' : st.grade === 'arq' ? 'Nada arquivado.' : 'Você ainda não publicou nada.'}</div>`}</div></div>`;
+    },
+    // publicidade: posta direto a publi de um contrato que pede post (sem ir ao Gmail)
+    publiHTML() {
+      const G = SL.G; const pend = G.contracts.filter(c => c.state === 'ativo' && c.deliv.some(d => d.k === 'post' && d.done < d.n));
+      if (!pend.length) return '<p class="small muted">Nenhum patrocínio pedindo post agora. Quando um contrato do Gmail pedir publicação no Instagram, ele aparece aqui.</p>';
+      return `<div class="col gap4">${pend.map(c => { const b = D.brandById(c.brand); const d = c.deliv.find(x => x.k === 'post'); return `<div class="card row" style="border-left:3px solid ${b.color}"><div class="grow"><b>${esc(b.name)}</b><div class="tiny muted">${d.done}/${d.n} posts feitos · prazo ${SL.Clock.fmtDay(c.deadline)}</div><div class="small">"#publi Tô usando ${esc(b.prod)} e recomendo!"</div></div><button class="btn sm primary" data-act="publi" data-v="${c.id}">Publicar</button></div>`; }).join('')}</div>`;
     },
     postHTML(f) {
       const a = author(f.author); const p = f.author === 'me' ? SL.G.posts.find(x => x.id === f.ref) : null; const G = SL.G;
@@ -160,7 +189,7 @@
     },
     publicar(ctx) {
       const G = SL.G; const st = ctx.st; st.kind = st.kind || 'texto';
-      const kinds = [['texto', 'Texto', 'chat'], ['foto', 'Foto', 'image'], ['enquete', 'Enquete', 'poll']];
+      const kinds = [['texto', 'Texto', 'chat'], ['foto', 'Foto', 'image'], ['enquete', 'Enquete', 'poll'], ['publi', 'Publicidade', 'brief']];
       let body = '';
       if (st.kind === 'texto') body = `<div class="upper">Sobre o quê?</div><div class="col gap4">${D.T.playerPostTopics.map(t => `<button class="choice ${st.topic === t.id ? 'on' : ''}" data-act="topic" data-v="${t.id}" style="${st.topic === t.id ? 'border-color:var(--accent)' : ''}"><b>${esc(t.label)}</b><small>${esc(t.text.replace('{g}', (D.gameById(SL.Creators.playerMainGame() || 'zonafinal') || {}).name))}${t.polemic ? ' · pode dar polêmica' : ''}</small></button>`).join('')}</div><div class="field"><label>Ou escreva do seu jeito</label><textarea class="textarea" data-f="ptext" maxlength="280" placeholder="O que está acontecendo?">${esc(st.text || '')}</textarea></div>`;
       if (st.kind === 'foto') {
@@ -170,17 +199,37 @@
         body = `<div class="row wrap">${opts.map(o => `<button class="chip ${st.photo === o.id ? 'on' : ''}" data-act="photo" data-v="${o.id}">${esc(o.label)}</button>`).join('')}</div><span class="tiny muted">${G.loc.area === 'casa' ? 'Na rua você pode fotografar o lugar onde está.' : 'Em casa dá para mostrar o setup.'}</span><canvas class="photo" data-photo="preview" style="max-width:420px;border-radius:12px;width:100%;aspect-ratio:16/10"></canvas><div class="field"><label>Legenda</label><input class="input" data-f="ptext" maxlength="160" value="${esc(st.text || '')}" placeholder="Legenda da foto"></div>`;
       }
       if (st.kind === 'enquete') body = `<div class="field"><label>Pergunta</label><input class="input" data-f="pq" maxlength="80" value="${esc(st.pq || 'Qual jogo vocês querem na próxima live?')}"></div><div class="grid3">${[0, 1, 2].map(i => `<input class="input" data-f="po${i}" maxlength="30" value="${esc((st.po || [])[i] || ['Fortnite', 'Resident Evil', 'FIFA 27'][i])}">`).join('')}</div>`;
+      if (st.kind === 'publi') body = this.publiHTML();
       if (st.kind === 'anuncio') body = `<p class="small muted">O anúncio vira compromisso: quem vir vai esperar a live nesse horário.</p><div class="row wrap">${[[0, 20], [0, 22], [1, 19], [1, 20], [1, 21], [2, 20]].filter(([d, h]) => d > 0 || h > SL.Clock.hour()).map(([d, h]) => `<button class="chip ${st.ann === d + ',' + h ? 'on' : ''}" data-act="ann" data-v="${d},${h}">${d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : SL.Clock.fmtDay(SL.Clock.day() + d)} ${h}h</button>`).join('')}</div>`;
       return `<div class="feed"><div class="card col"><div class="row wrap">${kinds.map(([k, l, i]) => `<button class="chip ${st.kind === k ? 'on' : ''}" data-act="kind" data-v="${k}">${ic(i, 13)} ${l}</button>`).join('')}</div>${body}<div class="row end"><span class="tiny muted grow">${U.num(G.ch.connect.f)} seguidores no Instagram</span><button class="btn primary" data-act="post">${ic('send', 14)} Publicar</button></div></div></div>`;
-    },
-    perfil() {
-      const G = SL.G; const posts = G.posts.slice().reverse();
-      return `<div class="feed"><div class="card row"><canvas data-av="me" style="width:64px;height:64px;border-radius:50%"></canvas><div class="grow"><b>${esc(G.player.name)}</b><div class="small muted">@${esc(G.player.user)} · ${esc(SL.Career.tierName())}</div><div class="small"><b>${U.num(G.ch.connect.f)}</b> seguidores · <b>${posts.length}</b> publicações</div></div></div>
-        ${posts.map(p => { const f = G.feed.find(x => x.ref === p.id) || { id: 'x', author: 'me', t: p.t, plat: 'connect', text: p.text, ref: p.id, photo: p.photo, poll: p.poll }; return this.postHTML(f); }).join('') || '<div class="empty">Você ainda não publicou nada.</div>'}</div>`;
     },
     act(a, ds, ctx, ev) {
       const st = ctx.st; const G = SL.G;
       if (a === 'tab') { st.tab = ds.t; ctx.resetScroll = true; return ctx.render(); }
+      // mensagens (fãs, criadores, collabs): mesma tela do WhatsApp, canal Instagram
+      if (['th', 'opt', 'back', 'talk'].includes(a)) { st.dmst = st.dmst || {}; return SL.Apps.mensagens.act(a, ds, { st: st.dmst, render: ctx.render, mode: ctx.mode }); }
+      if (a === 'grade') { st.grade = ds.v; return ctx.render(); }
+      if (a === 'editbio') {
+        const ch = G.ch.connect; const m = UI.modal({ title: 'Editar perfil', icon: 'edit', html: `<div class="field"><label>Bio</label><textarea class="textarea" id="ig-bio" maxlength="120">${esc(ch.bio || '')}</textarea><span class="tiny muted">Até 120 letras. Aparece embaixo do seu nome.</span></div>`, buttons: [{ label: 'Cancelar' }, { label: 'Salvar', cls: 'primary', fn: () => { ch.bio = ($('#ig-bio', m.el).value || '').trim().slice(0, 120); ctx.render(); } }] });
+        return;
+      }
+      if (a === 'verpost') {
+        const p = G.posts.find(x => x.id === ds.v); if (!p) return;
+        const cm = (p.comments || []).slice(-12).map(c => `<div class="ig-cm"><b>@${esc(c.u)}</b> ${esc(c.text)}</div>`).join('') || '<div class="tiny muted">Sem comentários ainda.</div>';
+        const m = UI.modal({ title: 'Publicação', icon: 'connect', html: `${p.photo ? '<canvas class="photo" data-photo="' + p.id + '" style="width:100%;border-radius:8px"></canvas>' : ''}<p>${esc(p.text || (p.poll && p.poll.q) || '')}</p><div class="tiny muted">${U.num(Math.round(p.likes || 0))} curtidas · ${U.num(Math.round(p.ccount || 0))} comentários · ${SL.Clock.ago(p.t)}</div><div class="ig-cms">${cm}</div>`,
+          buttons: [{ label: p.fixo ? 'Desafixar' : 'Fixar no topo', fn: () => { G.posts.forEach(x => { if (x !== p) x.fixo = false; }); p.fixo = !p.fixo; ctx.render(); } }, { label: p.arquivado ? 'Mostrar no perfil' : 'Arquivar', fn: () => { p.arquivado = !p.arquivado; if (p.arquivado) p.fixo = false; ctx.render(); } }, { label: 'Fechar', cls: 'primary' }] });
+        $$('canvas[data-photo]', m.el).forEach(cv => SL.Preview.photo(cv, p.photo));
+        return;
+      }
+      if (a === 'vervideo') { const v = G.videos.find(x => x.id === ds.v); if (v) UI.openApp(v.plat === 'clipz' ? 'clipz' : 'vision', { video: v.id }); return; }
+      if (a === 'publi') {
+        const c = G.contracts.find(x => x.id === ds.v); if (!c) return 'Contrato não encontrado.'; const b = D.brandById(c.brand);
+        const e = SL.Social.post({ kind: 'texto', text: '#publi Tô usando ' + b.prod + ' e recomendo! Link no perfil.', eng: 0.8, risk: b.ethics < 0.3 ? 0.25 : 0 }); if (e) return e;
+        const p = G.posts[G.posts.length - 1]; if (p) p.publi = b.id;
+        SL.Sponsors.deliver(c.id, 'post', {}); if (b.ethics < 0.3) SL.Rep.mod({ confianca: -1 });
+        UI.toast({ title: 'Publicidade publicada', text: b.name + ': a campanha foi atualizada.', icon: 'brief', cat: 'carreira' }, 'success');
+        st.tab = 'perfil'; return ctx.render();
+      }
       if (a === 'kind') { st.kind = ds.v; return ctx.render(); }
       if (a === 'topic') { st.topic = ds.v; const t = D.T.playerPostTopics.find(x => x.id === ds.v); st.text = t.text.replace('{g}', (D.gameById(SL.Creators.playerMainGame() || 'zonafinal') || {}).name); return ctx.render(); }
       if (a === 'photo') { st.photo = ds.v; return ctx.render(); }

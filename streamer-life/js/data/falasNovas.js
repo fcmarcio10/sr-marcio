@@ -90,3 +90,26 @@
   T.fanRespostas = ['Aaaah você respondeu!! Ganhei o dia.', 'Não acredito que você respondeu! Vou printar.', 'Obrigado(a)!! Vou contar pra todo mundo.', 'Sério, isso me deixou muito feliz.', 'Vou estar na próxima live com certeza!', 'Agora sim virei fã de verdade.'];
   T.esperaMsgs = ['Fiquei te esperando... tá tudo bem?', 'Sério que você esqueceu?', 'Esperei quase uma hora. Poxa.', 'Ué, cadê você? Combinamos, lembra?', 'Fiquei plantado(a) esperando. Da próxima avisa.', 'Tudo bem, imprevisto acontece. Mas me avisa, tá?'];
 })(window.SL);
+
+/* Comentários de posts e vídeos (nov/2026): muito mais variados, de acordo com o tamanho do perfil,
+   com perguntas, brincadeiras, críticas e seguidores respondendo uns aos outros. */
+(function (SL) {
+  'use strict';
+  const T = SL.D.T;
+  const soma = (lista, novas) => novas.forEach(x => { if (!lista.includes(x)) lista.push(x); });
+  soma(T.pcomments.texto, ['Muito real isso', 'Me identifiquei demais', 'Que fase boa do canal', 'Kkkk você não existe', 'Bom saber, valeu!', 'Fala mais disso na live', 'Faz um vídeo sobre isso', 'Concordo em partes', 'Quem mais leu isso com a voz dele(a)?', 'Esse post me salvou o dia']);
+  soma(T.pcomments.foto, ['Que setup bonito, quanto custou?', 'Iluminação ficou top', 'Qual é esse monitor?', 'Essa cadeira é confortável?', 'Arrumado demais, parece foto de revista', 'Cadê a bagunça de verdade? kkk', 'Esse canto ficou muito aconchegante', 'Foto de capa de álbum', 'Quero o link de tudo', 'Muito estiloso']);
+  soma(T.pcomments.enquete, ['Votei na segunda, desculpa', 'Fiquei em dúvida entre duas', 'Faz as duas coisas!', 'Votei e chamei os amigos pra votar', 'Já sei quem vai ganhar']);
+  soma(T.pcomments.polemica, ['Falou o que muita gente pensa', 'Apaga antes que dê ruim kkk', 'Respeito sua opinião, mas não é bem assim', 'Que coragem postar isso', 'O chat vai pegar fogo hoje']);
+  T.pcomments.pergunta = ['Que horas é a próxima live?', 'Vai ter vídeo novo essa semana?', 'Qual jogo você mais gosta?', 'Me responde uma pergunta na live?', 'Qual teu microfone?', 'Você é de qual cidade?', 'Vai fazer collab com quem?', 'Tem algum dia de folga na semana?'];
+  T.pcomments.zoeira = ['Primeiro comentário, cheguei antes de todo mundo', 'Postou e saiu correndo kkkk', 'Isso é post de quem tá sem ideia de vídeo kkk', 'Meu feed só tem você hoje', 'Mais tarde eu leio, juro'];
+  T.pcomments.pequeno = ['Acompanho desde o começo, orgulho', 'Esse perfil vai crescer muito', 'Quando ficar famoso(a) lembra de mim', 'Um dos poucos que eu acompanho de verdade'];
+  T.pcomments.grande = ['Que perfil grande, merecido', 'Vim pelo explorar', 'Me nota por favor', 'Mal posta e já tem mil comentários kkk', 'Lembro quando tinha poucos seguidores'];
+  T.pcomments.negativo = ['Já foi melhor', 'Esperava mais', 'Tá postando muito pouco', 'Volta a fazer o que fazia antes', 'Não gostei, mas sigo acompanhando'];
+  T.respostasComentario = ['@{u} concordo demais', '@{u} kkkkk verdade', '@{u} também quero saber', '@{u} ele já respondeu isso na live', '@{u} nada a ver kkk', '@{u} pensei a mesma coisa', '@{u} respeita o criador', '@{u} isso mesmo', '@{u} hahaha boa', '@{u} na moral, verdade'];
+  soma(T.vcomments.great, ['Edição absurda, quem edita?', 'Esse merecia estar em alta', 'Assisti duas vezes seguidas', 'O ritmo do vídeo tá perfeito', 'Melhor do que muito canal grande']);
+  soma(T.vcomments.good, ['Gostei bastante, faz parte 2', 'Bom vídeo pra ver no almoço', 'A thumbnail me pegou kkk', 'Valeu o clique']);
+  soma(T.vcomments.meh, ['Já vi melhores no canal', 'O áudio tá um pouco baixo', 'Faltou um final melhor', 'Dava pra cortar uns minutos']);
+  soma(T.vcomments.bad, ['O começo demora demais', 'Não entendi o propósito', 'Volta com os vídeos antigos']);
+  T.vcomments.pergunta = ['Que jogo é esse?', 'Qual programa você usa pra editar?', 'Vai ter live hoje?', 'Quanto tempo levou pra fazer?', 'Onde compra essa cadeira?'];
+})(window.SL);

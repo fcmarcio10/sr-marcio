@@ -55,7 +55,7 @@
     $('#modals').innerHTML = ''; SL.Clock.resetHolds(); SL.G = null; SL.Screens.title();
   };
 
-  const fitCanvas = cv => { const dpr = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, w, h }; };
+  const fitCanvas = cv => { const dpr = SL.Screens.escalaTela ? SL.Screens.escalaTela() : Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, w, h }; };
 
   function frame(now) {
     requestAnimationFrame(frame);

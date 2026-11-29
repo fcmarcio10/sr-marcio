@@ -86,8 +86,13 @@
     while (p.comments.length < want) {
       const fans = G0.viewers.list.filter(v => v.fol && !v.ban);
       const who = fans.length && U.chance(0.6) ? U.pick(fans) : null;
-      const pool = p.polemic ? D.T.pcomments.polemica : D.T.pcomments[p.photo ? 'foto' : p.kind] || D.T.pcomments.texto;
-      p.comments.push({ u: who ? who.u : SL.Viewers.genIdentity().u, vid: who ? who.id : null, text: U.pick(pool), t: G0.time.t });
+      const PC = D.T.pcomments; const base = p.polemic ? PC.polemica : PC[p.photo ? 'foto' : p.kind] || PC.texto;
+      const f = G0.ch.connect.f; const r = Math.random();
+      const pool = r < 0.5 ? base : r < 0.62 ? PC.pergunta : r < 0.72 ? PC.zoeira : r < 0.82 ? (f < 3000 ? PC.pequeno : PC.grande) : r < 0.88 ? PC.negativo : base;
+      const u = who ? who.u : SL.Viewers.genIdentity().u;
+      const ant = p.comments.length && U.chance(0.25) ? U.pick(p.comments) : null;   // às vezes alguém responde outro comentário
+      const text = ant && ant.u !== u ? U.pick(D.T.respostasComentario).replace('{u}', ant.u) : U.pickNovo(pool, 'pc_' + p.id, 4);
+      p.comments.push({ u, vid: who ? who.id : null, text, t: G0.time.t, resp: ant ? ant.u : null });
     }
     const it = G0.feed.find(x => x.ref === p.id); if (it) { it.likes = Math.round(p.likes); it.ccount = Math.round(p.ccount); it.poll = p.poll; }
   };
@@ -117,9 +122,12 @@
   };
 
   // ---------- mensagens diretas ----------
+  // WhatsApp = amigos, família e contatos pessoais; Instagram = fãs, seguidores, criadores, famosos e collabs; marcas só no Gmail
+  S.canalDe = id => /^(fan_|vc_|insta_)/.test(id) || (D.creatorById && D.creatorById(id)) ? 'insta' : 'whats';
   S.thread = (withId, name) => {
     const dms = G().dms;
     if (!dms[withId]) dms[withId] = { id: withId, name: name || S.author(withId).name, msgs: [], unread: 0, last: G().time.t };
+    dms[withId].app = S.canalDe(withId);
     return dms[withId];
   };
   S.dm = (withId, text, opts, o) => {
@@ -127,11 +135,12 @@
     const m = { id: U.uid('dm'), from: 'them', text, t: G().time.t, opts: opts || null, done: false, data: (o && o.data) || null };
     th.msgs.push(m); U.cap_list(th.msgs, 60); th.unread++; th.last = G().time.t;
     SL.bus.emit('dm', th);
-    if (!(o && o.silent)) SL.notify({ cat: 'pessoas', icon: 'chat', title: th.name, text, app: 'mensagens', args: { thread: withId }, sound: 'msg' });
+    const app = th.app === 'insta' ? 'connect' : 'mensagens';
+    if (!(o && o.silent)) SL.notify({ cat: 'pessoas', icon: th.app === 'insta' ? 'connect' : 'chat', title: th.name, text, app, args: app === 'connect' ? { dm: withId } : { thread: withId }, sound: 'msg' });
     return m;
   };
   S.me = (withId, text) => { const th = S.thread(withId); th.msgs.push({ id: U.uid('dm'), from: 'me', text, t: G().time.t }); th.last = G().time.t; SL.bus.emit('dm', th); };
-  S.unreadDMs = () => Object.values(G().dms).reduce((s, t) => s + t.unread, 0);
+  S.unreadDMs = canal => Object.values(G().dms).filter(t => !t.id.startsWith('brand_') && (!canal || (t.app || S.canalDe(t.id)) === canal)).reduce((s, t) => s + t.unread, 0);
 
   // ---------- ciclos ----------
   SL.bus.on('tick:hour', () => {

@@ -115,14 +115,12 @@
       requestAnimationFrame(() => SL.Produto.pintar(el));
     },
     // página inicial: banner, categorias, ofertas do dia e os mais vendidos
+    // início simples: as categorias e os mais vendidos
     home(ctx, phys) {
       const lista = produtos().filter(p => p.preco > 0);
-      const mais = lista.slice().sort((a, b) => vendidos(b.it) - vendidos(a.it)).slice(0, 10);
-      const ofertas = lista.filter(p => antigo(p.it)).sort((a, b) => hash(a.it.id + 'd') - hash(b.it.id + 'd')).slice(0, 5);
-      return `<div class="ml-hero"><div><small>OFERTAS DA SEMANA</small><b>Monte seu setup de streamer</b><span>Frete grátis em tudo · parcele em até 12x sem juros</span><button class="btn" data-act="tab" data-t="pecas">Monte seu PC</button></div><div class="ml-hero-ic">${ic('cpu', 64)}</div></div>
-        <div class="ml-atalhos">${CATS.map(c => `<button data-act="cat" data-v="${c.id}"><span>${ic(c.icon, 22)}</span>${c.nome}</button>`).join('')}</div>
-        <div class="ml-sec"><div class="ml-sec-h"><b>Ofertas do dia</b><button class="ml-link" data-act="cat" data-v="">Ver todas</button></div><div class="ml-grid">${ofertas.map(p => cartao(p, phys)).join('')}</div></div>
-        <div class="ml-sec"><div class="ml-sec-h"><b>Mais vendidos</b><button class="ml-link" data-act="ordem" data-v="vendidos">Ver mais</button></div><div class="ml-grid">${mais.map(p => cartao(p, phys)).join('')}</div></div>`;
+      const mais = lista.slice().sort((a, b) => vendidos(b.it) - vendidos(a.it)).slice(0, 12);
+      return `<div class="ml-atalhos">${CATS.map(c => `<button data-act="cat" data-v="${c.id}"><span>${ic(c.icon, 22)}</span>${c.nome}</button>`).join('')}</div>
+        <div class="ml-sec"><div class="ml-sec-h"><b>Mais vendidos</b></div><div class="ml-grid">${mais.map(p => cartao(p, phys)).join('')}</div></div>`;
     },
     // busca com filtros na lateral e resultados em lista
     busca(ctx, phys) {
@@ -143,17 +141,12 @@
       const ord = { rel: (a, b) => (b.it.tier || 0) - (a.it.tier || 0) || a.preco - b.preco, menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco, vendidos: (a, b) => vendidos(b.it) - vendidos(a.it), nota: (a, b) => nota(b.it) - nota(a.it) }[st.ordem];
       lista.sort(ord);
       const titulo = st.q ? `"${esc(st.q)}"` : st.slot ? esc(SLOT_NOME[st.slot] || '') : st.cat ? esc(CATS.find(c => c.id === st.cat).nome) : 'Todos os produtos';
-      const chk = (k, txt) => `<label class="ml-chk"><input type="checkbox" data-act="filtro" data-v="${k}" ${st[k] ? 'checked' : ''}><span>${txt}</span></label>`;
-      return `<div class="ml-busca-pg"><aside class="ml-filtros"><h2>${titulo}</h2><small>${lista.length} resultado${lista.length === 1 ? '' : 's'}</small>
-          ${st.q || st.cat || st.slot || st.faixa || st.nota4 || st.pago || st.naoTenho ? '<button class="ml-link" data-act="limpar">Limpar filtros</button>' : ''}
-          <h4>Categorias</h4>${(st.cat ? CATS.filter(c => c.id === st.cat) : cats).map(c => `<button class="ml-fl ${st.cat === c.id ? 'on' : ''}" data-act="cat" data-v="${st.cat === c.id ? '' : c.id}">${c.nome} <span>(${contaCat(c.id)})</span></button>`).join('')}
-          ${slots.length > 1 ? `<h4>Tipo</h4>${slots.map(s => `<button class="ml-fl ${st.slot === s ? 'on' : ''}" data-act="slot" data-v="${st.slot === s ? '' : s}">${esc(SLOT_NOME[s] || s)}</button>`).join('')}` : ''}
-          <h4>Preço</h4>${FAIXAS.map(([k, t]) => `<button class="ml-fl ${st.faixa === k ? 'on' : ''}" data-act="faixa" data-v="${st.faixa === k ? '' : k}">${t}</button>`).join('')}
-          <h4>Mais filtros</h4>${chk('pago', 'Cabe no meu saldo')}${chk('nota4', 'Avaliação 4,5 ou mais')}${chk('naoTenho', 'Esconder o que já tenho')}
-          <div class="ml-ftag">${ic('check', 12)} Frete grátis em todos</div></aside>
-        <section class="ml-res"><div class="ml-res-h"><span>Ordenar por</span><select data-f="ordem">${ORDENS.map(([k, t]) => `<option value="${k}" ${st.ordem === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-          ${lista.length ? `<div class="ml-lista">${lista.map(p => linha(p, phys)).join('')}</div>` : `<div class="ml-vazio">${ic('search', 30)}<b>Não encontramos nenhum produto</b><span>Tente outras palavras ou tire alguns filtros.</span></div>`}
-          ${st.slot === 'computador' ? this.compat() : ''}</section></div>`;
+      const sel = (k, txt) => `<button class="chip ${st[k] ? 'on' : ''}" data-act="filtro" data-v="${k}">${txt}</button>`;
+      return `<div class="ml-simples"><div class="ml-topo"><div class="ml-tit"><h2>${titulo}</h2><small>${lista.length} produto${lista.length === 1 ? '' : 's'}</small></div>
+          <div class="ml-ctrl"><select data-f="ordem">${ORDENS.map(([k, t]) => `<option value="${k}" ${st.ordem === k ? 'selected' : ''}>${t}</option>`).join('')}</select>${sel('pago', 'Cabe no saldo')}${sel('naoTenho', 'Esconder o que tenho')}</div></div>
+          ${slots.length > 1 ? `<div class="ml-tipos"><button class="chip ${!st.slot ? 'on' : ''}" data-act="slot" data-v="">Tudo</button>${slots.map(s => `<button class="chip ${st.slot === s ? 'on' : ''}" data-act="slot" data-v="${s}">${esc(SLOT_NOME[s] || s)}</button>`).join('')}</div>` : ''}
+          ${lista.length ? `<div class="ml-grid">${lista.map(p => cartao(p, phys)).join('')}</div>` : `<div class="ml-vazio">${ic('search', 30)}<b>Nada encontrado</b><span>Tente outra palavra ou outra categoria.</span></div>`}
+          ${st.slot === 'computador' ? this.compat() : ''}</div>`;
     },
     // Monte seu PC: peças instaladas e o ganho de cada uma
     pc(ctx, phys) {
@@ -209,7 +202,7 @@
       if (a === 'slot') { st.view = 'busca'; st.slot = ds.v; if (ds.v) st.cat = catDe(ds.v).id; ctx.resetScroll = true; return ctx.render(); }
       if (a === 'faixa') { st.faixa = ds.v; return ctx.render(); }
       if (a === 'ordem') { st.view = 'busca'; st.ordem = ds.v; return ctx.render(); }
-      if (a === 'filtro') { st[ds.v] = t ? t.checked : !st[ds.v]; return ctx.render(); }
+      if (a === 'filtro') { st[ds.v] = t && t.type === 'checkbox' ? t.checked : !st[ds.v]; return ctx.render(); }
       if (a === 'limpar') { st.q = ''; st.cat = ''; st.slot = ''; st.faixa = ''; st.nota4 = st.pago = st.naoTenho = false; return ctx.render(); }
       if (a === 'pslot') { st.view = 'pc'; st.pslot = ds.v; return ctx.render(); }
       if (a === 'buy') return done(SL.Equip.buy(ds.v, phys ? 'na_hora' : 'entrega'));
