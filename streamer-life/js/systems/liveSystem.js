@@ -967,7 +967,7 @@
     const P = G().ch.pulso; const c = P.autoAd || (P.autoAd = { on: true, seg: 60, porHora: 0, maxLive: 0, inicio: 5 });
     if (c.porHora == null) c.porHora = c.modo === 'hora' || c.modo === 'cada' ? 2 : 0;
     if (c.cada == null) c.cada = c.porHora ? Math.round(60 / c.porHora) : 0;   // minutos entre um intervalo e outro (0 = assim que liberar)
-    if (c.maxLive == null) c.maxLive = 0;
+    c.maxLive = 0;                                   // saiu a escolha de quantos na live (pedido do dono): o mod só tem duração e intervalo
     if (!c.unid) c.unid = 'min';                       // o intervalo é editado em 'min' (minutos entre um e outro) ou 'hora' (vezes por hora)
     if (c.vezes == null) c.vezes = c.cada ? Math.max(1, Math.round(60 / c.cada)) : 0;
     c.seg = U.clamp(Math.round(+c.seg || 60), LV.AD_MIN, LV.AD_MAX);
