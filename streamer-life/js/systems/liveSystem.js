@@ -120,7 +120,6 @@
     SL.bus.emit('live:start', L);
     sys('alert', 'Transmissão iniciada: ' + L.title);
     if (L.buzz) sys('alert', 'Tem gente chegando pelo seu vídeo no ' + L.buzz + '!');
-    if (G0.equip.soft.bot_chat) sys('bot', SL.Chat.fill(U.pick(D.chat.bot), null, { canal: G0.player.user }), { u: 'Vigia' });
     if (SL.audio) SL.audio.play('live');
     return null;
   };
@@ -382,41 +381,19 @@
     const setupDesc = [SL.Equip.item('computador'), SL.Equip.item('microfone'), SL.Equip.item('webcam')].filter(Boolean).map(i => i.name).join(', ') || 'o básico do básico';
     return opt.text({ p: SL.GameSim.answer(L.sim), g: g.name, og: q.qd && q.qd.game ? D.gameById(q.qd.game).name : '', cr: q.qd && q.qd.creator ? D.creatorById(q.qd.creator).name : '', setup: setupDesc, hora: String(h).padStart(2, '0') + 'h' });
   };
+  // Mod Bigode (nov/2026): agora é um bot comprado na loja (Mercado Livre > Internet e programas) e só modera:
+  // silencia quem ofende, tira mensagens de hater e aplica as regras do chat. Ele não conversa com ninguém.
+  LV.temBigode = () => !!(G().equip.soft && G().equip.soft.mod_bigode);
+  const OFENSA = /lixo|ruim demais|horr[ií]vel|para de jogar|desinstala|vergonha|chato demais|nada a ver esse canal|burro|ot[aá]rio|idiota/i;
   const modMinute = () => {
-    const L = LV.cur; if (!L) return;
-    const sat = (v, k) => { const st = v && (L.present.get(v.id) || L.att.get(v.id)); if (st) st.sat = U.clamp(st.sat + k, 0, 1); return st; };
-    const nomes = ids => ids.map(id => SL.Viewers.byId(id)).filter(Boolean);
-    // superchats: agradece sempre (depois de 1 minuto, para você poder agradecer antes se quiser)
-    const dons = L.donations.filter(d => !d.thanked && L.min - d.at >= 1).slice(0, 3);
-    if (dons.length) {
-      const nomeDon = d => d.amount >= LV.scMin() - 0.001 ? 'superchat' : 'doação';
-      modSay(dons.length === 1 ? 'Valeu demais pel' + (nomeDon(dons[0]) === 'doação' ? 'a doação' : 'o superchat') + ' de ' + U.money(dons[0].amount) + ', @' + dons[0].u + '! :coracao:' : 'Valeu pelo apoio, ' + lista(dons.map(d => '@' + d.u)) + '! :coracao:');
-      dons.forEach(d => { d.thanked = true; const v = d.vid && SL.Viewers.byId(d.vid); if (v) { v.loy = U.clamp(v.loy + 3, 0, 100); const st = sat(v, 0.2); if (st) st.thanked = true; } });
-    }
-    // o resto: no máximo uma mensagem a cada 2 minutos, juntando quem chegou e quem seguiu
-    if (L.min - (L.modUlt == null ? -99 : L.modUlt) < 2) return;
-    const q = L.questions.find(x => !x.done && L.min - x.at >= 1);
-    const opt = q && (SL.Chat.ANSWERS[q.type] || []).find(o => !(o.fx && (o.fx.promise || o.fx.creator || o.fx.polemic)));
-    if (q && opt) {
-      const v = SL.Viewers.byId(q.vid); q.done = true; L.modUlt = L.min;
-      modSay((v ? '@' + v.u + ' ' : '') + textoResposta(q, opt));
-      if (v) { v.m.rep++; v.loy = U.clamp(v.loy + 2, 0, 100); const st = sat(v, ((opt.fx && opt.fx.sat) || 0.2) * 0.8); if (st) { st.replied = true; st.repliedAt = L.min; } }
-      return;
-    }
-    const novos = L.newcomers.filter(n => L.min - n.at >= 1).slice(0, 5);
-    const seg = nomes((L.novosSeg || []).splice(0, 6)); if (L.novosSeg) L.novosSeg.length = 0;
-    const insc = nomes((L.novasInsc || []).splice(0, 6)); if (L.novasInsc) L.novasInsc.length = 0;
-    const partes = [];
-    if (novos.length) {
-      const vs = nomes(novos.map(n => n.vid));
-      if (vs.length) partes.push((vs.length === 1 ? 'Seja bem-vindo(a), ' : 'Sejam bem-vindos, ') + lista(vs.map(v => '@' + v.u)) + '!');
-      vs.forEach(v => { const st = sat(v, 0.2); if (st) st.welcomed = true; v.int = U.clamp(v.int + 5, 0, 100); });
-      L.newcomers = L.newcomers.filter(n => !novos.includes(n));
-    }
-    if (seg.length) { partes.push('Valeu pelo follow, ' + lista(seg.map(v => '@' + v.u)) + '!'); seg.forEach(v => { v.loy = U.clamp(v.loy + 2, 0, 100); sat(v, 0.05); }); }
-    if (insc.length) { partes.push('Obrigado pela inscrição, ' + lista(insc.map(v => '@' + v.u)) + '!'); insc.forEach(v => { v.loy = U.clamp(v.loy + 3, 0, 100); sat(v, 0.08); }); }
-    if (partes.length) { modSay(partes.join(' ') + ' :coracao:'); L.modUlt = L.min; }
+    const L = LV.cur; if (!L || !LV.temBigode()) return;
+    // mensagens de hater recentes viram "mensagem removida"
+    L.chat.slice(-25).forEach(m => {
+      if (m.removida || !m.vid || m.kind !== 'msg') return;
+      if (m.intent === 'troll' || (m.tone === 'c' && OFENSA.test(m.raw || ''))) { m.removida = true; m.raw = 'mensagem removida pela moderação'; m.html = '<i class="removida">mensagem removida pela moderação</i>'; L.stats.removidas = (L.stats.removidas || 0) + 1; }
+    });
   };
+  LV.pushMsg = (m, d) => pushMsg(m, d);
   // modos do chat: todos, só seguidores ou só emojis
   LV.EMOTES = [':hype:', ':fogo:', ':palmas:', ':gg:', ':riso:', ':coracao:', ':nossa:', ':susto:'];
   LV.chatMode = () => { const L = LV.cur; return !L ? 'todos' : L.emoteOnly ? 'emotes' : L.followersOnly ? 'seguidores' : 'todos'; };
@@ -501,7 +478,7 @@
     L.anon -= leaveN;
     // seguidores e inscrições vindos do agregado
     const conv = 0.05 * Math.pow(Math.max(0.05, L.contentQ / 60), 1.5);
-    const anonFol = leaveN * conv + L.anon * 0.0006 * (L.hype / 60);
+    const anonFol = (leaveN * conv + L.anon * 0.0006 * (L.hype / 60)) * SL.PublicoIA.seguirMul();
     let nf = Math.floor(anonFol) + (U.chance(anonFol % 1) ? 1 : 0);
     if (nf > 0) {
       const named = Math.min(nf, 3);
@@ -510,7 +487,7 @@
       if (rest > 0) { P.f += rest; L.stats.fol += rest; sys('follow', '+' + U.int(rest) + ' novos seguidores'); }
     }
     if (P.afil && L.anon > 0) {
-      const s = L.anon * 0.00035 * (L.hype / 50) * (L.contentQ / 60) * LV.membroChance('pulso');
+      const s = L.anon * 0.00035 * (L.hype / 50) * (L.contentQ / 60) * LV.membroChance('pulso') * SL.PublicoIA.membroMul();
       const ns = Math.floor(s) + (U.chance(s % 1) ? 1 : 0);
       if (ns > 0) { G0.ch.subCohorts.push({ n: ns, until: SL.Clock.day() + 30 }); P.bal += ns * LV.subValor(); P.subs += ns; L.stats.subs += ns; sys('sub', ns === 1 ? '@' + SL.Viewers.genIdentity().u + ' se inscreveu!' : '+' + ns + ' novas inscrições'); if (SL.audio) SL.audio.play('sub'); }
       const dr = L.anon * 0.0003 * (L.hype / 60);
@@ -542,9 +519,9 @@
       stay = U.clamp(stay, 4, 260);
       if (U.chance(1 / stay)) { leave(v, st, st.sat < 0.42); return; }
       // seguir, inscrever, doar
-      if (!v.fol && st.mins >= 5 && st.sat > 0.52 && U.chance((st.sat - 0.5) * 0.09 * (0.6 + v.int / 100))) follow(v);
+      if (!v.fol && st.mins >= 5 && st.sat > 0.52 && U.chance((st.sat - 0.5) * 0.09 * (0.6 + v.int / 100) * SL.PublicoIA.seguirMul())) follow(v);
       if (v.npc && !v.fol && st.mins >= 2) follow(v);
-      if (P.afil && v.fol && !v.sub && v.loy > 40 && v.w >= 2 && U.chance(0.0016 * v.w * v.gen * st.sat * (1 + L.hype / 100) * LV.membroChance('pulso'))) subscribe(v);
+      if (P.afil && v.fol && !v.sub && v.loy > 40 && v.w >= 2 && U.chance(0.0016 * v.w * v.gen * st.sat * (1 + L.hype / 100) * LV.membroChance('pulso') * SL.PublicoIA.membroMul())) subscribe(v);
       const bigNow = moments.some(m => m.big);
       if (v.w >= 1 && U.chance(v.gen * v.w * 0.00063 * (st.sat + 0.2) * (bigNow ? 2.5 : 1) * (v.npc ? 0.3 : 1))) {
         const amt = U.clamp([0, 4, 8, 18, 45, 120][v.w] * U.lognorm(0, 0.5), 2, 2000);
@@ -606,9 +583,9 @@
     L.questions = L.questions.filter(q => !q.done && L.min - q.at <= 10).slice(-10);
     L.newcomers = L.newcomers.filter(n => L.min - n.at <= 6);
     // doações não agradecidas
-    L.donations.forEach(d => { if (!d.thanked && !d.late && L.min - d.at > 10) { d.late = true; const v = d.vid && SL.Viewers.byId(d.vid); if (v) { v.loy = U.clamp(v.loy - 3, 0, 100); SL.Viewers.note(v, 'semobrigado'); } } });
+    L.donations.forEach(d => { if (!d.thanked && !d.late && L.min - d.at > 10) { d.late = true; const v = d.vid && SL.Viewers.byId(d.vid); if (v) { v.loy = U.clamp(v.loy - 1, 0, 100); SL.Viewers.note(v, 'semobrigado'); } } });
     // moderação automática
-    const hasMod = true;   // o Bigode modera sempre
+    const hasMod = LV.temBigode();   // só com o Mod Bigode comprado
     if (L.trolls.size && hasMod && U.chance(0.5)) {
       const tid = [...L.trolls][0]; const tv = SL.Viewers.byId(tid);
       if (tv && L.present.has(tid)) { sys('mod', SL.Chat.fill(U.pick(D.chat.mod), null, {}), { u: LV.MOD.u, c: LV.MOD.c }); L.present.delete(tid); sys('alert', '@' + tv.u + ' foi silenciado(a) pela moderação'); }
@@ -980,21 +957,18 @@
   LV.autoCfg = () => {
     const P = G().ch.pulso; const c = P.autoAd || (P.autoAd = { on: true, seg: 60, porHora: 0, maxLive: 0, inicio: 5 });
     if (c.porHora == null) c.porHora = c.modo === 'hora' || c.modo === 'cada' ? 2 : 0;
+    if (c.cada == null) c.cada = c.porHora ? Math.round(60 / c.porHora) : 0;   // minutos entre um intervalo e outro (0 = assim que liberar)
     if (c.maxLive == null) c.maxLive = 0;
     return c;
   };
-  LV.autoLimite = c => c.porHora ? (c.seg === 120 ? 1 : c.porHora) : 0;     // o de 120 s só passa 1 vez por hora
+  LV.autoLimite = c => c.seg === 120 ? 1 : 0;     // o de 120 s só passa 1 vez por hora
   LV.autoMinute = () => {
     const L = LV.cur; if (!L || !LV.temAutoAd()) return;
     const c = LV.autoCfg(); if (!c.on || L.ev.ad || LV.adEspera() > 0) return;
     if (L.min < (c.inicio || 0)) return;
     if (c.maxLive && (L.stats.autoAds || 0) >= c.maxLive) return;          // já passou quantos você quer nesta live
-    const lim = LV.autoLimite(c);
-    if (lim) {
-      const hist = (L.adHist || []).filter(m => L.min - m < 60);
-      if (hist.length >= lim) return;                                        // já passou o limite desta hora
-      if (L.lastAd != null && L.min - L.lastAd < 60 / lim) return;           // espalha pela hora (2 por hora = um a cada 30 min)
-    }
+    if (c.cada && L.lastAd != null && L.min - L.lastAd < c.cada) return;   // espera o intervalo escolhido
+    if (LV.autoLimite(c) && (L.adHist || []).filter(m => L.min - m < 60).length >= 1) return;   // 120 s: só 1 por hora
     if (!LV.ad(c.seg)) L.stats.autoAds = (L.stats.autoAds || 0) + 1;
   };
   LV.ad = seg => {

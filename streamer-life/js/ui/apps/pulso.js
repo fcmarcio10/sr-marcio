@@ -5,7 +5,6 @@
   const $ = UI.$, $$ = UI.$$;
   const ic = UI.ic, esc = U.esc;
   const LV = () => SL.Live;
-  const TITLE_IDEAS = ['Primeira vez jogando {g}: será que eu aguento?', 'DESAFIO: só paro quando vencer no {g}', '{g} até zerar! Chat manda nos desafios', 'Live relax de {g} e papo com o chat', 'Tentando o impossível no {g} hoje', 'Subindo de nível no {g} com vocês', 'Noite de {g}: recorde do canal hoje?'];
 
   const viewerBadges = m => (m.badges || []).map(b => ({ streamer: '<i style="background:#8b5cf6" title="Streamer">S</i>', mod: '<i style="background:#35d39a" title="Moderador">M</i>', sub: '<i style="background:#ffb547" title="Inscrito">★</i>', veterano: '<i style="background:#c084fc" title="Veterano">V</i>', novo: '<i style="background:#4cc3ff" title="Primeira vez">N</i>', apoiador: '<i style="background:#ff8fc1" title="Apoiador">$</i>', amigo: '<i style="background:#ff5a36" title="Amigo">♥</i>', verificado: '<i style="background:#4cc3ff" title="Verificado">✓</i>' })[b] || '').join('');
   const msgHTML = m => {
@@ -56,6 +55,8 @@
             <div class="field"><label>Duração planejada</label><div class="row wrap">${[60, 120, 180, 240].map(m => `<button class="chip ${f.planned === m ? 'on' : ''}" data-act="dur" data-v="${m}">${U.dur(m)}</button>`).join('')}</div></div>
             <label class="row small"><input type="checkbox" data-act="cam" ${f.cam ? 'checked' : ''} ${SL.Equip.stats().hasCam ? '' : 'disabled'}> Webcam ligada ${SL.Equip.stats().hasCam ? '' : '<span class="muted">(sem webcam)</span>'}</label>
             <label class="row small"><input type="checkbox" data-act="ann" ${f.announce ? 'checked' : ''}> Divulgar no Instagram ao começar</label>
+            ${(() => { const M = SL.PublicoIA.metas(); return `<div class="field metas-cfg"><label class="row small"><input type="checkbox" data-act="metaon" ${M.on ? 'checked' : ''}> Mostrar metas na live <span class="tiny muted">(+10% de chance de seguir e assinar)</span></label>
+              <div class="row gap8"><label class="tiny">Seguidores <input class="input meta-in" type="number" min="0" step="5" data-meta="seg" value="${M.seg || ''}" placeholder="${SL.PublicoIA.sugereMetas().seg}"></label><label class="tiny">Membros <input class="input meta-in" type="number" min="0" step="1" data-meta="mem" value="${M.mem || ''}" placeholder="${SL.PublicoIA.sugereMetas().mem}"></label><button class="btn sm" data-act="metasug">Sugerir</button></div></div>`; })()}
             <div class="field"><label>Inscrição de membro na Twitch (por mês)</label><div class="row wrap">${SL.Live.MEMBRO_PRECOS.map(v => `<button class="chip ${SL.Live.membroPreco('pulso') === v ? 'on' : ''}" data-act="membro" data-p="pulso" data-v="${v}">${U.money(v)}/mês</button>`).join('')}</div></div>
             <div class="field"><label>Superchat mínimo (a voz lê em voz alta; abaixo disso é doação comum)</label><div class="row wrap">${SL.Live.SC_MINIMOS.map(v => `<button class="chip ${SL.Live.scMin() === v ? 'on' : ''}" data-act="scmin" data-v="${v}">${U.money(v)}</button>`).join('')}</div></div>
           </div>
@@ -95,8 +96,10 @@
       if (a === 'twitch') return UI.openApp('twitch');
       if (a === 'scmin') { SL.Live.setScMin(ds.v); return ctx.render(); }
       if (a === 'membro') { SL.Live.setMembroPreco(ds.p, ds.v); return ctx.render(); }
+      if (a === 'metaon') { const M = SL.PublicoIA.metas(); M.on = !M.on; if (M.on && !M.seg && !M.mem) Object.assign(M, SL.PublicoIA.sugereMetas()); return ctx.render(); }
+      if (a === 'metasug') { Object.assign(SL.PublicoIA.metas(), SL.PublicoIA.sugereMetas(), { on: true }); return ctx.render(); }
       if (a === 'game') { const g = D.gameById(ds.g); const cs = SL.Equip.canStream(g, '480p'); if (!cs.ok) return cs.reason; f.game = ds.g; f.tags = f.tags.filter(x => SL.Algo.suggestTags(f.game).includes(x)); return ctx.render(); }
-      if (a === 'idea') { f.title = U.pick(TITLE_IDEAS).replace('{g}', D.gameById(f.game).name); SL.Life.skillUp('marketing', 0.02); return ctx.render(); }
+      if (a === 'idea') { f.title = SL.Titulos.sugerir(f.game); SL.Life.skillUp('marketing', 0.02); return ctx.render(); }
       if (a === 'tag') { const i = f.tags.indexOf(ds.v); if (i >= 0) f.tags.splice(i, 1); else if (f.tags.length < 6) f.tags.push(ds.v); return ctx.render(); }
       if (a === 'q') { f.quality = ds.v; return ctx.render(); }
       if (a === 'dur') { f.planned = +ds.v; return ctx.render(); }
@@ -104,7 +107,7 @@
       if (a === 'cam') { f.cam = t.checked; return; }
       if (a === 'ann') { f.announce = t.checked; return; }
       if (a === 'collab') { f.collab = t.checked; return; }
-      if (a === 'start') { if (!f.title || f.title.trim().length < 3) f.title = U.pick(TITLE_IDEAS).replace('{g}', D.gameById(f.game).name); const err = SL.LiveUI.start(f); if (err) { ctx.render(); return err; } return; }
+      if (a === 'start') { if (!f.title || f.title.trim().length < 3) f.title = SL.Titulos.sugerir(f.game); const err = SL.LiveUI.start(f); if (err) { ctx.render(); return err; } return; }
       if (a === 'cf') { st.cf = ds.v; return ctx.render(); }
       if (a === 'vsel') { st.sel = ds.v; return ctx.render(); }
       if (a === 'mkmod') { const e = SL.Live.makeMod(ds.v); if (e) return e; return ctx.render(); }
@@ -115,6 +118,7 @@
     input(target, ctx) {
       const st = ctx.st; if (target.dataset.f === 'title') { st.form.title = target.value; const ts = SL.Algo.titleScore(target.value, { game: st.form.game, kind: 'live' }); const box = target.closest('.field'); const bar = $('.bar i', box); bar.style.width = ts.score + '%'; bar.style.background = ts.score >= 65 ? 'var(--ok)' : ts.score >= 45 ? 'var(--warn)' : 'var(--bad)'; $('.bar + b', box).textContent = ts.score; $('.tiny', box).textContent = ts.notes.slice(0, 3).join(' · '); }
       if (target.dataset.f === 'desc') st.form.desc = target.value;
+      if (target.dataset.meta) { SL.PublicoIA.metas()[target.dataset.meta] = Math.max(0, Math.round(+target.value || 0)); }
       if (target.dataset.f === 'q') { st.q = target.value; clearTimeout(st._qt); st._qt = setTimeout(() => { ctx.render(); const i = $('[data-f="q"]', ctx.host); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); }
     },
   };
@@ -158,11 +162,11 @@
       <div class="live-main">
         <div class="live-top"><span class="onair"><i></i>AO VIVO</span><div class="ttl"><b class="ellipsis" id="lv-t"></b><small id="lv-g"></small></div>
           <div class="lstats"><div class="lstat v"><b id="ls-v">0</b><span>assistindo</span></div><div class="lstat"><b id="ls-f">+0</b><span>seguidores</span></div><div class="lstat" id="ls-s-box" ${SL.G.ch.pulso.afil ? '' : 'hidden'}><b id="ls-s">0</b><span>inscrições</span></div><div class="lstat"><b id="ls-d">R$ 0</b><span>doações</span></div><div class="lstat"><b id="ls-t">0:00</b><span>no ar</span></div></div><div class="lctl" id="lv-ctl"></div></div>
-        <div class="preview-wrap" id="lv-wrap"><div class="preview-box" id="lv-box"><canvas id="lv-cv"></canvas><div class="alerts" id="lv-al"></div><div class="mom" id="lv-mom" hidden></div></div></div>
+        <div class="preview-wrap" id="lv-wrap"><div class="preview-box" id="lv-box"><canvas id="lv-cv"></canvas><div class="alerts" id="lv-al"></div><div class="metas-live" id="lv-metas" hidden></div><div class="mom" id="lv-mom" hidden></div></div></div>
         <div class="meter-row simples"><div class="meter clima" title="Como o público está gostando agora (empolgação + conteúdo)">${ic('fire', 14)}<span>Clima da live</span><div class="bar"><i id="m-h"></i></div><b id="m-txt">—</b></div><div class="meter" title="Seu cansaço: com sono o PC desliga">${ic('energy', 14)}<span>Sua energia</span><div class="bar"><i id="m-e"></i></div></div><span id="m-issues" class="row gap4"></span></div>
         <div class="lv-dock" id="lv-dock"><span class="lv-dock-t">Apps</span>${LUI.JANELA_APPS.filter(id => SL.Apps[id]).map(id => { const a = SL.Apps[id]; return `<button data-lw="${id}" title="Abrir ${esc(a.title)} sem sair da live"><span class="ai" style="${SL.appTile(id, a, 13).style}">${SL.appTile(id, a, 13).inner}</span><span>${esc(a.short || a.title)}</span></button>`; }).join('')}</div>
       </div>
-      <div class="live-side"><div class="sh">${ic('chat', 16)}<b class="grow">Chat</b><span class="tiny muted" id="lv-rate"></span></div><div class="actions" id="lv-actions"></div><div class="chat-tip tiny muted">O Bigode (moderador) cuida do chat. Clique num comentário só se quiser responder.</div><div class="chat" id="lv-chat"></div><div class="pending" id="lv-pend"></div>
+      <div class="live-side"><div class="sh">${ic('chat', 16)}<b class="grow">Chat</b><span class="tiny muted" id="lv-rate"></span></div><div class="actions" id="lv-actions"></div><div class="chat-tip tiny muted">O chat conversa sozinho. Clique num comentário para responder.</div><div class="chat" id="lv-chat"></div><div class="pending" id="lv-pend"></div>
         <form class="chat-input" id="lv-form"><input class="input" id="lv-in" maxlength="120" placeholder="Escrever no chat como ${esc(G.player.user)}" autocomplete="off"><button class="btn primary sm">${ic('send', 14)}</button></form></div>
     </div>`;
     $('#lv-t').textContent = L.title;
@@ -226,7 +230,7 @@
     if (el.dataset.sig === sig) return; el.dataset.sig = sig;
     const b = (k, label, icon, cls, title) => `<button class="btn ${cls || ''}" data-la="${k}" title="${esc(title || '')}">${ic(icon, 15)}${label}</button>`;
     const k = (key, label, icon, cls, title) => `<button class="lbtn ${cls || ''}" data-la="${key}" title="${esc(title || label)}">${ic(icon, 15)}<span>${label}</span></button>`;
-    // live simples: você fala sozinho e o Bigode (moderador) cuida do chat; ficam só estes botões
+    // live simples: você fala sozinho e o público conversa entre si; ficam só estes botões
     const modo = SL.Live.chatMode(); const modoTxt = { todos: 'Chat livre', seguidores: 'Só seguidores', emotes: 'Só emojis' }[modo];
     const acts = [k('challenge', L.challenge ? 'Em desafio' : 'Desafio', 'trophy', L.challenge ? 'on' : ''), k('ad', L.ev.ad ? 'No intervalo' : (adFalta > 0 ? 'Anúncios · ' + adFalta + ' min' : 'Anúncios') + (adAuto ? ' · auto' : ''), 'ads', L.ev.ad ? 'on' : adFalta > 0 ? 'espera' : '', 'Intervalo de anúncios de 30, 60 ou 120 segundos')];
     if (contracts.length) acts.push(k('sponsor', 'Patrocínio', 'brief', '', 'Mencionar patrocinador'));
@@ -306,7 +310,7 @@
   // perguntas, recém-chegados e doações para responder
   LUI.pending = () => {
     const L = SL.Live.cur; const el = $('#lv-pend'); if (!L || !el) return;
-    const qs = [], nc = [], dons = [];   // perguntas, boas-vindas e superchats ficam com o Bigode
+    const qs = [], nc = [], dons = L.donations.filter(d => !d.thanked).slice(-6);   // sem moderador agradecendo: as doações aparecem aqui para você agradecer
     const sig = JSON.stringify([qs.map(q => q.msgId), nc.map(n => n.vid), dons.map(d => d.msgId), L.poll && L.poll.votes, L.challenge && L.challenge.label]);
     if (sig === pendSig) return; pendSig = sig;
     let h = '';
@@ -445,6 +449,7 @@
       setBar('#m-h', clima, cl[1]); const mt = $('#m-txt'); if (mt && mt.textContent !== cl[0]) { mt.textContent = cl[0]; mt.style.color = cl[1]; }
       setBar('#m-e', Math.min(G.needs.energia, G.needs.sono), G.needs.energia < 30 ? 'var(--bad)' : '#ffe066');
       const sb = $('#ls-s-box'); if (sb) sb.hidden = !G.ch.pulso.afil;
+      const mtl = $('#lv-metas'); if (mtl) { const M = SL.PublicoIA.metas(); const on = SL.PublicoIA.metasOn(); mtl.hidden = !on; if (on) { const barra = (nome, at, alvo, cor) => alvo > 0 ? `<div class="mt-l"><span>${nome}</span><b>${U.int(Math.min(at, alvo))}/${U.int(alvo)}</b><i><em style="width:${Math.min(100, at / alvo * 100)}%;background:${cor}"></em></i><small>${at >= alvo ? 'Meta batida!' : 'faltam ' + U.int(alvo - at)}</small></div>` : ''; const h = barra('Meta de seguidores', G.ch.pulso.f, M.seg, '#a970ff') + barra('Meta de membros', G.ch.pulso.subs || 0, M.mem, '#ffb547'); if (mtl.dataset.h !== h) { mtl.innerHTML = h; mtl.dataset.h = h; } } }
       const iss = []; if (L.silence > 6) iss.push(ic('micOff', 13) + ' Você está quieto(a) há ' + L.silence + ' min'); if (L.ev.mic) iss.push(ic('mic', 13) + ' Sem áudio'); if (L.ev.net > 0) iss.push(ic('wifiOff', 13) + ' Rede instável'); if (L.tech.fps < 0.8) iss.push(ic('cpu', 13) + ' PC no limite'); if (L.trolls.size) iss.push(ic('alert', 13) + ' Troll no chat'); if (G.needs.sede < 20 || G.needs.fome < 20) iss.push(ic('food', 13) + ' Fome/sede: faça uma pausa');
       const ie = $('#m-issues'); const ih = iss.slice(0, 2).map(x => `<span class="issue">${SL.Chat.fill(x, null, {})}</span>`).join(''); if (ie.dataset.h !== ih) { ie.innerHTML = ih; ie.dataset.h = ih; }
       $('#lv-rate').textContent = L.stats.msgs ? Math.round(L.stats.msgs / Math.max(1, L.min)) + ' msgs/min' : '';

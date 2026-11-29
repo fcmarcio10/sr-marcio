@@ -139,7 +139,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   await ev(() => { const L = SL.Live.cur; L.lastAd = L.min - 30; }); await page.waitForTimeout(900);
   ok('menu de anúncios aberto libera sozinho quando acaba a espera (sem fechar e abrir)', adTravado && await ev(() => [...document.querySelectorAll('#overlay-live .ctx .opt')].every(o => !o.disabled)));
   await page.keyboard.press('Escape'); await page.mouse.click(5, 300); await page.waitForTimeout(150);
-  ok('mod AutoAnúncios (compra única) roda o intervalo sozinho como foi configurado', await ev(() => { const LV = SL.Live, L = LV.cur; SL.G.money += 1000; const sem = LV.temAutoAd(); if (SL.Equip.buySoft('auto_ads')) return false; const c = LV.autoCfg(); c.on = true; c.seg = 30; c.porHora = 0; c.maxLive = 0; c.inicio = 0; L.ev.ad = null; L.lastAd = L.min - 30; LV.autoMinute(); const rodou = !!L.ev.ad && L.ev.ad.s === 30; L.ev.ad = null; c.porHora = 2; L.lastAd = L.min - 12; LV.autoMinute(); const esperou = !L.ev.ad; c.on = false; return !sem && rodou && esperou && !SL.D.software.find(x => x.id === 'auto_ads').monthly; }));
+  ok('mod AutoAnúncios (compra única) roda o intervalo sozinho como foi configurado', await ev(() => { const LV = SL.Live, L = LV.cur; SL.G.money += 1000; const sem = LV.temAutoAd(); if (SL.Equip.buySoft('auto_ads')) return false; const c = LV.autoCfg(); c.on = true; c.seg = 30; c.cada = 0; c.maxLive = 0; c.inicio = 0; L.ev.ad = null; L.lastAd = L.min - 30; LV.autoMinute(); const rodou = !!L.ev.ad && L.ev.ad.s === 30; L.ev.ad = null; c.cada = 30; L.lastAd = L.min - 12; LV.autoMinute(); const esperou = !L.ev.ad; c.on = false; return !sem && rodou && esperou && !SL.D.software.find(x => x.id === 'auto_ads').monthly; }));
   ok('fechar a janelinha da live', await ev(() => !document.querySelector('#overlay-live .lv-win')));
   let answered = 0, welcomed = 0;
   for (let i = 0; i < 24; i++) {
@@ -191,7 +191,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   ok('público chega na live', L1.peak >= 1, L1);
   ok('chat tem mensagens na tela', L1.chatDom > 3 && L1.msgs > 5, { dom: L1.chatDom, msgs: L1.msgs });
   ok('mensagens contextuais (momentos do jogo e saudações)', L1.intents.includes('greet') && (L1.intents.includes('moment') || L1.moments > 0), L1.intents);
-  ok('Bigode (moderador) responde, dá boas-vindas e agradece sozinho', await ev(() => SL.Live.cur.chat.some(m => m.kind === 'mod' && m.u === 'Bigode')), await ev(() => SL.Live.cur.chat.filter(m => m.kind === 'mod').slice(-3).map(m => m.raw)));
+  ok('chat conversa sozinho (respostas entre espectadores) e sem o Bigode falando', await ev(() => SL.Live.cur.chat.some(m => m.intent === 'conversa' && m.target) && !SL.Live.cur.chat.some(m => m.kind === 'mod')), await ev(() => SL.Live.cur.chat.filter(m => m.intent === 'conversa').length));
   ok('live simples: só Desafio, Anúncios, Chat (e Patrocínio com contrato)', await ev(() => { const t = [...document.querySelectorAll('#lv-actions .lbtn span')].map(s => s.textContent); return t.length <= 4 && t.includes('Desafio') && t.some(x => x.startsWith('Anúncios')) && !t.includes('Conversar') && !t.includes('Piada'); }));
   await ev(() => { window.__vozes = []; const o = SL.audio.superchat; SL.audio.superchat = id => { window.__vozes.push(id); o(id); }; const L = SL.Live.cur; const v = SL.Viewers.byId([...L.present.keys()][0]); SL.Live.donate(v, 3, ''); });
   await page.waitForTimeout(300);
