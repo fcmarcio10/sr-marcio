@@ -185,14 +185,14 @@
     const u = v ? v.u : uName;
     // superchat: a partir de R$ 5 a mensagem é lida em voz alta (vozes gravadas no ElevenLabs)
     let sc = null;
-    if (amount >= LV.scMin() - 0.001) { L.scUsados = L.scUsados || []; const pool = LV.SUPERCHATS.filter(x => !L.scUsados.includes(x.id)); sc = U.pick(pool.length ? pool : LV.SUPERCHATS); L.scUsados.push(sc.id); text = sc.t; }
+    if (amount >= LV.scMin() - 0.001) { L.scUsados = L.scUsados || []; const pool = LV.SUPERCHATS.filter(x => !L.scUsados.includes(x.id)); sc = U.pick(pool.length ? pool : LV.SUPERCHATS); L.scUsados.push(sc.id); text = LV.scTexto(sc); }
     if (L.emoteOnly) text = U.shuffle(LV.EMOTES.slice()).slice(0, U.ri(1, 3)).join(' ');   // só emojis: a mensagem da doação também
     const msg = SL.Chat.msg(v, text, { kind: 'donation', amount, u, badges: v ? undefined : [] });
     if (sc) msg.sc = sc.id;
     pushMsg(msg, 0.1);
     L.donations.push({ msgId: msg.id, vid: v ? v.id : null, u, amount, at: L.min, thanked: false });
     if (!sc) L.alerts.push({ k: 'don', u, amount, text: '' }); // o superchat ganha o alerta próprio, junto com a voz (um atrás do outro)
-    if (sc) SL.bus.emit('live:superchat', { id: sc.id, u, amount, text: L.emoteOnly ? '' : sc.t, html: L.emoteOnly ? SL.Chat.html(text) : null }); else if (SL.audio) SL.audio.play('donate');
+    if (sc) SL.bus.emit('live:superchat', { id: sc.id, u, amount, text: L.emoteOnly ? '' : text, html: L.emoteOnly ? SL.Chat.html(text) : null }); else if (SL.audio) SL.audio.play('donate');
     L.hype = U.clamp(L.hype + Math.min(12, 2 + amount / 10), 0, 100);
   };
 
@@ -206,6 +206,8 @@
   LV.valorBR = v => { let best = LV.VALORES[0]; for (const x of LV.VALORES) if (Math.abs(x - v) < Math.abs(best - v)) best = x; return best; };
   LV.tetoDoacao = () => { const L = LV.cur, P = G().ch.pulso; return Math.max(25, Math.round(20 + P.f * 0.5 + (L ? L.viewers : 0) * 4)); };
   // falas de superchat com voz (audio/sc_1..sc_10.mp3, cada uma com uma voz diferente)
+  // texto do superchat com o jogo da live e o nome do canal no lugar de {g} e {c}
+  LV.scTexto = sc => { const L = LV.cur; const g = L && D.gameById(L.game); return sc.t.replace(/\{g\}/g, g ? g.name : 'esse jogo').replace(/\{c\}/g, G() ? G().player.channel : 'o canal'); };
   LV.SUPERCHATS = [
     { id: 'sc_1', t: 'Toma esse superchat pra comprar um microfone novo, porque esse aí tá chiando demais!' },
     { id: 'sc_2', t: 'Mandei um pix de presente! Agora joga direito, pelo amor de Deus!' },
@@ -319,6 +321,87 @@
     { id: 'sc_108', t: 'Esse cabelo aí é estilo ou foi o vento? Pergunta sincera, tá?', z: 2 },
     { id: 'sc_109', t: 'Se essa live fosse comida, seria arroz sem sal. Mas eu como todo dia!', z: 2 },
     { id: 'sc_110', t: 'Chat, quem pediu pizza aí? Porque o streamer tá entregando... entregando a partida!', z: 2 },
+    // (fim de nov/2026) mais tipos: zoeira, jogo da live ({g}), assunto aleatório, recado, pedido, elogio, desafio, pergunta
+    { id: 'sc_111', t: 'Esse superchat é pra você comprar uma mira, porque a sua tá na promoção.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_112', t: 'Doei pra você contratar um técnico. De jogo. E de vida também.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_113', t: 'Streamer, tua cadeira gamer tem mais estilo que a tua gameplay.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_114', t: 'Mandei dinheiro pra ver se você para de pedir dinheiro. Não funcionou né?', z: 3, tipo: 'zoeira' },
+    { id: 'sc_115', t: 'Esse valor é pra você comprar um microfone que não pareça que tá dentro da geladeira.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_116', t: 'Assisto suas lives pra me sentir bom no jogo. Obrigado pelo serviço.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_117', t: 'Se errar mais uma eu peço o dinheiro de volta. Brincadeira. Ou não.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_118', t: 'Você joga igual meu avô, e meu avô nem tem computador.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_119', t: 'Doei porque fiquei com pena. Não da live, do personagem.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_120', t: 'Streamer, você é tipo previsão do tempo: ninguém confia, mas todo mundo assiste.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_121', t: 'Isso aqui é um superchat ou uma ajuda humanitária? Vou deixar você decidir.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_122', t: 'Tua live é melhor que remédio pra dormir. E eu falo isso com carinho.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_123', t: 'Faz mais uma daquela jogada errada que eu tô gravando pro TikTok.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_124', t: 'Achei que era live de comédia. Não é? Então tá explicado.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_125', t: 'Me falaram que você era bom. Mentiram, mas eu fiquei mesmo assim.', z: 3, tipo: 'zoeira' },
+    { id: 'sc_126', t: 'Bora, essa partida de {g} é nossa! Confia no processo.', z: 3, tipo: 'jogo' },
+    { id: 'sc_127', t: 'Quem te ensinou a jogar {g}? Preciso mandar uma mensagem pra essa pessoa.', z: 3, tipo: 'jogo' },
+    { id: 'sc_128', t: 'Toda vez que você abre {g} eu já pego a pipoca.', z: 3, tipo: 'jogo' },
+    { id: 'sc_129', t: 'Se você ganhar essa no {g}, eu pago o lanche do chat inteiro. Mentira, só o meu.', z: 3, tipo: 'jogo' },
+    { id: 'sc_130', t: 'Eu jogo {g} há três anos e nunca vi alguém fazer isso. No mau sentido.', z: 3, tipo: 'jogo' },
+    { id: 'sc_131', t: 'Esse {g} tá mais difícil que fechar as contas do mês.', z: 3, tipo: 'jogo' },
+    { id: 'sc_132', t: 'Pra próxima live: {g} sem pausa até ganhar. Topa?', z: 3, tipo: 'jogo' },
+    { id: 'sc_133', t: 'Assisti outro streamer jogando {g} e voltei correndo pra cá. Sei lá, carinho.', z: 3, tipo: 'jogo' },
+    { id: 'sc_134', t: 'Aquela jogada no {g} agora merecia replay em câmera lenta.', z: 3, tipo: 'jogo' },
+    { id: 'sc_135', t: 'Esse superchat é o patrocínio oficial da sua próxima vitória no {g}.', z: 3, tipo: 'jogo' },
+    { id: 'sc_136', t: 'Gente, acabei de lembrar que deixei o feijão no fogo. Volto já. Ou não.', z: 3, tipo: 'assunto' },
+    { id: 'sc_137', t: 'Hoje meu chefe me elogiou e eu vim comemorar aqui. Bora!', z: 3, tipo: 'assunto' },
+    { id: 'sc_138', t: 'Choveu tanto aqui que meu gato tá me olhando com raiva desde cedo.', z: 3, tipo: 'assunto' },
+    { id: 'sc_139', t: 'Alguém mais acha que segunda-feira devia ser feriado nacional?', z: 3, tipo: 'assunto' },
+    { id: 'sc_140', t: 'Tô assistindo do ônibus, se cair a conexão foi o túnel.', z: 3, tipo: 'assunto' },
+    { id: 'sc_141', t: 'Passei na prova de direção! Essa é pra comemorar com o chat.', z: 3, tipo: 'assunto' },
+    { id: 'sc_142', t: 'Minha mãe perguntou por que eu tô rindo sozinho. Expliquei e ela também assistiu.', z: 3, tipo: 'assunto' },
+    { id: 'sc_143', t: 'Acabei de comer o melhor pastel da minha vida. Só queria contar pra alguém.', z: 3, tipo: 'assunto' },
+    { id: 'sc_144', t: 'Meu time ganhou ontem, então hoje tô generoso. Aproveita.', z: 3, tipo: 'assunto' },
+    { id: 'sc_145', t: 'Recebi o salário e a primeira conta que paguei foi essa aqui. Prioridades.', z: 3, tipo: 'assunto' },
+    { id: 'sc_146', t: 'Meu cachorro latiu toda vez que você gritou. Ele é teu fã também.', z: 3, tipo: 'assunto' },
+    { id: 'sc_147', t: 'Hoje é sexta, a live tá boa e o chat tá bonito. Só isso mesmo.', z: 3, tipo: 'assunto' },
+    { id: 'sc_148', t: 'Acordei às cinco pra trabalhar e tô aqui. Me paga um café qualquer dia.', z: 3, tipo: 'assunto' },
+    { id: 'sc_149', t: 'Trouxe minha namorada pra assistir. Se ela gostar, eu venho todo dia.', z: 3, tipo: 'assunto' },
+    { id: 'sc_150', t: 'Quem mais tá assistindo de pijama? Eu tô. Sem vergonha nenhuma.', z: 3, tipo: 'assunto' },
+    { id: 'sc_151', t: 'Hoje é meu aniversário e eu escolhi passar aqui. Canta parabéns pra mim?', z: 3, tipo: 'recado' },
+    { id: 'sc_152', t: 'Manda um salve pro meu irmão que tá doente, ele adora suas lives.', z: 3, tipo: 'recado' },
+    { id: 'sc_153', t: 'Feliz aniversário de canal! Tô aqui desde o comecinho.', z: 3, tipo: 'recado' },
+    { id: 'sc_154', t: 'Salve pra galera do Nordeste que tá aqui comigo!', z: 3, tipo: 'recado' },
+    { id: 'sc_155', t: 'Manda um abraço pra minha avó que tá aprendendo a usar a Twitch.', z: 3, tipo: 'recado' },
+    { id: 'sc_156', t: 'Primeiro superchat da minha vida. Escolhi bem onde gastar.', z: 3, tipo: 'recado' },
+    { id: 'sc_157', t: 'Esse é pra agradecer: suas lives me ajudaram numa fase difícil. Valeu demais.', z: 3, tipo: 'recado' },
+    { id: 'sc_158', t: 'Salve pro pessoal do trabalho que tá assistindo escondido do chefe!', z: 3, tipo: 'recado' },
+    { id: 'sc_159', t: 'Parabéns pela meta de seguidores! Merecido demais.', z: 3, tipo: 'recado' },
+    { id: 'sc_160', t: 'Um alô pra minha turma da escola, segunda a gente comenta essa live.', z: 3, tipo: 'recado' },
+    { id: 'sc_161', t: 'Faz uma live de terror? Prometo que eu fico até o final. Talvez.', z: 3, tipo: 'pedido' },
+    { id: 'sc_162', t: 'Lê o chat em voz de locutor de rodeio, por favor!', z: 3, tipo: 'pedido' },
+    { id: 'sc_163', t: 'Pode jogar com os inscritos na próxima? Eu quero apanhar de você.', z: 3, tipo: 'pedido' },
+    { id: 'sc_164', t: 'Responde com sinceridade: miojo é janta?', z: 3, tipo: 'pedido' },
+    { id: 'sc_165', t: 'Faz uma dancinha se ganhar essa. O chat merece.', z: 3, tipo: 'pedido' },
+    { id: 'sc_166', t: 'Joga a próxima partida com uma mão só. Pelo conteúdo.', z: 3, tipo: 'pedido' },
+    { id: 'sc_167', t: 'Conta aquela história de quando você começou o canal.', z: 3, tipo: 'pedido' },
+    { id: 'sc_168', t: 'Mostra o setup! Quero ver se a cadeira é tão bonita quanto dizem.', z: 3, tipo: 'pedido' },
+    { id: 'sc_169', t: 'Tenta não falar a palavra "mano" por dez minutos. Valendo!', z: 3, tipo: 'pedido' },
+    { id: 'sc_170', t: 'Põe uma música animada aí que o chat tá dormindo.', z: 3, tipo: 'pedido' },
+    { id: 'sc_171', t: 'Sua live é o melhor momento do meu dia. Sério.', z: 3, tipo: 'elogio' },
+    { id: 'sc_172', t: 'Você evoluiu muito desde as primeiras lives. Dá orgulho de ver.', z: 3, tipo: 'elogio' },
+    { id: 'sc_173', t: 'O jeito que você trata o chat faz toda diferença. Continua assim.', z: 3, tipo: 'elogio' },
+    { id: 'sc_174', t: 'Conheci gente muito legal nesse chat. Obrigado por juntar essa galera.', z: 3, tipo: 'elogio' },
+    { id: 'sc_175', t: 'Melhor streamer que eu conheço. E eu conheço uns três.', z: 3, tipo: 'elogio' },
+    { id: 'sc_176', t: 'Tua risada é contagiante, comecei a rir sem saber do quê.', z: 3, tipo: 'elogio' },
+    { id: 'sc_177', t: 'Esse canal ainda vai ser gigante, guarda esse superchat de lembrança.', z: 3, tipo: 'elogio' },
+    { id: 'sc_178', t: 'Live de boa, sem briga, sem estresse. É disso que eu preciso.', z: 3, tipo: 'elogio' },
+    { id: 'sc_179', t: 'Você responde todo mundo, isso é raro. Respeito.', z: 3, tipo: 'elogio' },
+    { id: 'sc_180', t: 'Tô aprendendo a jogar vendo você. Pelo menos as coisas que não devo fazer.', z: 3, tipo: 'elogio' },
+    { id: 'sc_181', t: 'Desafio: ganhar a próxima sem morrer. Se conseguir, mando outro.', z: 3, tipo: 'desafio' },
+    { id: 'sc_182', t: 'Te desafio a ficar dez minutos sem reclamar do jogo.', z: 3, tipo: 'desafio' },
+    { id: 'sc_183', t: 'Aposto que você não consegue fazer três seguidas. Prova que eu tô errado!', z: 3, tipo: 'desafio' },
+    { id: 'sc_184', t: 'Desafio do chat: jogar a próxima sem olhar o mapa.', z: 3, tipo: 'desafio' },
+    { id: 'sc_185', t: 'Se você virar essa partida, eu viro inscrito. Combinado?', z: 3, tipo: 'desafio' },
+    { id: 'sc_186', t: 'Pergunta séria: qual foi a pior live que você já fez?', z: 3, tipo: 'pergunta' },
+    { id: 'sc_187', t: 'Se você pudesse jogar só um jogo pro resto da vida, qual seria?', z: 3, tipo: 'pergunta' },
+    { id: 'sc_188', t: 'Como você conseguiu os primeiros seguidores? Quero começar também.', z: 3, tipo: 'pergunta' },
+    { id: 'sc_189', t: 'Você prefere jogar à noite ou de manhã? Eu só consigo de madrugada.', z: 3, tipo: 'pergunta' },
+    { id: 'sc_190', t: 'Qual o seu lanche oficial de live? Preciso saber.', z: 3, tipo: 'pergunta' },
   ];
 
   // ---------- momentos de decisão (sugestão 1): escolha rápida com 2 botões e tempo ----------
