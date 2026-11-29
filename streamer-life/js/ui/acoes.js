@@ -98,6 +98,16 @@
     const on = G.home.luzOn !== false;
     add(on ? 'Desligar a luz' : 'Ligar a luz', 'light', () => { G.home.luzOn = !on; SL.audio.play('click'); SL.bus.emit('equip'); UI.toast({ title: lz.name, text: on ? 'Luz desligada. A câmera fica mais escura.' : 'Luz ligada. Imagem da câmera melhor.', icon: 'light' }); }, lz.name);
   };
+  // botão de trapaça da cozinha (para o dono testar as mecânicas)
+  HUD.xitMenu = add => {
+    const G = SL.G; const f = G.flags; const ok = (t, x) => { SL.audio.play('cash'); UI.toast({ title: t, text: x, icon: 'sparkle' }); SL.bus.emit('money'); SL.bus.emit('equip'); };
+    add('+1.000 seguidores em todas as redes', 'users', () => { ['pulso', 'vision', 'clipz', 'connect'].forEach(k => { G.ch[k].f += 1000; }); ok('Trapaça', '+1.000 seguidores na Twitch, YouTube, TikTok e Instagram.'); });
+    add('+R$ 100 mil', 'money', () => { SL.Econ.add(100000, 'outros', 'Trapaça'); ok('Trapaça', '+R$ 100.000 na conta.'); });
+    add('PC e peças no último', 'cpu', () => { ['pc_pro', 'cpu_9', 'gpu_4', 'ram_64', 'ssd_3', 'fonte_3', 'cooler_3'].forEach(id => { const it = D.equipById(id); if (!it) return; G.equip.owned[id] = { cond: 100, t: G.time.t }; delete G.equip.broken[id]; G.equip.setup[it.slot] = id; }); ok('Trapaça', 'Workstation Titã X com Core i9, RTX 4090, 64 GB e tudo no máximo.'); });
+    add('Virar afiliado(a) da Twitch', 'star', () => { const P = G.ch.pulso; if (P.afil) return UI.toast({ title: 'Trapaça', text: 'Você já é afiliado(a).' }); P.afil = true; P.f = Math.max(P.f, 50); ok('Trapaça', 'Agora você é afiliado(a): anúncios e inscrições liberados.'); }, G.ch.pulso.afil ? 'já é' : '', G.ch.pulso.afil);
+    add((f.xitSemCansaco ? 'Desligar' : 'Ligar') + ' sem cansaço', 'sleep', () => { f.xitSemCansaco = !f.xitSemCansaco; SL.Life.xit(); ok('Trapaça', 'Sem cansaço ' + (f.xitSemCansaco ? 'ligado.' : 'desligado.')); }, f.xitSemCansaco ? 'ligado' : 'desligado');
+    add((f.xitSemFome ? 'Desligar' : 'Ligar') + ' sem fome e sede', 'food', () => { f.xitSemFome = !f.xitSemFome; SL.Life.xit(); ok('Trapaça', 'Sem fome e sede ' + (f.xitSemFome ? 'ligado.' : 'desligado.')); }, f.xitSemFome ? 'ligado' : 'desligado');
+  };
   HUD.objectActions = o => {
     const G = SL.G; const L = SL.Life; const it = G.home.items; const out = [];
     const life = (id, data, label) => () => L.start(id, data, label ? { label } : undefined);
@@ -122,6 +132,7 @@
       case 'estudio': if (!G.home.studio) add('Construir o estúdio', 'sparkle', () => UI.confirm('Construir estúdio', 'A obra custa ' + U.money(D.STUDIO_COST) + ' e deixa as suas lives com cenário, som e imagem muito melhores.', () => UI.err(SL.Home.buildStudio()), 'Construir'), U.money0(D.STUDIO_COST)); else { add('Usar o estúdio', 'live', () => UI.openPC()); HUD.addLuz(add); } break;
       case 'chroma': { const on = G.home.chromaOn !== false; add(on ? 'Tirar o fundo virtual da live' : 'Usar o fundo virtual na live', 'image', () => { G.home.chromaOn = !on; SL.audio.play('click'); UI.toast({ title: 'Chroma key', text: on ? 'A câmera da live mostra o pano verde.' : 'A câmera da live troca o verde por um fundo limpo.' + (SL.Equip.item('iluminacao') && G.home.luzOn !== false ? '' : ' Ligue a luz para o recorte ficar bom.'), icon: 'image' }); }); HUD.addLuz(add); break; }
       case 'luz': HUD.addLuz(add); break;
+      case 'xit': HUD.xitMenu(add); break;
       default: if (o.deco != null) add('Vender', 'coin', () => SL.Home.removeDeco(o.deco), '25% do valor');
     }
     return out;

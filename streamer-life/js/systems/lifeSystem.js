@@ -246,6 +246,12 @@
 
   // ---------- ciclo por minuto ----------
   let warnCd = {};
+  // trapaças do botão da cozinha: deixam fome/sede e cansaço sempre cheios (G.flags.xitSemFome / xitSemCansaco)
+  L.xit = () => {
+    const G0 = G(); if (!G0) return; const f = G0.flags, n = G0.needs;
+    if (f.xitSemFome) { n.fome = 100; n.sede = 100; }
+    if (f.xitSemCansaco) { n.energia = 100; if (G0.life) { G0.life.awake = 0; G0.life.pcRun = 0; } }
+  };
   SL.bus.on('tick:minute', () => {
     const G0 = G(); if (!G0) return;
     const n = G0.needs, a = G0.act, def0 = a ? ACT[a.id] : null;
@@ -318,4 +324,5 @@
     G0.home.dirt = U.clamp(G0.home.dirt + 6, 0, 100);
     if (G0.home.dirt > 70 && day % 3 === 0) SL.notify({ cat: 'vida', icon: 'broom', title: 'A casa está bagunçada', text: 'Casa suja deixa o humor baixo e aparece na câmera.' });
   });
+  SL.bus.on('tick:minute', () => L.xit());
 })(window.SL);

@@ -17,21 +17,21 @@
       w: 22, h: 13, sofaDy: -13,
       rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 7, h: 5, floor: 'wood' }, { id: 'escritorio', name: 'Escritório', x: 9, y: 1, w: 6, h: 5, floor: 'wood2' }, { id: 'banheiro', name: 'Banheiro', x: 16, y: 1, w: 5, h: 5, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 1, y: 7, w: 11, h: 5, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 13, y: 7, w: 8, h: 5, floor: 'tile2' }],
       doors: [[4, 6], [10, 6], [18, 6], [12, 9], [8, 3]], entry: [6, 12],
-      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [10, 1, 4, 1, 11, 2], luz: [14, 1, 1, 1], bike: [14, 4, 1, 1, 13, 4], chuveiro: [19, 1, 2, 2, 19, 3], vaso: [16, 1, 1, 1], pia_b: [16, 4, 1, 1, 17, 4], geladeira: [20, 7, 1, 1, 20, 8], fogao: [16, 7, 2, 1, 16, 8], pia: [14, 7, 2, 1, 14, 8], cafeteira: [13, 7, 1, 1, 13, 8], sofa: [5, 10, 4, 1, 6, 9], tv: [6, 7, 2, 1, 6, 9], armario: [20, 10, 1, 2, 19, 11], porta: [6, 12, 1, 1, 6, 11], guarda: [6, 1, 2, 1], mesa_jantar: [15, 10, 2, 1, 15, 9] },
+      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [10, 1, 4, 1, 11, 2], luz: [14, 1, 1, 1], bike: [14, 4, 1, 1, 13, 4], chuveiro: [19, 1, 2, 2, 19, 3], vaso: [16, 1, 1, 1], pia_b: [16, 4, 1, 1, 17, 4], geladeira: [20, 7, 1, 1, 20, 8], fogao: [16, 7, 2, 1, 16, 8], pia: [14, 7, 2, 1, 14, 8], cafeteira: [13, 7, 1, 1, 13, 8], sofa: [5, 10, 4, 1, 6, 9], tv: [6, 7, 2, 1, 6, 9], armario: [20, 10, 1, 2, 19, 11], porta: [6, 12, 1, 1, 6, 11], guarda: [6, 1, 2, 1], mesa_jantar: [15, 10, 2, 1, 15, 9], xit: [13, 11, 1, 1, 13, 10] },
       decoWall: [[9, 'escritorio'], [14, 'escritorio'], [10, 'escritorio'], [13, 'escritorio'], [2, 'quarto'], [3, 'sala'], [9, 'sala'], [5, 'quarto']], neonX: 12, dirE: { neon: 2.2, posters: [4, 5] }, decoFloor: [[9, 1], [14, 5], [9, 5], [7, 5], [1, 11], [11, 11], [13, 11], [1, 5]], windows: [[3, 0], [17, 0], [8, 6, 'x'], [2, 6, 'x']], start: [5, 4],
     },
     B: {
       w: 28, h: 15,
       rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 9, h: 6, floor: 'wood' }, { id: 'escritorio', name: 'Escritório', x: 11, y: 1, w: 8, h: 6, floor: 'wood2' }, { id: 'banheiro', name: 'Banheiro', x: 20, y: 1, w: 7, h: 6, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 1, y: 8, w: 14, h: 6, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 16, y: 8, w: 11, h: 6, floor: 'tile2' }],
       doors: [[5, 7], [13, 7], [23, 7], [15, 10], [10, 3]], entry: [8, 14],
-      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [12, 1, 5, 1, 14, 2], luz: [18, 1, 1, 1], bike: [17, 5, 1, 1, 16, 5], chuveiro: [24, 1, 2, 2, 24, 3], vaso: [20, 1, 1, 1], pia_b: [20, 4, 1, 1, 21, 4], geladeira: [26, 8, 1, 1, 26, 9], fogao: [20, 8, 2, 1, 20, 9], pia: [18, 8, 2, 1, 18, 9], cafeteira: [17, 8, 1, 1, 17, 9], sofa: [5, 11, 5, 1, 7, 10], tv: [6, 8, 3, 1, 7, 10], armario: [26, 12, 1, 2, 25, 13], porta: [8, 14, 1, 1, 8, 13], guarda: [7, 1, 2, 1], mesa_jantar: [20, 11, 3, 1, 20, 10] },
+      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [12, 1, 5, 1, 14, 2], luz: [18, 1, 1, 1], bike: [17, 5, 1, 1, 16, 5], chuveiro: [24, 1, 2, 2, 24, 3], vaso: [20, 1, 1, 1], pia_b: [20, 4, 1, 1, 21, 4], geladeira: [26, 8, 1, 1, 26, 9], fogao: [20, 8, 2, 1, 20, 9], pia: [18, 8, 2, 1, 18, 9], cafeteira: [17, 8, 1, 1, 17, 9], sofa: [5, 11, 5, 1, 7, 10], tv: [6, 8, 3, 1, 7, 10], armario: [26, 12, 1, 2, 25, 13], porta: [8, 14, 1, 1, 8, 13], guarda: [7, 1, 2, 1], mesa_jantar: [20, 11, 3, 1, 20, 10], xit: [16, 13, 1, 1, 16, 12] },
       decoWall: [[11, 'escritorio'], [18, 'escritorio'], [13, 'escritorio'], [17, 'escritorio'], [3, 'quarto'], [3, 'sala'], [11, 'sala'], [6, 'quarto'], [18, 'cozinha']], neonX: 15, dirE: { neon: 2.2, posters: [4.1, 5.1, 6.1] }, decoFloor: [[11, 1], [18, 6], [11, 6], [9, 6], [1, 13], [13, 13], [16, 13], [1, 6], [10, 9], [26, 10], [3, 13]], windows: [[4, 0], [21, 0], [12, 0, 'x'], [10, 7, 'x'], [3, 7, 'x']], start: [6, 4],
     },
     C: {
       w: 34, h: 17,
       rooms: [{ id: 'quarto', name: 'Quarto', x: 1, y: 1, w: 9, h: 7, floor: 'wood' }, { id: 'estudio', name: 'Estúdio', x: 11, y: 1, w: 22, h: 7, floor: 'studio' }, { id: 'banheiro', name: 'Banheiro', x: 1, y: 9, w: 6, h: 7, floor: 'tile' }, { id: 'sala', name: 'Sala', x: 8, y: 9, w: 13, h: 7, floor: 'wood' }, { id: 'cozinha', name: 'Cozinha', x: 22, y: 9, w: 11, h: 7, floor: 'tile2' }],
       doors: [[10, 4], [5, 8], [14, 8], [26, 8], [7, 12], [21, 12]], entry: [14, 16],
-      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [19, 1, 5, 1, 21, 2], luz: [24, 1, 1, 1], bike: [11, 6, 1, 1, 12, 6], chuveiro: [3, 9, 2, 2, 3, 11], vaso: [1, 9, 1, 1], pia_b: [1, 13, 1, 1, 2, 13], geladeira: [32, 9, 1, 1, 32, 10], fogao: [28, 9, 2, 1, 28, 10], pia: [23, 9, 2, 1, 23, 10], cafeteira: [22, 9, 1, 1, 22, 10], sofa: [14, 13, 5, 1, 16, 12], tv: [15, 9, 3, 1, 16, 12], armario: [32, 14, 1, 2, 31, 15], porta: [14, 16, 1, 1, 14, 15], guarda: [7, 1, 2, 1], mesa_jantar: [26, 13, 3, 1, 26, 12], estudio: [27, 2, 5, 4, 26, 4], chroma: [18, 6, 7, 1, 21, 5] },
+      objs: { cama: [1, 1, 3, 2, 2, 3], mesa: [19, 1, 5, 1, 21, 2], luz: [24, 1, 1, 1], bike: [11, 6, 1, 1, 12, 6], chuveiro: [3, 9, 2, 2, 3, 11], vaso: [1, 9, 1, 1], pia_b: [1, 13, 1, 1, 2, 13], geladeira: [32, 9, 1, 1, 32, 10], fogao: [28, 9, 2, 1, 28, 10], pia: [23, 9, 2, 1, 23, 10], cafeteira: [22, 9, 1, 1, 22, 10], sofa: [14, 13, 5, 1, 16, 12], tv: [15, 9, 3, 1, 16, 12], armario: [32, 14, 1, 2, 31, 15], porta: [14, 16, 1, 1, 14, 15], guarda: [7, 1, 2, 1], mesa_jantar: [26, 13, 3, 1, 26, 12], xit: [22, 15, 1, 1, 22, 14], estudio: [27, 2, 5, 4, 26, 4], chroma: [18, 6, 7, 1, 21, 5] },
       decoWall: [[13, 'estudio'], [16, 'estudio'], [27, 'estudio'], [30, 'estudio'], [3, 'quarto'], [10, 'sala'], [17, 'sala'], [6, 'quarto'], [25, 'cozinha']], neonX: 21.5, dirE: { neon: 2.2, posters: [6, 7] }, decoFloor: [[11, 1], [18, 7], [18, 5], [9, 7], [8, 15], [20, 15], [22, 15], [1, 7], [9, 10], [32, 12], [6, 15], [1, 15], [20, 10], [11, 10], [19, 15], [8, 10]], windows: [[4, 0], [14, 0], [29, 0], [3, 8, 'x'], [27, 8, 'x']], start: [6, 5],
     },
   };
@@ -135,6 +135,7 @@
     if (it.tv || G.equip.setup.console) add('tv', 'tv', it.tv ? fb(it.tv).name : 'Console', it.tv, 46);
     add('armario', 'armario', 'Armário de limpeza', null, 50); add('porta', 'porta', 'Porta de saída', null, 52); add('guarda', 'guarda', 'Guarda-roupa', null, 54);
     add('mesa_jantar', 'mesa_jantar', 'Mesa de refeições', null, 22);
+    add('xit', 'xit', 'Botão de trapaça (teste)', null, 30);   // trapaças para testar o jogo (pedido do dono)
     if (lay.objs.estudio) add('estudio', 'estudio', G.home.studio ? 'Estúdio profissional' : 'Área do estúdio (obra)', null, G.home.studio ? 54 : 20);
     if (lay.objs.chroma && G.home.studio) add('chroma', 'chroma', 'Chroma key', null, 56);   // só aparece depois de comprar a obra do estúdio
     // decoração
@@ -725,6 +726,13 @@
           atZ(c, 0.5, () => { c.strokeStyle = '#ffb547'; c.lineWidth = 2.5; c.setLineDash([10, 8]); c.strokeRect(X, Y, W, Hh); c.setLineDash([]); });
           for (let i = 0; i < 4; i++) { const bx = X + 14 + (i % 2) * 70, by = Y + 22 + Math.floor(i / 2) * 50; box(c, bx, by, bx + 30, by + 24, 0, 18 + (i % 3) * 6, '#9a7448', '#b88d5a', { tf: (c2, x, y, w, h) => { c2.fillStyle = 'rgba(230,210,160,.8)'; c2.fillRect(x, y + h / 2 - 2, w, 4); } }); }
         }
+        break;
+      }
+      case 'xit': {
+        // botão de trapaça: pedestal cinza com um botão vermelho grande em cima
+        const cx = X + W / 2, cy = Y + Hh / 2;
+        box(c, cx - 10, cy - 8, cx + 10, cy + 10, 0, 22, '#3a3d46', '#4a4e59', { front: 'S', ff: (c2, fp) => { fq(c2, fp, 0.15, 0.85, 8, 14, '#ffd23f'); } });
+        cyl(c, cx, cy + 1, 7, 22, 26, '#8f1d1d', '#e53935', c2 => { c2.fillStyle = 'rgba(255,255,255,.45)'; c2.beginPath(); c2.arc(cx - 2, cy - 1, 2.2, 0, 7); c2.fill(); });
         break;
       }
       case 'chroma': {

@@ -940,7 +940,12 @@
   // modo 'logo': assim que libera, roda outro (como o dono faz à mão: espera um terminar e coloca outro).
   // modo 'hora': 2 por hora (um a cada 30 min); com o de 120 s, só 1 por hora. 'inicio': minutos de live antes do primeiro.
   // (Versão final: lembrar o dono se o limite de 2 por hora deve valer sempre, também no "um atrás do outro".)
-  LV.temAutoAd = () => !!(G().equip.soft && G().equip.soft.auto_ads);
+  // Anúncios (refeito em nov/2026): liberados só para afiliado(a) da Twitch; passam sozinhos com a duração (30/60/120 s)
+  // e a quantidade por hora que você escolher no app Anúncios. O antigo Mod AutoAnúncios saiu da loja.
+  LV.adsLiberado = () => !!(G().ch.pulso && G().ch.pulso.afil);
+  LV.temAutoAd = () => LV.adsLiberado();
+  LV.AD_POR_HORA = [1, 2, 3, 4, 6];
+  LV.AD_PRIMEIRO = 5;                              // minutos de live antes do primeiro intervalo
   LV.SC_CORTE = 0.3;
   // valor da inscrição de membro (Twitch e YouTube), escolhido pelo jogador: 4,99, 6,99 ou 9,99.
   // O canal fica com 60% na Twitch e 70% no YouTube; mais caro = menos gente assina.
@@ -964,27 +969,25 @@
   });
   // configuração do mod: seg (30/60/120), porHora (0 = toda hora, um atrás do outro; 1 a 4 por hora), maxLive (0 = sem limite), inicio
   LV.autoCfg = () => {
-    const P = G().ch.pulso; const c = P.autoAd || (P.autoAd = { on: true, seg: 60, porHora: 0, maxLive: 0, inicio: 5 });
-    if (c.porHora == null) c.porHora = c.modo === 'hora' || c.modo === 'cada' ? 2 : 0;
-    if (c.cada == null) c.cada = c.porHora ? Math.round(60 / c.porHora) : 0;   // minutos entre um intervalo e outro (0 = assim que liberar)
-    c.maxLive = 0;                                   // saiu a escolha de quantos na live (pedido do dono): o mod só tem duração e intervalo
-    if (!c.unid) c.unid = 'min';                       // o intervalo é editado em 'min' (minutos entre um e outro) ou 'hora' (vezes por hora)
-    if (c.vezes == null) c.vezes = c.cada ? Math.max(1, Math.round(60 / c.cada)) : 0;
-    c.seg = U.clamp(Math.round(+c.seg || 60), LV.AD_MIN, LV.AD_MAX);
+    const P = G().ch.pulso; const c = P.autoAd || (P.autoAd = { on: true, seg: 60, porHora: 2 });
+    if (![30, 60, 120].includes(c.seg)) c.seg = c.seg >= 90 ? 120 : c.seg >= 45 ? 60 : 30;   // saves antigos com duração livre
+    if (!LV.AD_POR_HORA.includes(c.porHora)) c.porHora = c.vezes ? U.clamp(Math.round(c.vezes), 1, 6) : c.cada ? U.clamp(Math.round(60 / c.cada), 1, 6) : 2;
+    if (!LV.AD_POR_HORA.includes(c.porHora)) c.porHora = c.porHora === 5 ? 4 : 2;
+    if (c.on == null) c.on = true;
     return c;
   };
-  LV.autoLimite = c => c.seg >= 120 ? 1 : 0;      // de 120 s para cima, só 1 vez por hora
+  LV.adCada = () => Math.round(60 / LV.autoCfg().porHora);   // minutos entre um intervalo e outro
   LV.autoMinute = () => {
-    const L = LV.cur; if (!L || !LV.temAutoAd()) return;
+    const L = LV.cur; if (!L || !LV.adsLiberado()) return;
     const c = LV.autoCfg(); if (!c.on || L.ev.ad || LV.adEspera() > 0) return;
-    if (L.min < (c.inicio || 0)) return;
-    if (c.maxLive && (L.stats.autoAds || 0) >= c.maxLive) return;          // já passou quantos você quer nesta live
-    if (c.cada && L.lastAd != null && L.min - L.lastAd < c.cada) return;   // espera o intervalo escolhido
-    if (LV.autoLimite(c) && (L.adHist || []).filter(m => L.min - m < 60).length >= 1) return;   // 120 s: só 1 por hora
+    if (L.min < LV.AD_PRIMEIRO) return;
+    if (L.lastAd != null && L.min - L.lastAd < LV.adCada()) return;
+    if ((L.adHist || []).filter(m => L.min - m < 60).length >= c.porHora) return;   // nunca mais que o escolhido na mesma hora
     if (!LV.ad(c.seg)) L.stats.autoAds = (L.stats.autoAds || 0) + 1;
   };
   LV.ad = seg => {
     const L = LV.cur; if (!L) return 'Os anúncios só passam durante a live.';
+    if (!LV.adsLiberado()) return 'Os anúncios liberam quando você vira afiliado(a) da Twitch.';
     const o = LV.adOpcao(seg || 60);
     const falta = LV.adEspera(); if (falta > 0) return 'Espere ' + falta + ' min para outro intervalo de anúncios.';
     if (L.ev.ad) return 'Já tem um intervalo de anúncios passando.';
