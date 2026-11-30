@@ -36,6 +36,7 @@ publicado como artefato: https://claude.ai/artifact/CLo8Z3wNtWkdGJTVSGDTme).
 | Centralizar | Home |
 | Pausar / velocidades | Espaço, 1, 2, 3 |
 | Girar construção | T |
+| Confirmar demolição | Enter (ou clique de novo no que está marcado) |
 | Cancelar ferramenta | Esc ou clique com o botão direito |
 | Salvar | Ctrl + S |
 
@@ -51,18 +52,50 @@ publicado como artefato: https://claude.ai/artifact/CLo8Z3wNtWkdGJTVSGDTme).
    rotatória), mão única e lombadas.
 6. Acompanhe o orçamento (impostos e verbas), as estatísticas e as camadas de informação.
 
+## Interface
+
+Em cima ficam só o dinheiro, o saldo do dia, a população, a data e a hora e a velocidade do jogo.
+Embaixo há quatro categorias, cada uma com painéis pequenos:
+
+- **Construção**: Residencial, Comercial, Industrial, Serviços públicos e Infraestrutura.
+- **Transporte**: Estradas, Avenidas, Rodovias, Trânsito, Ônibus, Terminais e Estacionamentos.
+- **Paisagismo**: Árvores, Vegetação (e terreno), Praças, Parques e Decorativos.
+- **Administração**: Economia, População, Serviços, Estatísticas e Informações.
+
+Cada seção tem o seu **Demolir**, que só remove aquele tipo de coisa: passe o mouse para ver em vermelho
+o que vai sair e quanto custa, clique ou arraste para escolher e confirme (Enter ou botão). Esc cancela.
+
+## Configurações
+
+Gráficos (qualidade Baixa, Média, Alta e Ultra; escala e resolução máxima; sombras; distância de desenho;
+nível de detalhe; texturas; oclusão de ambiente; reflexos; água; vegetação; efeitos de clima; iluminação;
+antisserrilhado; neblina; desfoque de movimento e profundidade de campo opcionais; limite de 30, 60, 90, 120
+quadros por segundo ou sem limite), Áudio (geral, música, efeitos, ambiente, veículos, clima, interface e
+mudo), Jogo (clima automático ou fixo, minimapa) e Indicadores (FPS, memória, objetos desenhados, veículos e
+pedestres). Tudo muda na hora, fica salvo no navegador e tem o botão "Restaurar padrão".
+
+## Clima e sons
+
+Céu limpo, parcialmente nublado, nublado, chuva fraca, chuva moderada, tempestade (com raios e trovões) e
+neblina, com nuvens que andam e fazem sombra no chão. A chuva cobre toda a tela em qualquer zoom; o chão
+molha, forma poças e os carros andam com mais cuidado. Os sons mudam com o lugar que a câmera olha
+(pássaros, grilos, vento, cidade, comércio, obras, indústria, rio, mar, mata) e com o clima; cada veículo
+tem o ronco do seu motor. Os sons gravados são efeitos feitos com IA (ElevenLabs) e o resto é sintetizado
+no próprio jogo.
+
 ## Organização do código (`src/`)
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `core/` | Constantes (vias, zonas, regiões, cenários, gráficos), estado do jogo e utilitários |
+| `core/` | Constantes (vias, zonas, regiões, cenários), configurações salvas (`settings.js`), estado do jogo e utilitários |
 | `engine/` | Renderizador, céu e ciclo de dia e noite, câmera, materiais (janelas que acendem, camadas) e montador de geometria |
 | `world/` | Geração do terreno (morros, rio, lagoa, mar, rodovia, preservação) e malha do terreno e da água |
 | `roads/` | Dados das vias, desenho (calçadas, faixas, pontes) e busca de caminhos (A*, distâncias pela rede) |
 | `buildings/` | Catálogo com 151 modelos (133 entre casas, prédios, comércio, escritórios, indústria e públicos), geração procedural e desenho em instâncias com nível de detalhe |
 | `sim/` | População, crescimento por zona, economia, serviços públicos, ocorrências, rotina e viagens, metas e o relógio |
 | `agents/` | Veículos (faixas, semáforos, rotatórias, conflitos), pedestres (calçadas e faixas) e ônibus |
-| `env/` | Árvores, postes, fiação, semáforos, placas, pontos de ônibus, fumaça, chuva e gruas |
+| `env/` | Árvores, pedras, postes, fiação, semáforos, placas, pontos de ônibus, fumaça, vapor, poeira, gruas, clima (`weather.js`) e chuva (`rain.js`) |
+| `audio/` | Sons: canais de volume, ambiente por lugar, motores dos veículos, chuva, trovão, interface e música |
 | `ui/` | Interface: barra superior, ferramentas, painéis, janelas, camadas, minimapa e menu |
 | `save/` | Salvamento no navegador (IndexedDB) |
 
@@ -75,5 +108,10 @@ Os testes usam Playwright (com o servidor `npm run dev` ligado):
 - `node tests/traffic.mjs` — só trânsito: grade cheia de veículos por 20 minutos, mede chegadas e travamentos.
 - `node tests/geo.mjs` — gera todos os modelos de construção e confere a geometria.
 - `node tests/perf.mjs` — cidade grande, mede o tempo da simulação e do desenho.
+- `node tests/interface.mjs` — barra de cima, categorias, Demolir em todas as seções, configurações aplicadas, salvas e restauradas, indicadores e demolição com confirmação.
+- `node tests/chuva.mjs` — chuva em toda a tela (perto, médio, longe, horizonte) e os 7 tipos de clima.
+- `PRESET=alta node tests/visual.mjs` — fotos de perto de dia, à noite, na chuva, com neblina e do relevo.
+
+Os testes usam o gráfico Baixo porque o computador de testes não tem placa de vídeo (`PRESET=media` troca).
 
 Fontes: Barlow (licença SIL Open Font License, em `src/ui/fonts/OFL-Barlow.txt`).

@@ -208,3 +208,49 @@ input[type=range] { width: 100%; accent-color: var(--ac); }
 .dlg p { margin: 0 0 10px; }
 .dlg input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0, 0, 0, .3); color: var(--tx); font-size: 16px; outline: none; }
 .dlg input:focus { border-color: var(--ac); }
+
+/* ===== Atualização geral: interface enxuta ===== */
+.hidden { display: none !important; }
+#cats .cat { width: 104px; }
+.dr-items { align-items: stretch; }
+.dr-sep { flex: none; display: flex; align-items: flex-end; padding: 0 2px 4px 8px; border-left: 1px solid var(--line); margin-left: 4px; }
+.dr-sep span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: var(--tx3); font-weight: 700; }
+.tool.demo .sw { background: #8a3a3a !important; }
+.tool.demo { border: 1px dashed rgba(255, 90, 80, .35); }
+.tool.demo.on { border: 1px solid #ff5a50; background: rgba(255, 70, 60, .14); }
+#drawer { animation: drIn .16s ease-out; }
+@keyframes drIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+body.demolindo #view { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='10' fill='none' stroke='%23ff4a3a' stroke-width='2.5'/%3E%3Cpath d='M9 9l10 10M19 9L9 19' stroke='%23ff4a3a' stroke-width='2.5'/%3E%3C/svg%3E") 14 14, crosshair; }
+#demobar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 300px; display: flex; gap: 10px; align-items: center; padding: 10px 12px; z-index: 30; border-color: rgba(255, 90, 80, .5); }
+#demobar > div { display: flex; flex-direction: column; margin-right: 6px; }
+#demobar .muted { font-size: 12px; }
+#perf { position: fixed; right: 12px; top: 72px; z-index: 19; background: rgba(10, 14, 18, .72); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; font-size: 12px; min-width: 150px; font-variant-numeric: tabular-nums; pointer-events: none; }
+#perf > div { display: flex; justify-content: space-between; gap: 14px; line-height: 1.6; }
+#perf span { color: var(--tx3); }
+#perf b.ok { color: #45d07e; } #perf b.med { color: #e8c53a; } #perf b.bad { color: #ff6a60; }
+.w-config { width: min(620px, calc(100vw - 24px)); }
+.cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.cfg-row > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.cfg-row b { font-weight: 600; font-size: 13px; }
+.cfg-row small { color: var(--tx3); font-size: 11px; }
+.cfg-row select { min-width: 160px; }
+.cfg-rg { display: flex; align-items: center; gap: 8px; }
+.cfg-rg input { width: 170px; }
+.cfg-rg span { width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--tx2); }
+.seg { display: flex; gap: 2px; background: rgba(0, 0, 0, .25); padding: 3px; border-radius: 9px; align-items: center; }
+.seg button { padding: 6px 12px; border-radius: 7px; color: var(--tx2); font-weight: 600; font-size: 12px; }
+.seg button.on { background: var(--ac); color: #06140b; }
+label.sw { position: relative; width: 40px; height: 22px; display: inline-block; cursor: pointer; }
+label.sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+label.sw i { position: absolute; inset: 0; background: rgba(255, 255, 255, .14); border-radius: 22px; transition: background .15s; }
+label.sw i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+label.sw input:checked + i { background: var(--ac); }
+label.sw input:checked + i::after { transform: translateX(18px); }
+.win { animation: drIn .16s ease-out; }
+@media (max-width: 720px) {
+  #cats .cat { width: 74px; font-size: 11px; }
+  .cfg-row { flex-wrap: wrap; }
+  .cfg-rg input { width: 130px; }
+  #demobar { bottom: 170px; flex-wrap: wrap; width: calc(100vw - 32px); }
+}
+#toolhint, #tooltip { pointer-events: none; }

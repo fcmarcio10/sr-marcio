@@ -17,9 +17,9 @@
       <div class="tb-stat" id="tb-money" title="Dinheiro em caixa"></div>
       <div class="tb-stat" id="tb-balance" title="Saldo de ontem (receitas menos despesas)"></div>
       <div class="tb-stat" id="tb-pop" title="População"></div>
-      <div class="tb-stat" id="tb-unemp" title="Desemprego"></div>
-      <div class="tb-stat" id="tb-hap" title="Satisfação média"></div>
-      <div class="tb-demand" title="Demanda: residencial, comercial, industrial e escritórios">
+      <div class="tb-stat hidden" id="tb-unemp"></div>
+      <div class="tb-stat hidden" id="tb-hap"></div>
+      <div class="tb-demand hidden">
         <div class="dm" data-k="res"><i></i><b>R</b></div>
         <div class="dm" data-k="com"><i></i><b>C</b></div>
         <div class="dm" data-k="ind"><i></i><b>I</b></div>
@@ -36,6 +36,8 @@
     <div id="overlay-legend" class="hidden"></div>
     <div id="mapbox"><canvas id="minimap" width="180" height="180"></canvas></div>
     <div id="toolhint" class="hidden"></div>
+    <div id="perf" class="hidden"></div>
+    <div id="demobar" class="panel hidden"></div>
 
     <footer id="toolbar">
       <div id="drawer" class="hidden"></div>

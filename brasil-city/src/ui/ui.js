@@ -14,6 +14,10 @@ import { Objectives } from '../sim/objectives.js';
 import { Cam, setTopView, centerOn } from '../engine/camera.js';
 import { Traffic } from '../agents/traffic.js';
 import { Net } from '../roads/pathfinding.js';
+import { Audio } from '../audio/audio.js';
+import { Peds } from '../agents/peds.js';
+import { R } from '../engine/renderer.js';
+import { Config } from '../core/settings.js';
 
 // caixa de diálogo dentro da página (o navegador do artefato ignora prompt e confirm)
 export function dialog({ titulo, texto = '', valor = null, ok = 'OK', perigo = false }) {
@@ -59,6 +63,38 @@ export const UI = {
     Bus.on('goal', () => { if (Windows.open === 'metas') Windows.render(); });
     game.onFrame.push((dt) => this.frame(dt));
     this.t = 0; this.mmT = 0;
+    // dicas ao passar o mouse nos botões (sem usar o title do navegador)
+    let tipT = null;
+    document.addEventListener('mouseover', (e) => {
+      const el = e.target.closest && e.target.closest('[data-tip]');
+      clearTimeout(tipT);
+      if (!el || !el.dataset.tip) { if (this.btnTip) { this.btnTip = false; this.tip(null); } return; }
+      tipT = setTimeout(() => { const r = el.getBoundingClientRect(); this.btnTip = true; this.tip(`<b>${el.querySelector('.nm') ? el.querySelector('.nm').textContent : ''}</b><br>${el.dataset.tip}`, r.left - 8, r.top - 90); }, 350);
+    });
+    this.applyHudPrefs();
+    Bus.on('config', () => this.applyHudPrefs());
+  },
+  applyHudPrefs() {
+    const s = Config.s;
+    document.getElementById('mapbox').classList.toggle('hidden', !s.minimap);
+    this.perfOn = s.showFps || s.showMem || s.showObjs || s.showVeh || s.showPeds;
+    document.getElementById('perf').classList.toggle('hidden', !this.perfOn);
+    if (this.perfOn) this.updatePerf();
+  },
+  updatePerf() {
+    const s = Config.s, out = [];
+    const fps = this.game.fps;
+    if (s.showFps) out.push(`<div><span>FPS</span><b class="${fps >= 50 ? 'ok' : fps >= 28 ? 'med' : 'bad'}">${Math.round(fps)}</b></div>`);
+    if (s.showMem) {
+      const pm = performance.memory;
+      const info = R && R.renderer.info.memory;
+      const mb = pm ? pm.usedJSHeapSize / 1048576 : 0;
+      out.push(`<div><span>Memória</span><b>${pm ? Math.round(mb) + ' MB' : '~' + Math.round(((info ? info.geometries : 0) * 0.35 + (info ? info.textures : 0) * 1.5) + 60) + ' MB'}</b></div>`);
+    }
+    if (s.showObjs && R) out.push(`<div><span>Objetos desenhados</span><b>${fmtInt(R.stats.calls)}</b></div><div><span>Triângulos</span><b>${fmtInt(R.stats.tris)}</b></div>`);
+    if (s.showVeh) out.push(`<div><span>Veículos</span><b>${fmtInt(Traffic.list.length)}</b></div>`);
+    if (s.showPeds) out.push(`<div><span>Pedestres</span><b>${fmtInt(Peds.list.length)}</b></div>`);
+    document.getElementById('perf').innerHTML = out.join('');
   },
   buildTopbar() {
     document.getElementById('tb-menu').innerHTML = ICON.menu;
@@ -80,11 +116,12 @@ export const UI = {
     sp.innerHTML = [['0', ICON.pausa, 'Pausar (Espaço)'], ['1', ICON.play1, 'Velocidade normal (1)'], ['2', ICON.play2, 'Velocidade 2x (2)'], ['3', ICON.play3, 'Velocidade 3x (3)']].map(([v, ic, t]) => `<button data-s="${v}" title="${t}">${ic}</button>`).join('');
     sp.onclick = (e) => { const b = e.target.closest('button'); if (b) Sim.setSpeed(+b.dataset.s); };
     const right = document.getElementById('tb-right');
-    const btns = [['orcamento', ICON.orcamento, 'Orçamento e impostos'], ['stats', ICON.stats, 'Estatísticas'], ['transporte', ICON.onibus, 'Transporte público'], ['metas', ICON.metas, 'Metas'], ['camadas', ICON.camadas, 'Camadas de informação'], ['expandir', ICON.expandir, 'Expandir a cidade'], ['topo', ICON.topo, 'Vista de cima (V)'], ['config', ICON.config, 'Configurações'], ['salvar', ICON.salvar, 'Salvar (Ctrl+S)']];
+    const btns = [['topo', ICON.topo, 'Vista de cima (V)'], ['config', ICON.config, 'Configurações'], ['salvar', ICON.salvar, 'Salvar (Ctrl+S)']];
     right.innerHTML = btns.map(([k, ic, t]) => `<button class="tb-btn" data-w="${k}" title="${t}">${ic}</button>`).join('');
     right.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const w = b.dataset.w;
+      Audio.ui('click');
       if (w === 'topo') { setTopView(!Cam.top); this.syncButtons(); }
       else if (w === 'salvar') this.menu.save();
       else Windows.toggle(w);
@@ -101,13 +138,24 @@ export const UI = {
   buildCats() {
     const nav = document.getElementById('cats');
     nav.innerHTML = this.cats.map((c) => `<button class="cat" data-c="${c.id}">${c.icon}<span>${c.nome}</span></button>`).join('');
-    nav.onclick = (e) => { const b = e.target.closest('.cat'); if (!b) return; this.openCat(this.catOpen === b.dataset.c ? null : b.dataset.c); };
+    nav.onclick = (e) => { const b = e.target.closest('.cat'); if (!b) return; Audio.ui(this.catOpen === b.dataset.c ? 'close' : 'open'); this.openCat(this.catOpen === b.dataset.c ? null : b.dataset.c); };
     const dr = document.getElementById('drawer');
     dr.onclick = (e) => {
       const g = e.target.closest('[data-g]');
-      if (g) { this.group[this.catOpen] = +g.dataset.g; this.renderDrawer(); return; }
+      if (g) { Audio.ui('click'); this.group[this.catOpen] = +g.dataset.g; this.renderDrawer(); return; }
       const t = e.target.closest('.tool');
-      if (t) { const tool = this.findTool(t.dataset.t); Tools.set(Tools.tool && Tools.tool.id === tool.id ? null : tool); }
+      if (!t) return;
+      const tool = this.findTool(t.dataset.t);
+      if (tool.tipo === 'janela') {
+        Audio.ui('open');
+        const same = Windows.open === tool.janela && (!tool.tab || Windows.tab === tool.tab);
+        if (tool.tab) Windows.tab = tool.tab;
+        if (same) Windows.close(); else Windows.show(tool.janela);
+        this.syncButtons();
+        return;
+      }
+      Audio.ui(Tools.tool && Tools.tool.id === tool.id ? 'close' : tool.tipo === 'demolir' ? 'alerta' : 'tool');
+      Tools.set(Tools.tool && Tools.tool.id === tool.id ? null : tool);
     };
   },
   findTool(id) { for (const c of this.cats) for (const g of c.groups) for (const t of g.items) if (t.id === id) return t; return null; },
@@ -131,10 +179,13 @@ export const UI = {
     let h = '';
     if (cat.groups.length > 1) h += '<div class="dr-groups">' + cat.groups.map((g, k) => `<button data-g="${k}" class="${k === gi ? 'on' : ''}">${g.nome}</button>`).join('') + '</div>';
     h += '<div class="dr-items">' + cat.groups[gi].items.map((t) => {
+      const sep = t.sec ? `<div class="dr-sep"><span>${t.sec}</span></div>` : '';
       let lock = '';
       if (t.tipo === 'zone') lock = Objectives.zoneLocked(t.zone) || '';
       if (t.model) { const r = Objectives.popReq(t.model); if (r > Pop.count) lock = `Precisa de ${fmtInt(r)} habitantes`; }
-      return `<button class="tool ${Tools.tool && Tools.tool.id === t.id ? 'on' : ''} ${lock ? 'locked' : ''}" data-t="${t.id}" title="${t.desc || ''}"><div class="sw" style="background:${t.cor}">${t.icon}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${t.preco ? fmtMoney(t.preco) + (t.unidade || '') : t.tipo === 'zone' ? 'Grátis' : ''}</div>`}</button>`;
+      const on = Tools.tool && Tools.tool.id === t.id;
+      const pr = t.tipo === 'demolir' ? 'Custo por item' : t.tipo === 'janela' ? 'Abrir' : t.preco ? fmtMoney(t.preco) + (t.unidade || '') : t.tipo === 'zone' ? 'Grátis' : '';
+      return sep + `<button class="tool ${on ? 'on' : ''} ${lock ? 'locked' : ''} ${t.tipo === 'demolir' ? 'demo' : ''}" data-t="${t.id}" data-tip="${(t.desc || '').replace(/"/g, '&quot;')}"><div class="sw" style="background:${t.cor}">${t.icon}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${pr}</div>`}</button>`;
     }).join('') + '</div>';
     dr.innerHTML = h;
     dr.classList.remove('hidden');
@@ -250,7 +301,7 @@ export const UI = {
   },
   frame(dt) {
     this.t += dt;
-    if (this.t > 0.25) { this.t = 0; this.updateTop(); Overlay.update(); }
+    if (this.t > 0.25) { this.t = 0; this.updateTop(); Overlay.update(); this.pT = (this.pT || 0) + 1; if (this.perfOn && this.pT % 2 === 0) this.updatePerf(); }
     Info.tick(dt);
     this.wT = (this.wT || 0) + dt;
     if (this.wT > 1.5 && Windows.open && ['stats', 'transporte', 'metas', 'orcamento'].includes(Windows.open)) {
@@ -259,7 +310,7 @@ export const UI = {
       if (!(ae && Windows.el.contains(ae) && (ae.type === 'range' || ae.tagName === 'INPUT'))) Windows.render();
     }
     this.mmT += dt;
-    if (this.mmT > 1.2) { this.mmT = 0; this.drawMinimap(); }
+    if (this.mmT > 1.2 && Config.s.minimap) { this.mmT = 0; this.drawMinimap(); }
   },
   drawMinimap() {
     const cv = this.minimap, x = cv.getContext('2d');

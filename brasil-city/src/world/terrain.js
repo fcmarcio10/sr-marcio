@@ -89,6 +89,11 @@ export function generateTerrain() {
     } else {
       h = 2.0 + n * 4.5 + Math.pow(Math.max(0, big - 0.5), 2) * 60;
     }
+    // colinas, vales e barrancos de média escala (relevo de verdade em todos os cenários)
+    const mid = noise(nx * 3.1 + 19, nz * 3.1 + 5, 4);
+    const ridge = 1 - Math.abs(noise(nx * 2.2 + 41, nz * 2.2 + 13, 3) * 2 - 1);
+    h += (mid - 0.42) * (sc === 'morros' ? 8 : 13) + Math.pow(ridge, 4) * (sc === 'litoral' ? 5 : 9);
+    if (sc === 'litoral') { const dC = coastX - i; if (dC < 10) h = Math.min(h, 0.2 + Math.max(0, dC) * 0.25 + n * 0.4); if (dC < 0) h = -1.5 + dC * 0.25; }
     // rio
     const dr = distPoly(i, j, river);
     const rw = 2.1;

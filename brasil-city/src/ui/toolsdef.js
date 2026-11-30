@@ -92,7 +92,8 @@ export function buildCategories() {
     { id: 'paisagismo', nome: 'Paisagismo', icon: ICON.paisagismo, groups: [
       { nome: 'Árvores', items: [
         { id: 'tree', tipo: 'tree', nome: 'Plantar árvores', preco: 30, unidade: '/lote', cor: '#3f8f3a', icon: ICON.arvore, desc: 'Arraste para plantar árvores da região. Diminuem o ruído e a poluição.' },
-        { id: 'rmtree', tipo: 'rmtree', nome: 'Remover árvores', preco: 10, unidade: '/lote', cor: '#6a5a3a', icon: ICON.demolir, desc: 'Arraste para remover árvores.' }
+        { id: 'rmtree', tipo: 'rmtree', nome: 'Remover árvores', preco: 10, unidade: '/lote', cor: '#6a5a3a', icon: ICON.demolir, desc: 'Arraste para remover árvores.' },
+        demolirTool('paisag', 'paisagismo')
       ] },
       { nome: 'Vegetação', items: [
         { id: 'mata', tipo: 'tree', mata: true, nome: 'Mata fechada', preco: 45, unidade: '/lote', cor: '#2d6a2a', icon: ICON.arvore, desc: 'Árvores grandes e juntas. Bom para beira de rio e encostas.' },
@@ -101,7 +102,8 @@ export function buildCategories() {
           { id: 't_subir', tipo: 'terra', modo: 'subir', nome: 'Subir terreno', preco: 180, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Clique e arraste para levantar o terreno.' },
           { id: 't_descer', tipo: 'terra', modo: 'descer', nome: 'Rebaixar terreno', preco: 180, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Clique e arraste para rebaixar (pode criar lagos).' },
           { id: 't_plano', tipo: 'terra', modo: 'plano', nome: 'Aplainar terreno', preco: 150, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Arraste a partir de um ponto para deixar tudo na mesma altura.' }
-        ])
+        ]),
+        { ...demolirTool('paisag', 'paisagismo'), sec: 'Remover' }
       ] },
       { nome: 'Praças', items: [...lazer.filter((m) => m.g.tipo === 'praca' || m.g.tipo === 'coreto').map(placeTool), demolirTool('paisag', 'paisagismo')] },
       { nome: 'Parques', items: [...lazer.filter((m) => m.g.tipo === 'parque' || m.g.tipo === 'campo' || m.g.tipo === 'quadra').map(placeTool), demolirTool('paisag', 'paisagismo')] },
@@ -110,7 +112,7 @@ export function buildCategories() {
     { id: 'admin', nome: 'Administração', icon: ICON.orcamento, groups: [
       { nome: 'Economia', items: [win('orcamento', 'Orçamento e impostos', ICON.orcamento, 'Receitas, despesas, impostos e empréstimos.')] },
       { nome: 'População', items: [win('stats', 'População', ICON.pessoas, 'Habitantes, idade, estudo e mudanças.', { tab: 'pop' }), win('stats', 'Empregos e demanda', ICON.emprego, 'Desemprego, vagas e demanda de cada zona.', { tab: 'emp' })] },
-      { nome: 'Serviços', items: [win('stats', 'Serviços', ICON.servicos, 'Energia, água, saúde, educação, segurança e lixo.', { tab: 'svc' }), win('transporte', 'Transporte público', ICON.onibus, 'Linhas de ônibus e passageiros.')] },
+      { nome: 'Serviços', items: [win('stats', 'Serviços', ICON.servicos, 'Energia, água, saúde, educação, segurança e lixo.', { tab: 'srv' }), win('transporte', 'Transporte público', ICON.onibus, 'Linhas de ônibus e passageiros.')] },
       { nome: 'Estatísticas', items: [win('stats', 'Estatísticas', ICON.stats, 'Gráficos da cidade ao longo do tempo.'), win('metas', 'Metas', ICON.metas, 'Objetivos da carreira e marcos da cidade.')] },
       { nome: 'Informações', items: [win('camadas', 'Camadas de informação', ICON.camadas, 'Mapas de energia, água, trânsito, poluição, crime, valor do terreno...'), win('expandir', 'Expandir a cidade', ICON.expandir, 'Comprar novas áreas do mapa.')] }
     ] }

@@ -2,9 +2,9 @@
 // pontos e abrigos de ônibus, linhas de energia. Tudo em instâncias para pesar pouco.
 import * as THREE from 'three';
 import { GRID, TILE, ROAD_TYPES, REGIONS, DX, DZ } from '../core/config.js';
-import { G, idx, inb, cx, cz, heightAt } from '../core/state.js';
+import { G, idx, inb, cx, cz, heightAt, tileSlope } from '../core/state.js';
 import { GeoBuilder } from '../engine/geobuilder.js';
-import { makeVCMaterial, U } from '../engine/materials.js';
+import { makeVCMaterial, makeTreeMaterial, U } from '../engine/materials.js';
 import { conn, isIntersection, effectiveCtrl, CTRL_SIGNAL, CTRL_STOP, isBridge, neighbor, Roads } from '../roads/roads.js';
 import { roadSurfaceH } from '../roads/roadmesh.js';
 import { Inter, interAt, signalState } from '../agents/traffic.js';
@@ -89,6 +89,12 @@ function shelterGeo() {
   B.box(1.9, 2.4, 0.5, 0.5, 0.5, 0.05, '#2e86c1');
   return B.build();
 }
+function rockGeo(seed) {
+  const B = new GeoBuilder();
+  B.blob(0, 0.5, 0, 1.4, 0.95, 1.1, seed === 1 ? '#7d776c' : '#8a8478', 7, 4, 0.35, seed * 3.1);
+  B.blob(0.9, 0.25, 0.5, 0.7, 0.5, 0.6, '#6f6a60', 5, 3, 0.3, seed * 7.7);
+  return B.build();
+}
 function poleGeo() {
   const B = new GeoBuilder();
   B.beam([0, 0, 0], [0, 11, 0], 0.16, '#8f8a80', 6);
@@ -106,15 +112,17 @@ export const Props = {
     const mat = makeVCMaterial({ roughness: 0.85 });
     const reg = REGIONS[G.region] || REGIONS.sudeste;
     this.treeKinds = [...new Set([...reg.trees, 'mangueira', 'figueira'])];
-    const mk = (name, geo, cap, shadow = true) => {
-      const m = new THREE.InstancedMesh(geo, mat, cap);
+    const treeMat = makeTreeMaterial();
+    const mk = (name, geo, cap, shadow = true, material = mat) => {
+      const m = new THREE.InstancedMesh(geo, material, cap);
       m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true;
       scene.add(m); this.meshes[name] = m; return m;
     };
-    for (const k of this.treeKinds) mk('t_' + k, treeGeo(k), 9000).receiveShadow = false;
+    for (const k of this.treeKinds) mk('t_' + k, treeGeo(k), 9000, true, treeMat).receiveShadow = false;
     mk('lamp', lampGeo('simples'), 5000); mk('lamp2', lampGeo('duplo'), 2000);
     mk('signal', signalGeo(), 2000); mk('stop', stopSignGeo(), 2000, false); mk('vel', speedSignGeo(), 2000, false);
     mk('shelter', shelterGeo(), 600); mk('pole', poleGeo(), 4000);
+    mk('rock1', rockGeo(1), 6000); mk('rock2', rockGeo(2), 6000);
     // luzes: lâmpadas e manchas de luz no chão
     const g1 = new THREE.PlaneGeometry(1, 1); g1.rotateX(-Math.PI / 2);
     const pool = new THREE.MeshBasicMaterial({ map: radialTex(), color: 0xffd9a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 });
@@ -165,14 +173,29 @@ export const Props = {
       if (!near(ox, oz)) continue;
       // árvores do terreno
       if (G.tree[i] && !G.road[i] && G.bld[i] < 0) {
-        const n = G.misc[i] === 2 ? 3 : 1 + (hash2(x, z, 1) < 0.4 ? 1 : 0);
+        const tv = G.tree[i], mata = tv > 6 && tv <= 12, flora = tv > 12;
+        const n = G.misc[i] === 2 || mata ? 3 : flora ? 3 : 1 + (hash2(x, z, 1) < 0.4 ? 1 : 0);
         for (let k = 0; k < n; k++) {
           if (hash2(x, z, 20 + k) > dens) continue;
           const px = ox + (hash2(x, z, 2 + k) - 0.5) * TILE * 0.75, pz = oz + (hash2(x, z, 5 + k) - 0.5) * TILE * 0.75;
-          const kind = kinds[(G.tree[i] - 1 + k) % kinds.length];
+          const kind = kinds[((tv - 1) % 6 + k) % kinds.length];
           const far = (px - camPos.x) ** 2 + (pz - camPos.z) ** 2 > lodT;
           if (far && k > 0) continue;
-          put('t_' + kind, px, heightAt(px, pz) - 0.2, pz, hash2(x, z, 9 + k) * 6.28, 0.75 + hash2(x, z, 11 + k) * 0.5);
+          put('t_' + kind, px, heightAt(px, pz) - 0.2, pz, hash2(x, z, 9 + k) * 6.28, (0.75 + hash2(x, z, 11 + k) * 0.5) * (mata ? 1.3 : flora ? 0.42 : 1));
+        }
+      }
+      // pedras nas encostas íngremes e nos barrancos de rio
+      if (!G.road[i] && G.bld[i] < 0 && !G.water[i]) {
+        const sl = tileSlope(x, z);
+        let bank = false;
+        if (sl > 1.2) for (let d = 0; d < 4 && !bank; d++) { const nx2 = x + DX[d], nz2 = z + DZ[d]; if (inb(nx2, nz2) && G.water[idx(nx2, nz2)]) bank = true; }
+        if (sl > 3.0 || bank) {
+          const nr = Math.min(4, 1 + Math.floor((sl - 2.5) * 0.8) + (bank ? 1 : 0));
+          for (let k = 0; k < nr; k++) {
+            if (hash2(x, z, 60 + k) > 0.75) continue;
+            const px = ox + (hash2(x, z, 61 + k) - 0.5) * TILE * 0.8, pz = oz + (hash2(x, z, 63 + k) - 0.5) * TILE * 0.8;
+            put(hash2(x, z, 65 + k) < 0.5 ? 'rock1' : 'rock2', px, heightAt(px, pz) - 0.35, pz, hash2(x, z, 66 + k) * 6.28, 0.5 + hash2(x, z, 67 + k) * (bank ? 0.8 : 1.4));
+          }
         }
       }
       if (!G.road[i]) {

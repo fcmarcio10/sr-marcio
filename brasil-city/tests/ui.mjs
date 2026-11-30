@@ -24,16 +24,17 @@ await p.waitForTimeout(3500);
 const scr = async (x, z) => await p.evaluate(([x, z]) => window.__bc.screenOf(x, z), [x, z]);
 const drag = async (a, c) => { const A = await scr(...a), C = await scr(...c); await p.mouse.move(A[0], A[1]); await p.mouse.down(); await p.mouse.move((A[0]+C[0])/2, (A[1]+C[1])/2, { steps: 4 }); await p.mouse.move(C[0], C[1], { steps: 4 }); await p.waitForTimeout(150); await p.mouse.up(); await p.waitForTimeout(200); };
 // 1) estrada pela barra de ferramentas
-await p.click('.cat[data-c=vias]');
+await p.click('.cat[data-c=transporte]');
 await p.click('.tool[data-t=r_coletora]');
 await drag([60, row-1], [60, row-14]);
 await p.click('.tool[data-t=r_rua]');
 await drag([52, row-5], [68, row-5]);
 await drag([52, row-10], [68, row-10]);
 const roadsOk = await p.evaluate((row) => { const G = window.__bc.G; return [G.road[(row-8)*128+60], G.road[(row-5)*128+55], G.road[(row-10)*128+66]]; }, row);
-console.log('ruas', roadsOk);
+console.log('ruas', roadsOk, 'tela', await scr(52, row-10), await scr(68, row-10));
+await p.screenshot({ path: out + '/u0-ruas.png' });
 // 2) zonas
-await p.click('.cat[data-c=zonas]');
+await p.click('.cat[data-c=construcao]');
 await p.click('.tool[data-t=z_rb]');
 await drag([53, row-6], [59, row-9]);
 await p.click('.dr-groups [data-g="1"]');
@@ -42,12 +43,12 @@ await drag([61, row-6], [67, row-9]);
 const zonesOk = await p.evaluate((row) => { const G = window.__bc.G; return [G.zone[(row-7)*128+55], G.zone[(row-7)*128+64]]; }, row);
 console.log('zonas', zonesOk);
 // 3) posto de saúde pelo menu de serviços
-await p.click('.cat[data-c=servicos]');
-await p.click('.dr-groups [data-g="2"]');
+await p.click('.dr-groups [data-g="3"]');
 await p.click('.tool[data-t=p_ubs]');
 let A = await scr(55, row-11);
 await p.mouse.move(A[0], A[1], { steps: 3 }); await p.waitForTimeout(200);
 await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(300);
+console.log('dica:', (await p.evaluate(() => document.getElementById('tooltip').innerText)).replace(/\n/g, ' | '));
 const ubs = await p.evaluate(() => [...window.__bc.G.buildings.values()].filter(b => window.__bc.cat.MODEL_BY_ID(b.m).key === 'ubs').length);
 console.log('ubs', ubs);
 await p.screenshot({ path: out + '/u1-ferramentas.png' });
@@ -62,7 +63,14 @@ console.log('info:', infoTxt.replace(/\n/g, ' | '));
 await p.screenshot({ path: out + '/u2-info.png' });
 // 5) janelas
 for (const w of ['orcamento', 'stats', 'transporte', 'metas', 'camadas', 'expandir', 'config']) {
-  await p.click(`#tb-right [data-w=${w}]`); await p.waitForTimeout(250);
+  // as janelas abrem pela categoria Administração (e as configurações pelo botão de cima)
+  if (w === 'config') await p.click('#tb-right [data-w=config]');
+  else {
+    const [g, t] = { orcamento: [0, 'w_orcamento'], stats: [3, 'w_stats'], transporte: [2, 'w_transporte'], metas: [3, 'w_metas'], camadas: [4, 'w_camadas'], expandir: [4, 'w_expandir'] }[w];
+    if (await p.evaluate(() => window.__bc.UI.catOpen !== 'admin')) await p.click('.cat[data-c=admin]');
+    await p.click(`.dr-groups [data-g="${g}"]`); await p.click(`.tool[data-t=${t}]`);
+  }
+  await p.waitForTimeout(250);
   const t = await p.evaluate(() => document.querySelector('#windows .win h2')?.textContent);
   console.log('janela', w, t);
   if (w === 'stats') { for (const tab of ['din','emp','mob','srv']) { await p.click(`[data-tab=${tab}]`); await p.waitForTimeout(100); } }

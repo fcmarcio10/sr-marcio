@@ -246,7 +246,7 @@ export function updateSky(minute, focus, region, W, camDist) {
     if (old) old.dispose();
   }
   R.scene.environmentIntensity = envOn ? lerp(0.12, 1.0, dayK) * (1 - cloud * 0.3) : 0;
-  if (R.passes.bloom) R.passes.bloom.strength = lerp(0.85, 0.18, dayK) * (R.settings.lighting === 'alta' ? 1 : 0.7);
+  if (R.passes.bloom) R.passes.bloom.strength = lerp(0.55, 0.15, dayK) * (R.settings.lighting === 'alta' ? 1 : 0.7);
   if (R.passes.dof) { R.passes.dof.uniforms.focus.value = camDist || 400; R.passes.dof.uniforms.aperture.value = 0.00003 / Math.max(0.2, (camDist || 400) / 600); }
 }
 

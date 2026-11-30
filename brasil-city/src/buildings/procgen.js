@@ -27,7 +27,7 @@ function foundation(B, W, D) { B.box(0, -3, 0, W, 3, D, K.found, { top: false })
 
 // Janela isolada na face (f: 'f','b','l','r') de uma caixa centrada em (bx,bz) com dimensões bw,bd
 function windowAt(B, face, bx, bz, bw, bd, u, y, w, h, frameCol = K.frame) {
-  const e = 0.04;
+  const e = 0.07;
   let a, b, c, d;
   if (face === 'f') { const z = bz + bd / 2 + e, x0 = bx + u - w / 2, x1 = bx + u + w / 2; a = [x0, y, z]; b = [x1, y, z]; c = [x1, y + h, z]; d = [x0, y + h, z]; }
   else if (face === 'b') { const z = bz - bd / 2 - e, x0 = bx + u + w / 2, x1 = bx + u - w / 2; a = [x0, y, z]; b = [x1, y, z]; c = [x1, y + h, z]; d = [x0, y + h, z]; }
@@ -167,6 +167,18 @@ function carParado(B, x, z, rot, col) {
 }
 
 // ---------- casas ----------
+// luminária de parede (o "vidro" é marcado como vitrine: acende à noite)
+function arandela(B, x, y, z) {
+  B.box(x, y, z, 0.22, 0.32, 0.14, '#fff1c8', { win: { f: [3, 0.22, 0.32, 0], l: [3, 0.14, 0.32, 0], r: [3, 0.14, 0.32, 0] }, top: '#3a3a3a' });
+  B.box(x, y + 0.32, z - 0.02, 0.28, 0.05, 0.2, '#2a2a2a');
+}
+// calhas na beira do telhado e cano de descida
+function calhas(B, bx, y, bz, bw, bd, over) {
+  const col = '#8e9092';
+  for (const s of [-1, 1]) B.box(bx, y - 0.16, bz + s * (bd / 2 + over), bw + over * 2, 0.14, 0.16, col, { top: '#5e6062' });
+  B.box(bx + bw / 2 + over - 0.1, 0, bz + bd / 2 + over - 0.05, 0.09, y - 0.1, 0.09, col);
+  B.box(bx - bw / 2 - over + 0.1, 0, bz - bd / 2 - over + 0.05, 0.09, y - 0.1, 0.09, col);
+}
 function genCasa(B, m, P, W, D) {
   const g = m.g;
   const fh = 2.9;
@@ -226,6 +238,10 @@ function genCasa(B, m, P, W, D) {
   // telhado
   const roof = g.roof || 'gable-x';
   const steep = P.reg.steep || 1;
+  // arandela ao lado da porta (acende à noite) e calhas com cano de descida
+  if (!g.portaLado) arandela(B, bx + pu + 0.75, lift + 2.15, bz + bd / 2 + 0.08);
+  if (roof === 'gable-x' || roof === 'hip') calhas(B, bx, topY, bz, bw, bd, roof === 'hip' ? 0.55 : 0.5);
+  if (!g.ar && (m.id % 3 === 0) && fl === 1) arCondicionado(B, bx - bw / 2 + 1.2, lift + 2.0, bz + bd / 2);
   if (roof === 'gable-x') B.gable(bx, topY, bz, bw, bd, 1.6 * steep * (bd / 8), P.roof, wall, 'x', 0.5);
   else if (roof === 'gable-z') B.gable(bx, topY, bz, bw, bd, 1.6 * steep * (bw / 8), P.roof, wall, 'z', 0.5);
   else if (roof === 'hip') B.hip(bx, topY, bz, bw, bd, 1.4 * steep, P.roof, 0.55);
@@ -341,11 +357,13 @@ function genSobrado(B, m, P, W, D) {
     }
   }
   B.quad([-bw / 2 + 0.4, 0, bz + bd / 2 + 0.05], [-bw / 2 + 1.4, 0, bz + bd / 2 + 0.05], [-bw / 2 + 1.4, 2.2, bz + bd / 2 + 0.05], [-bw / 2 + 0.4, 2.2, bz + bd / 2 + 0.05], K.door);
+  arandela(B, -bw / 2 + 1.75, 2.2, bz + bd / 2 + 0.08);
   const top = fl * fh;
   if (g.roof === 'hip') B.hip(0, top, bz, bw, bd, 1.5 * (P.reg.steep || 1), P.roof, 0.5);
   else if (g.roof === 'laje') { B.box(0, top, bz, bw + 0.1, 0.55, bd + 0.1, wall, { top: true }); caixaDagua(B, bw / 2 - 1.0, top + 0.55, bz - bd / 2 + 1.0, 0.7); if (g.terraco) pergolado(B, -bw / 4, top + 2.5, bz, bw / 3, bd / 2); }
   else if (g.roof === 'gable-z') B.gable(0, top, bz, bw, bd, 1.8 * (P.reg.steep || 1), P.roof, wall, 'z', 0.5);
   else B.gable(0, top, bz, bw, bd, 1.6 * (P.reg.steep || 1), P.roof, wall, 'x', 0.5);
+  if (g.roof !== 'laje' && g.roof !== 'gable-z') calhas(B, 0, top, bz, bw, bd, 0.5);
   if (g.garagem) { portaEnrolar(B, W / 2 - 2.3, D / 2 - 0.1, 2.9, 2.2, '#9aa0a6'); }
   if (g.piscina) piscina(B, 0, -D / 2 + 2.4, W - 4, 3.0);
   if (g.ar) { arCondicionado(B, bw / 2 - 1.0, fh + 2.2, bz + bd / 2); }

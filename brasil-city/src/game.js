@@ -38,6 +38,7 @@ export const Game = {
     this.started = true;
     loadConfig();
     initRenderer(document.getElementById('view'), Config.s);
+    this.gfxKey = null;
     initCamera(R.camera, R.renderer.domElement);
     this.terrain = new TerrainRenderer(R.scene);
     this.roads = new RoadRenderer(R.scene);
@@ -48,7 +49,7 @@ export const Game = {
     Weather.lightningCb = (d) => { R.flashLight.intensity = 6; Audio.thunder(d); };
     onConfig(() => this.applySettings(true));
     Bus.on('roads-changed', () => { Props.markDirty(); S.dirtyNet = true; S.dirtyCov = true; });
-    Bus.on('building-added', (b) => { S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); this.terrain.markTile(b.x, b.z); FX.cranesDirty = true; });
+    Bus.on('building-added', (b) => { S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); for (let a = 0; a < b.w; a++) for (let c = 0; c < b.d; c++) this.terrain.markTile(b.x + a, b.z + c); FX.cranesDirty = true; });
     Bus.on('building-removed', ({ b, reason }) => {
       S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); this.terrain.markTile(b.x, b.z); BRender.dirty = true; FX.cranesDirty = true;
       if (reason === 'demolida' && FX.group) FX.dust(b.wx, b.y, b.wz, Math.max(b.w, b.d));
@@ -83,12 +84,15 @@ export const Game = {
   // aplica as configurações na hora (fromConfig = já foram salvas)
   applySettings(fromConfig = false) {
     const s = Config.s;
-    applyGraphics(s);
+    // só refaz os gráficos quando algo de gráfico mudou (volume, indicadores e minimapa não pesam)
+    const gk = ['renderScale', 'maxRes', 'shadows', 'textures', 'ao', 'reflections', 'water', 'lighting', 'aa', 'fog', 'motionBlur', 'dof'].map((k) => s[k]).join('|');
+    if (gk !== this.gfxKey) { this.gfxKey = gk; applyGraphics(s); }
     BRender.settings = s; Traffic.settings = s; Peds.settings = s; Props.settings = s; Sim.settings = s; FX.settings = s;
     BRender.dirty = true; BRender.lastSort = -1; Props.markDirty();
     Audio.applyVolumes();
     Weather.force(s.clima);
     if (!fromConfig) saveConfig();
+    Bus.emit('config', s);
   },
   updateZoneTex() {
     const tex = U.uZones.value, d = tex.image.data;
@@ -146,6 +150,9 @@ export const Game = {
     this.fpsAcc += dt; this.fpsN++;
     if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
     updateCamera(dt);
+    // plano de corte perto acompanha o zoom: mais precisão de profundidade (sem "chuvisco" nas janelas)
+    const nearP = Math.min(40, Math.max(0.5, Cam.dist * 0.04));
+    if (Math.abs(R.camera.near - nearP) > nearP * 0.08) { R.camera.near = nearP; R.camera.updateProjectionMatrix(); }
     U.uTime.value = now;
     if (!this.running) {
       Weather.frame(dt);

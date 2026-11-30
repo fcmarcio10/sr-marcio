@@ -1,7 +1,7 @@
 // Construções no mapa: colocar, remover, estado (obra, pronta, abandonada, incêndio) e desenho em instâncias.
 import * as THREE from 'three';
 import { TILE, GRID } from '../core/config.js';
-import { G, idx, inb, cx, cz, tileMaxH, tileSlope, isUnlocked } from '../core/state.js';
+import { G, idx, inb, cx, cz, tileMaxH, tileSlope, isUnlocked, hIdx, updateWaterTile } from '../core/state.js';
 import { MODEL_BY_ID } from './catalog.js';
 import { buildModelGeometry, buildLodGeometry } from './procgen.js';
 import { makeBuildingMaterial } from '../engine/materials.js';
@@ -71,6 +71,7 @@ export function bestFace(model, x, z) {
 export function placeBuilding(model, x, z, face, opts = {}) {
   const [tw, td] = footprint(model, face);
   const id = G.nextBld++;
+  if (!opts.semTerraplanagem) levelGround(x, z, tw, td);
   let baseH = -1e9;
   for (let a = 0; a < tw; a++) for (let b = 0; b < td; b++) baseH = Math.max(baseH, tileMaxH(x + a, z + b));
   const b = {
@@ -93,6 +94,32 @@ export function placeBuilding(model, x, z, face, opts = {}) {
   BRender.dirtyBld(b);
   Bus.emit('building-added', b);
   return b;
+}
+
+// Terraplanagem automática: corta e aterra o lote para a construção ficar no nível do chão.
+// Cantos encostados em via, água ou outra construção ficam como estão (não estraga o vizinho).
+export function levelGround(x, z, tw, td) {
+  const free = [], all = [];
+  for (let j = z; j <= z + td; j++) for (let i = x; i <= x + tw; i++) {
+    let locked = false;
+    for (let b = -1; b <= 0 && !locked; b++) for (let a = -1; a <= 0; a++) {
+      const xx = i + a, zz = j + b;
+      if (!inb(xx, zz)) continue;
+      const inside = xx >= x && xx < x + tw && zz >= z && zz < z + td;
+      const t = idx(xx, zz);
+      if (G.road[t] || G.water[t] || (!inside && G.bld[t] >= 0)) { locked = true; break; }
+    }
+    const k = hIdx(i, j);
+    all.push(k);
+    if (!locked) free.push(k);
+  }
+  if (!free.length) return 0;
+  let sum = 0; for (const k of all) sum += G.heights[k];
+  const target = Math.max(0.3, sum / all.length);
+  let moved = 0;
+  for (const k of free) { moved += Math.abs(G.heights[k] - target); G.heights[k] = target; }
+  for (let a = -1; a <= tw; a++) for (let b = -1; b <= td; b++) if (inb(x + a, z + b)) updateWaterTile(x + a, z + b);
+  return moved;
 }
 
 export function removeBuilding(id, reason = 'demolida') {

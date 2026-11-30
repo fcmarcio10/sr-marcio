@@ -1,6 +1,6 @@
 // Painel de informações (construção, via, pessoa, veículo) e janelas (orçamento, estatísticas,
 // transporte, metas, expansão, configurações).
-import { GRID, ROAD_TYPES, ZONES, SECTORS, SECTOR, TILE, HALF, GRAPHICS_PRESETS, REGIONS, SCENARIOS } from '../core/config.js';
+import { GRID, ROAD_TYPES, ZONES, SECTORS, SECTOR, TILE, HALF, REGIONS, SCENARIOS } from '../core/config.js';
 import { G, idx, cx, cz, tileH } from '../core/state.js';
 import { fmtMoney, fmtInt, fmtPct, Bus } from '../core/util.js';
 import { MODEL_BY_ID, CAT_NOMES } from '../buildings/catalog.js';
@@ -18,6 +18,9 @@ import { GOALS, Objectives } from '../sim/objectives.js';
 import { Overlay } from './overlays.js';
 import { ICON } from './icons.js';
 import { ctrlName } from './tools.js';
+import { Config, saveConfig, applyPreset, resetConfig, PRESETS } from '../core/settings.js';
+import { Audio } from '../audio/audio.js';
+import { TIPOS } from '../env/weather.js';
 import { centerOn } from '../engine/camera.js';
 
 const ST_NOMES = { [ST_OBRA]: 'Em obra', [ST_OK]: 'Funcionando', [ST_ABAND]: 'Abandonada', [ST_FOGO]: 'Pegando fogo', [ST_RUINA]: 'Em ruínas' };
@@ -221,6 +224,7 @@ export const Windows = {
     this.ui = ui;
     this.el = document.getElementById('windows');
     this.el.addEventListener('input', (e) => this.onInput(e));
+    this.el.addEventListener('change', (e) => { if (e.target.type === 'range' && e.target.dataset.cfg) this.onInput(e); });
     this.el.addEventListener('click', (e) => this.onClick(e));
   },
   toggle(id) { if (this.open === id) this.close(); else this.show(id); },
@@ -246,14 +250,18 @@ export const Windows = {
     const t = e.target;
     if (t.dataset.tax) { G.taxes[t.dataset.tax] = +t.value; t.parentElement.lastElementChild.textContent = t.value + '%'; }
     if (t.dataset.bud) { G.budget[t.dataset.bud] = +t.value; t.parentElement.lastElementChild.textContent = t.value + '%'; S.dirtyCov = true; S.dirtyNet = true; }
-    if (t.dataset.gfx) {
-      const st = this.ui.game.settings;
-      const k = t.dataset.gfx;
-      st[k] = t.type === 'checkbox' ? t.checked : (k === 'preset' ? t.value : +t.value);
-      if (k === 'preset' && t.value !== 'personalizada') Object.assign(st, GRAPHICS_PRESETS[t.value]);
-      else if (k !== 'preset') st.preset = 'personalizada';
-      this.ui.game.applySettings();
-      this.render();
+    if (t.dataset.cfg) {
+      const st = Config.s, k = t.dataset.cfg;
+      let v = t.type === 'checkbox' ? t.checked : t.value;
+      if (t.dataset.num) v = +v;
+      if (k === 'preset') { if (v !== 'personalizada') applyPreset(v); else { st.preset = v; saveConfig(); } }
+      else { st[k] = v; if (t.dataset.gfx2) st.preset = 'personalizada'; saveConfig(); }
+      Audio.ui('click');
+      if (t.type !== 'range' || e.type === 'change') this.render(); else { const o = t.parentElement.lastElementChild; if (o && t.dataset.fmt) o.textContent = FMT[t.dataset.fmt](v); }
+    }
+    if (t.dataset.vol) {
+      Config.s.vol[t.dataset.vol] = +t.value; saveConfig();
+      t.parentElement.lastElementChild.textContent = t.value + '%';
     }
     if (t.dataset.linename) { const l = G.lines.find((q) => q.id === +t.dataset.linename); if (l) l.nome = t.value; }
   },
@@ -262,7 +270,11 @@ export const Windows = {
     if (!a) return;
     const act = a.dataset.act;
     if (act === 'close') this.close();
-    else if (act === 'tab') { this.tab = a.dataset.tab; this.render(); }
+    else if (act === 'tab') { this.tab = a.dataset.tab; Audio.ui('click'); this.render(); }
+    else if (act === 'ctab') { this.ctab = a.dataset.tab; Audio.ui('click'); this.render(); }
+    else if (act === 'preset') { applyPreset(a.dataset.v); Audio.ui('ok'); this.render(); }
+    else if (act === 'reset') { resetConfig(); Audio.ui('ok'); this.ui.notice('Configurações restauradas para o padrão.', 'info'); this.render(); }
+    else if (act === 'mute') { Config.s.mute = !Config.s.mute; saveConfig(); this.render(); }
     else if (act === 'loan') {
       const v = +a.dataset.v;
       G.loans.push({ valor: v, juros: v >= 1000000 ? 0.025 : 0.02, dias: 0 }); G.money += v;
@@ -384,26 +396,67 @@ export const Windows = {
     return [h, 'small'];
   },
   w_config() {
-    const st = this.ui.game.settings;
-    const sel = (v) => (st.preset === v ? 'selected' : '');
-    let h = '<h2>Configurações</h2><div class="sec">Gráficos</div>';
-    h += `<div class="field"><label>Qualidade</label><select data-gfx="preset"><option value="baixa" ${sel('baixa')}>Baixa</option><option value="media" ${sel('media')}>Média</option><option value="alta" ${sel('alta')}>Alta</option><option value="personalizada" ${sel('personalizada')}>Personalizada</option></select></div>`;
-    const rg = (k, n, a, b, s, fmt = (v) => v) => `<div class="slider"><span>${n}</span><input type="range" min="${a}" max="${b}" step="${s}" value="${st[k]}" data-gfx="${k}"><span>${fmt(st[k])}</span></div>`;
-    h += rg('pixelRatio', 'Resolução', 0.5, 2, 0.25, (v) => Math.round(v * 100) + '%');
-    h += `<div class="slider"><span>Sombras</span><select data-gfx="shadows"><option value="0" ${st.shadows == 0 ? 'selected' : ''}>Desligadas</option><option value="1024" ${st.shadows == 1024 ? 'selected' : ''}>Médias</option><option value="2048" ${st.shadows == 2048 ? 'selected' : ''}>Altas</option><option value="4096" ${st.shadows == 4096 ? 'selected' : ''}>Muito altas</option></select><span></span></div>`;
-    h += rg('drawDist', 'Distância de desenho', 400, 2400, 100, (v) => v + ' m');
-    h += rg('lodDist', 'Detalhe dos prédios até', 150, 900, 50, (v) => v + ' m');
-    h += rg('maxCars', 'Veículos na tela', 50, 700, 10);
-    h += rg('maxPeds', 'Pedestres na tela', 50, 800, 10);
-    h += rg('trees', 'Densidade de árvores', 0.2, 1, 0.1, (v) => Math.round(v * 100) + '%');
-    h += `<label class="chk"><input type="checkbox" data-gfx="lightDecals" ${st.lightDecals ? 'checked' : ''}> Luz dos postes e faróis no chão à noite</label>`;
-    h += `<div class="sub">Quadros por segundo agora: ${Math.round(this.ui.game.fps)}</div>`;
-    h += '<div class="sec">Controles</div><div class="kv">';
-    h += '<div>Mover a câmera</div><div>W A S D, setas, ou botão do meio</div><div>Girar e inclinar</div><div>Botão direito + arrastar, Q / E, R / F</div><div>Aproximar</div><div>Roda do mouse, + / -</div><div>Vista de cima</div><div>Tecla V</div><div>Centralizar na cidade</div><div>Tecla Home</div><div>Velocidade</div><div>Espaço pausa, 1, 2, 3</div><div>Girar construção</div><div>Tecla T</div><div>Cancelar ferramenta</div><div>Esc ou botão direito</div>';
-    h += '</div>';
-    return [h];
+    const st = Config.s;
+    const tab = this.ctab || 'graficos';
+    const tabs = [['graficos', 'Gráficos'], ['audio', 'Áudio'], ['jogo', 'Jogo'], ['indicadores', 'Indicadores'], ['controles', 'Controles']];
+    let h = '<h2>Configurações</h2><div class="sub">Tudo muda na hora e fica salvo neste navegador.</div>';
+    h += '<div class="tabs">' + tabs.map(([k, n]) => `<button data-act="ctab" data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('') + '</div>';
+    const opt = (k, list, g = true) => `<select data-cfg="${k}" ${g ? 'data-gfx2="1"' : ''} ${typeof st[k] === 'number' ? 'data-num="1"' : ''}>${list.map(([v, n]) => `<option value="${v}" ${String(st[k]) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    const row = (n, ctl, dica = '') => `<div class="cfg-row"><div><b>${n}</b>${dica ? `<small>${dica}</small>` : ''}</div><div>${ctl}</div></div>`;
+    const rg = (k, a, b, s2, fmt) => `<div class="cfg-rg"><input type="range" min="${a}" max="${b}" step="${s2}" value="${st[k]}" data-cfg="${k}" data-num="1" data-gfx2="1" data-fmt="${fmt}"><span>${FMT[fmt](st[k])}</span></div>`;
+    const chk = (k, g = true) => `<label class="sw"><input type="checkbox" data-cfg="${k}" ${g ? 'data-gfx2="1"' : ''} ${st[k] ? 'checked' : ''}><i></i></label>`;
+    const NQ = [['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']];
+    if (tab === 'graficos') {
+      h += row('Qualidade geral', `<div class="seg">${[['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta'], ['ultra', 'Ultra']].map(([v, n]) => `<button data-act="preset" data-v="${v}" class="${st.preset === v ? 'on' : ''}">${n}</button>`).join('')}${st.preset === 'personalizada' ? '<span class="muted" style="margin-left:8px">Personalizada</span>' : ''}</div>`);
+      h += '<div class="sec">Imagem</div>';
+      h += row('Escala da resolução', rg('renderScale', 0.5, 1.5, 0.05, 'pct'), 'Menos que 100% fica mais leve e menos nítido');
+      h += row('Resolução máxima', opt('maxRes', [[720, '720p'], [1080, '1080p'], [1440, '1440p'], [2160, '4K'], [4320, '8K']]));
+      h += row('Antisserrilhado', opt('aa', [['off', 'Desligado'], ['fxaa', 'FXAA (leve)'], ['msaa', 'MSAA 4x']]));
+      h += row('Limite de quadros por segundo', opt('fpsCap', [[30, '30'], [60, '60'], [90, '90'], [120, '120'], [0, 'Sem limite']], false));
+      h += '<div class="sec">Distância e detalhe</div>';
+      h += row('Distância de desenho', rg('drawDist', 600, 4000, 100, 'm'), 'Prédios, árvores, carros, postes e luzes');
+      h += row('Nível de detalhe (LOD)', opt('lod', [['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto'], ['ultra', 'Ultra']]), 'Até onde os prédios aparecem completos');
+      h += row('Texturas e relevo fino', opt('textures', NQ));
+      h += row('Densidade da vegetação', rg('vegetation', 0.2, 1, 0.05, 'pct'));
+      h += '<div class="sec">Luz e sombras</div>';
+      h += row('Sombras', opt('shadows', [[0, 'Desligadas'], [1024, 'Baixas'], [2048, 'Altas'], [4096, 'Muito altas']]));
+      h += row('Iluminação', opt('lighting', [['baixa', 'Simples'], ['media', 'Com brilho'], ['alta', 'Completa']]), 'Brilho das luzes, faróis e janelas à noite');
+      h += row('Oclusão de ambiente', chk('ao'), 'Cantos e encontros mais escuros, mais realista');
+      h += row('Reflexos', opt('reflections', [['off', 'Desligados'], ['simples', 'Simples'], ['alta', 'Altos']]), 'Céu refletido em vidros, carros e chão molhado');
+      h += row('Qualidade da água', opt('water', NQ));
+      h += '<div class="sec">Clima e efeitos</div>';
+      h += row('Efeitos de clima', opt('weatherFx', NQ), 'Quantidade de gotas de chuva e respingos');
+      h += row('Neblina de distância', chk('fog'));
+      h += row('Desfoque de movimento', chk('motionBlur'), 'Opcional');
+      h += row('Profundidade de campo', chk('dof'), 'Opcional: desfoca o que está longe do centro');
+      h += '<div class="sec">Simulação na tela</div>';
+      h += row('Veículos na tela (máximo)', rg('maxCars', 60, 700, 10, 'n'));
+      h += row('Pedestres na tela (máximo)', rg('maxPeds', 60, 800, 10, 'n'));
+    } else if (tab === 'audio') {
+      const vol = (k, n) => row(n, `<div class="cfg-rg"><input type="range" min="0" max="100" step="1" value="${st.vol[k]}" data-vol="${k}"><span>${st.vol[k]}%</span></div>`);
+      h += row('Som', `<button class="btn ${st.mute ? 'danger' : ''}" data-act="mute">${st.mute ? 'Mudo: ligar o som' : 'Deixar mudo'}</button>`);
+      h += vol('master', 'Volume geral') + vol('music', 'Música') + vol('sfx', 'Efeitos sonoros') + vol('ambient', 'Ambiente urbano') + vol('vehicles', 'Veículos') + vol('weather', 'Clima (chuva, vento, trovão)') + vol('ui', 'Interface');
+      h += `<div class="sub">${Audio.ok ? (Audio.ctx.state === 'running' ? 'Som funcionando.' : 'O som começa depois do primeiro clique na página.') : 'Este navegador não toca sons.'}</div>`;
+    } else if (tab === 'jogo') {
+      h += row('Clima', `<select data-cfg="clima">${[['auto', 'Automático (muda sozinho)'], ...Object.entries(TIPOS).map(([k, t]) => [k, 'Sempre: ' + t.nome])].map(([v, n]) => `<option value="${v}" ${st.clima === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`);
+      h += row('Minimapa', chk('minimap', false), 'Mapa pequeno no canto da tela');
+    } else if (tab === 'indicadores') {
+      h += '<div class="sub">Mostra números de desempenho num canto da tela.</div>';
+      h += row('Quadros por segundo (FPS)', chk('showFps', false));
+      h += row('Memória estimada', chk('showMem', false));
+      h += row('Objetos desenhados', chk('showObjs', false));
+      h += row('Veículos ativos', chk('showVeh', false));
+      h += row('Pedestres ativos', chk('showPeds', false));
+    } else {
+      h += '<div class="kv">';
+      h += '<div>Mover a câmera</div><div>W A S D, setas, ou botão do meio</div><div>Girar e inclinar</div><div>Botão direito + arrastar, Q / E, R / F</div><div>Aproximar</div><div>Roda do mouse, + / -</div><div>Vista de cima</div><div>Tecla V</div><div>Centralizar na cidade</div><div>Tecla Home</div><div>Velocidade</div><div>Espaço pausa, 1, 2, 3</div><div>Girar construção</div><div>Tecla T</div><div>Confirmar demolição</div><div>Enter</div><div>Cancelar ferramenta</div><div>Esc ou botão direito</div>';
+      h += '</div>';
+    }
+    h += '<div class="row" style="margin-top:14px"><button class="btn" data-act="reset">Restaurar padrão</button></div>';
+    return [h, 'w-config'];
   }
 };
+const FMT = { pct: (v) => Math.round(v * 100) + '%', m: (v) => v + ' m', n: (v) => v };
 function sectorPrice() { let n = 0; for (const v of G.unlocked) n += v; return Math.round(60000 * Math.pow(Math.max(1, n - 3), 1.35)); }
 
 // gráfico de linhas simples

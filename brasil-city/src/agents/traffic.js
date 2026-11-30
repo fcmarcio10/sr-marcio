@@ -6,8 +6,9 @@ import { G, cx, cz } from '../core/state.js';
 import { Roads, conn, oneWay, isIntersection, effectiveCtrl, CTRL_SIGNAL, CTRL_STOP, CTRL_ROUND, hasBump, smartSignal, neighbor } from '../roads/roads.js';
 import { findPath, Net } from '../roads/pathfinding.js';
 import { roadSurfaceH } from '../roads/roadmesh.js';
-import { VTYPES, buildVehicleGeometry } from './vehmodels.js';
-import { makeVCMaterial } from '../engine/materials.js';
+import { VTYPES, WHEELS, buildVehicleGeometry, buildWheelGeometry } from './vehmodels.js';
+import { makeVCMaterial, makeCarMaterial } from '../engine/materials.js';
+import { Weather } from '../env/weather.js';
 import { U } from '../engine/materials.js';
 
 const H = TILE / 2;
@@ -220,9 +221,10 @@ export const Traffic = {
     this.clear();
     for (const m of Object.values(this.meshes)) { scene.remove(m); m.dispose(); }
     if (this.glow) { scene.remove(this.glow); scene.remove(this.cones); }
+    if (this.wheelMesh) { scene.remove(this.wheelMesh); this.wheelMesh.dispose(); }
     this.meshes = {};
     this.stats = { spawned: 0, arrived: 0, despawnedStuck: 0, rerouted: 0, totalTime: 0, freeTime: 0 };
-    const mat = makeVCMaterial({ roughness: 0.45, metalness: 0.25 });
+    const mat = makeCarMaterial();
     for (const t of Object.keys(VTYPES)) {
       const g = buildVehicleGeometry(t);
       const cap = t === 'popular' || t === 'sedan' ? 400 : t === 'onibus' ? 120 : 160;
@@ -233,6 +235,11 @@ export const Traffic = {
       scene.add(m);
       this.meshes[t] = m;
     }
+    // rodas separadas, que giram conforme o carro anda
+    const wm = new THREE.InstancedMesh(buildWheelGeometry(), makeVCMaterial({ roughness: 0.7, metalness: 0.2 }), 5200);
+    wm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    wm.count = 0; wm.frustumCulled = false; wm.castShadow = false;
+    scene.add(wm); this.wheelMesh = wm;
     // luzes (faróis, lanternas, sirenes) e manchas de farol no chão à noite
     const lg = new THREE.PlaneGeometry(1, 1); lg.rotateX(-Math.PI / 2);
     const lm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
@@ -262,7 +269,8 @@ export const Traffic = {
       x: 0, z: 0, hx: 0, hz: 1, y: 0, lane: 0, off: 0, seg: null, nseg: null,
       wait: 0, stuck: 0, granted: -1, color: opts.color || randomCarColor(), trip: opts.trip || null,
       kind: opts.kind || 'car', onArrive: opts.onArrive || null, onStop: opts.onStop || null, siren: !!opts.siren,
-      park: opts.park !== false, fade: 1, t0: performance.now(), free: 0, born: G.minute, stopWait: 0, roundEnter: 0, mission: opts.mission || null, line: opts.line || null, passengers: opts.passengers || 0
+      park: opts.park !== false, fade: 1, t0: performance.now(), free: 0, born: G.minute, stopWait: 0, roundEnter: 0, mission: opts.mission || null, line: opts.line || null, passengers: opts.passengers || 0,
+      drv: 0.9 + Math.random() * 0.18, odo: 0, brake: 0, pitch: 0
     };
     // não nasce em cima de outro
     const firstSeg = this.makeSeg(v, 0);
@@ -385,7 +393,8 @@ export const Traffic = {
     const i = seg.i;
     const T = ROAD_TYPES[G.road[i]];
     if (!T) { this.reroute(v, true); return; }
-    let vmax = T.speed / 3.6 * v.VT.speedK * (v.siren ? 1.25 : 1);
+    const wet = Weather.wet, rain = Weather.rain;
+    let vmax = T.speed / 3.6 * v.VT.speedK * (v.siren ? 1.25 : v.drv || 1) * (1 - 0.22 * wet - 0.08 * rain) * (Weather.fog > 0.6 ? 0.85 : 1);
     if (seg.turn || seg.uturn) vmax = Math.min(vmax, seg.uturn ? 3.5 : 6.5);
     if (seg.round) vmax = Math.min(vmax, 6.5);
     if (hasBump(i)) vmax = Math.min(vmax, 3.2);
@@ -400,7 +409,7 @@ export const Traffic = {
     }
     if (!(v.nseg && v.nseg.inter && v.granted !== v.nseg.i)) v.why = '';
     // obstáculos: veículos à frente
-    const look = Math.max(8, v.speed * v.speed / 8 + 10);
+    const look = Math.max(8, v.speed * v.speed / 8 + 10) * (1 + wet * 0.4);
     let gap = this.gapAhead(v, look);
     // cruzamento à frente: pede passagem antes de entrar (só quem está na frente da fila)
     const remSeg = seg.len - v.s;
@@ -429,11 +438,23 @@ export const Traffic = {
       }
     }
     // velocidade desejada
-    const s0 = 1.2;
-    let want = Math.min(vmax, Math.sqrt(2 * 4.0 * Math.max(0, gap - s0)));
-    if (gap < s0) want = 0;
-    if (want > v.speed) v.speed = Math.min(want, v.speed + v.VT.accel * dt);
-    else v.speed = Math.max(want, v.speed - 9 * dt);
+    // distância de segurança cresce com a velocidade e com o chão molhado; freia de forma progressiva
+    const s0 = 1.2 + v.speed * (0.35 + wet * 0.35);
+    const dec = 4.0 * (1 - wet * 0.3);
+    let want = Math.min(vmax, Math.sqrt(2 * dec * Math.max(0, gap - s0)));
+    if (gap < 1.2) want = 0;
+    const prevSp = v.speed;
+    if (want > v.speed) {
+      // arranca forte e vai suavizando perto da velocidade desejada
+      const k = 1 - Math.pow(Math.min(1, v.speed / Math.max(1, vmax)), 3) * 0.6;
+      v.speed = Math.min(want, v.speed + v.VT.accel * k * (1 - wet * 0.2) * dt);
+    } else {
+      const need = v.speed - want;
+      const br = Math.min(9, 2.5 + need * 2.2) * (1 - wet * 0.25);
+      v.speed = Math.max(want, v.speed - br * dt);
+    }
+    v.brake = v.speed < prevSp - 0.4 * dt ? Math.min(1, v.brake + dt * 8) : Math.max(0, v.brake - dt * 4);
+    v.odo += v.speed * dt;
     // anda
     v.s += v.speed * dt;
     // parado no sinal vermelho (ou na fila dele) não conta como travado
@@ -557,8 +578,9 @@ export const Traffic = {
     const counts = {};
     for (const t in this.meshes) counts[t] = 0;
     const night = U.uNight.value;
-    let gl = 0, cn = 0;
+    let gl = 0, cn = 0, wn = 0;
     const drawD2 = (this.settings.drawDist * 0.8) ** 2;
+    const wheelD2 = Math.min(700, this.settings.drawDist * 0.35) ** 2;
     const glowOn = night > 0.05;
     for (const v of this.list) {
       const dx = v.x - camPos.x, dz = v.z - camPos.z;
@@ -569,14 +591,47 @@ export const Traffic = {
       const y = roadSurfaceH(v.x, v.z) + 0.02;
       v.y = y;
       const yaw = Math.atan2(v.hx, v.hz);
+      const near = dx * dx + dz * dz < wheelD2;
+      // acompanha a subida e a descida da rua
+      if (near) {
+        const hl = v.len * 0.45;
+        const yf = roadSurfaceH(v.x + v.hx * hl, v.z + v.hz * hl), yb = roadSurfaceH(v.x - v.hx * hl, v.z - v.hz * hl);
+        const tp = -Math.atan2(yf - yb, hl * 2);
+        v.pitch += (tp - v.pitch) * 0.3;
+      } else v.pitch = 0;
       _o.position.set(v.x, y, v.z);
-      _o.rotation.set(0, yaw, 0);
+      _o.rotation.set(v.pitch + v.brake * 0.012, yaw, 0, 'YXZ');
       const sc = v.parking ? Math.max(0.01, v.fade) : 1;
       _o.scale.set(sc, sc, sc);
       _o.updateMatrix();
       m.setMatrixAt(k, _o.matrix);
       m.setColorAt(k, v.color);
       counts[v.type] = k + 1;
+      if (near && wn < 5150 && !v.parking) {
+        const W = WHEELS[v.type];
+        const ang = -(v.odo / W.r);
+        for (const az of W.axles) for (const sx of W.w ? [-1, 1] : [0]) {
+          _w.position.set(sx * W.w, W.r, az);
+          _w.rotation.set(ang, 0, 0);
+          _w.scale.set(v.type === 'moto' ? 0.12 : W.r > 0.45 ? 0.38 : 0.24, W.r, W.r);
+          _w.updateMatrix();
+          _m2.multiplyMatrices(_o.matrix, _w.matrix);
+          this.wheelMesh.setMatrixAt(wn++, _m2);
+          if (W.r > 0.45 && sx && az < 0) { _w.position.x = sx * (W.w - 0.42); _w.updateMatrix(); _m2.multiplyMatrices(_o.matrix, _w.matrix); this.wheelMesh.setMatrixAt(wn++, _m2); }
+        }
+      }
+      // pisca-alerta: parado no ponto, coletando lixo ou travado há muito tempo
+      const hazard = (v.dwell > 0 || v.stuck > 12) && (performance.now() / 380 | 0) % 2 === 0;
+      if ((v.brake > 0.2 || hazard) && gl < 2380 && !v.parking && dx * dx + dz * dz < wheelD2 * 1.5) {
+        const fx = v.hx, fz = v.hz, rx = -fz, rz = fx, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.2;
+        for (const s of [-1, 1]) {
+          if (v.brake > 0.2) setGlow(this.glow, gl++, v.x - fx * L + rx * W2 * s, y + 0.75, v.z - fz * L + rz * W2 * s, 0.55 + v.brake * 0.25, 1.0 * v.brake, 0.06, 0.04);
+          if (hazard) {
+            setGlow(this.glow, gl++, v.x - fx * L + rx * (W2 + 0.12) * s, y + 0.72, v.z - fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
+            setGlow(this.glow, gl++, v.x + fx * L + rx * (W2 + 0.12) * s, y + 0.62, v.z + fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
+          }
+        }
+      }
       // luzes
       if (glowOn && gl < 2390 && !v.parking) {
         const fx = v.hx, fz = v.hz, rx = -fz, rz = fx;
@@ -623,6 +678,7 @@ export const Traffic = {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
+    this.wheelMesh.count = wn; this.wheelMesh.instanceMatrix.needsUpdate = true;
     this.glow.count = gl; this.glow.instanceMatrix.needsUpdate = true; this.glow.instanceColor.needsUpdate = true;
     this.cones.count = cn; this.cones.instanceMatrix.needsUpdate = true;
     this.cones.material.opacity = 0.32 * night;
@@ -679,3 +735,4 @@ function coneTexture() {
   return t;
 }
 export { laneOffsets, segAt, buildSeg };
+const _w = new THREE.Object3D(), _m2 = new THREE.Matrix4();

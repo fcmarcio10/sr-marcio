@@ -97,14 +97,26 @@ export function makeBuildingMaterial() {
         vec3 gEmis = vec3(0.0); float gH = 0.0; float gBump = 0.0; float gRough = -1.0; float gMetal = -1.0;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
-          float wt = vWin.x;
+          float wt = floor(vWin.x + 0.5);
           float state = vInfo.z;
           int sf = int(vSurf + 0.5);
           vec3 an = abs(vNl);
           bool vert = an.y < 0.3;
           vec2 q = an.x > an.z ? vec2(vLoc.z, vLoc.y) : vec2(vLoc.x, vLoc.y);
           float dq = uDetail;
-          if (vInfo.y < 0.999) { diffuseColor.rgb = mix(vec3(0.62,0.62,0.6), diffuseColor.rgb, 0.25); wt = 0.0; sf = 2; }
+          if (vInfo.y < 0.999) {
+            // obra: estrutura de concreto, andaime de tubos e tela de proteção verde
+            diffuseColor.rgb = mix(vec3(0.62,0.62,0.6), diffuseColor.rgb, 0.25); wt = 0.0; sf = 2;
+            if (vert) {
+              vec2 sg = fract(q / vec2(1.6, 1.5));
+              float tube = 1.0 - step(0.06, sg.x) * step(0.07, sg.y);
+              float diag = step(abs(sg.x - sg.y), 0.04);
+              float net = step(0.35, vInfo.y) * step(0.5, fract(q.y / 6.0 + vInfo.x));
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.42,0.22) * (0.8 + vnoise(q*3.0)*0.3), net * 0.6);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55,0.56,0.58), max(tube, diag) * 0.85);
+              gRough = 0.6; gMetal = max(tube, diag) * 0.5;
+            }
+          }
           if (dq > 0.5) {
             if (sf == 1) {
               // telha cerâmica: fileiras, canal curvo, telhas mais claras/escuras, limo
@@ -193,8 +205,9 @@ export function makeBuildingMaterial() {
               open = step(0.1, f.x) * step(f.x, 0.9) * step(0.35, f.y) * step(f.y, 0.75);
               frame = open;
             }
-            float seed = vInfo.x;
-            float r = hsh(id + vec2(seed*0.137, seed*0.0731) + an.xz*17.0);
+            float seed = floor(vInfo.x + 0.5); // arredonda: a interpolação muda o valor em frações
+            vec2 fq = floor(an.xz * 2.0 + 0.5);
+            float r = hsh(id * 0.731 + vec2(mod(seed, 89.0) * 1.37 + fq.x * 7.0, floor(seed / 89.0) * 2.11 + fq.y * 5.0));
             float litFrac = wt > 2.5 && wt < 3.5 ? 0.92 : 0.55;
             float dayRef = 0.25 + 0.35 * clamp(vLoc.y / 60.0, 0.0, 1.0);
             vec3 glass = wt > 1.5 && wt < 2.5 ? mix(vec3(0.16,0.24,0.32), vec3(0.36,0.48,0.56), dayRef) : vec3(0.12,0.15,0.19) + dayRef*0.14;
@@ -208,7 +221,7 @@ export function makeBuildingMaterial() {
             vec3 gcol = mix(glass * (1.0 - uNight*0.75), warm * 0.25, lit);
             diffuseColor.rgb = mix(diffuseColor.rgb, gcol, frame);
             gEmis = warm * lit * frame * (0.9 + 0.35*hsh(id+7.0));
-            if (frame > 0.5) { gRough = 0.05; gMetal = 0.6; }
+            if (frame > 0.5) { gRough = 0.08; gMetal = 0.5; gBump = 0.0; }
           }
           if (state > 0.5 && state < 1.5) diffuseColor.rgb *= vec3(0.55, 0.5, 0.45);
           if (state > 1.5 && state < 2.5) {
@@ -493,6 +506,7 @@ export function makeTreeMaterial() {
           transformed.z += cos(uTime*1.1 + ph*1.3) * a * 0.7;
         }`);
     sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uRain;')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.45, uRain);`);
   };

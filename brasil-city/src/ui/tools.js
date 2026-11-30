@@ -21,6 +21,8 @@ import { Objectives } from '../sim/objectives.js';
 import { terraform } from '../world/terrain.js';
 import { S } from '../sim/services.js';
 import { Props } from '../env/props.js';
+import { MODEL_BY_ID } from '../buildings/catalog.js';
+import { Audio } from '../audio/audio.js';
 
 const FACE_ROT = [Math.PI, Math.PI / 2, 0, -Math.PI / 2];
 
@@ -47,14 +49,17 @@ export const Tools = {
     dom.addEventListener('pointerleave', () => { this.ui.tip(null); U.uHover.value.set(-1, -1, -1, -1); });
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-      if (e.code === 'Escape') { if (this.tool) { this.set(null); e.stopPropagation(); } }
+      if (e.code === 'Escape') { if (this.pendingDemo) { this.cancelDemo(); e.stopImmediatePropagation(); } else if (this.tool) { this.set(null); e.stopImmediatePropagation(); } }
+      if (e.code === 'Enter' && this.pendingDemo) { e.preventDefault(); this.confirmDemo(); }
       if (e.code === 'KeyT' && this.ghost) { this.rotate(); }
       if (e.code === 'Enter' && this.tool && this.tool.tipo === 'line') this.finishLine();
     });
   },
   set(tool) {
     if (this.tool && this.tool.tipo === 'line') this.clearLine();
+    this.cancelDemo(true);
     this.tool = tool; this.down = null; this.face = undefined;
+    document.body.classList.toggle('demolindo', !!(tool && (tool.tipo === 'demolir' || tool.tipo === 'demolish' || tool.tipo === 'rmroad' || tool.tipo === 'rmtree')));
     this.preview.count = 0;
     if (this.ghost) { R.scene.remove(this.ghost); this.ghost = null; this.ghostKey = ''; }
     U.uGridOn.value = tool ? 1 : 0;
@@ -128,6 +133,14 @@ export const Tools = {
         tipHtml = `<b>${tool.nome}</b><br>${n} construções · ${fmtMoney(n * 500)}`;
       } else if (ty === 'tree') tipHtml = `<b>Plantar árvores</b><br>${fmtMoney(this.countFree(x0, z0, x1, z1) * 30)}`;
       else tipHtml = `<b>${tool.nome}</b>`;
+    } else if (ty === 'demolir') {
+      if (this.pendingDemo && !this.down) { this.ui.tip(this.demoTip(this.pendingDemo) + '<br><span class="muted">Enter ou clique de novo para confirmar · Esc cancela</span>', e.clientX, e.clientY); return; }
+      const a = this.down || t;
+      const x0 = Math.min(a.x, t.x), x1 = Math.max(a.x, t.x), z0 = Math.min(a.z, t.z), z1 = Math.max(a.z, t.z);
+      const sel = this.demoSelect(x0, z0, x1, z1, tool.filtro);
+      this.showDemo(sel);
+      U.uHover.value.set(x0, z0, x1, z1); U.uHoverColor.value.set('#ff4030');
+      tipHtml = this.demoTip(sel) + (sel.n ? '' : '<br><span class="muted">Nada deste tipo aqui</span>');
     } else if (ty === 'place') {
       const m = tool.model;
       let res = canPlace(m, t.x, t.z, { face: this.face });
@@ -163,6 +176,21 @@ export const Tools = {
     const t = this.tileFromEvent(e) || this.hover;
     if (!t) return;
     const tool = this.tool, ty = tool.tipo;
+    if (ty === 'demolir') {
+      const x0 = Math.min(a.x, t.x), x1 = Math.max(a.x, t.x), z0 = Math.min(a.z, t.z), z1 = Math.max(a.z, t.z);
+      const sel = this.demoSelect(x0, z0, x1, z1, tool.filtro);
+      // clicar de novo dentro do que já está marcado confirma
+      if (this.pendingDemo && x0 === x1 && z0 === z1 && this.pendingDemo.has(idx(x0, z0))) { this.confirmDemo(); return; }
+      if (!sel.n) { this.cancelDemo(); return; }
+      this.pendingDemo = sel;
+      this.showDemo(sel);
+      Audio.ui('alerta');
+      const bar = document.getElementById('demobar');
+      bar.innerHTML = `<div><b>Demolir ${this.demoDesc(sel)}?</b><span class="muted">Custo da demolição: ${fmtMoney(sel.cost)}</span></div><button class="btn danger" data-d="ok">Demolir (Enter)</button><button class="btn" data-d="no">Cancelar (Esc)</button>`;
+      bar.classList.remove('hidden');
+      bar.onclick = (ev) => { const b = ev.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'ok') this.confirmDemo(); else this.cancelDemo(); };
+      return;
+    }
     if (ty === 'road') {
       const pts = lPath(a.x, a.z, t.x, t.z);
       const ev = evaluateRoad(pts, tool.road);
@@ -220,10 +248,10 @@ export const Tools = {
       let n = 0;
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const i = idx(x, z);
-        if (ty === 'tree') { if (!G.road[i] && G.bld[i] < 0 && !G.water[i] && !G.tree[i] && isUnlocked(x, z) && G.misc[i] !== 1) { G.tree[i] = 1 + ((x * 7 + z * 13) % 6); n++; } }
+        if (ty === 'tree') { if (!G.road[i] && G.bld[i] < 0 && !G.water[i] && !G.tree[i] && isUnlocked(x, z) && G.misc[i] !== 1) { G.tree[i] = 1 + ((x * 7 + z * 13) % 6) + (tool.mata ? 6 : tool.flora ? 12 : 0); n++; } }
         else if (G.tree[i] && G.misc[i] !== 2) { G.tree[i] = 0; n++; }
       }
-      const cost = n * (ty === 'tree' ? 30 : 10);
+      const cost = n * (ty === 'tree' ? tool.preco : 10);
       if (n) { addMoney(-cost, 'Paisagismo'); Props.markDirty(); Bus.emit('trees-changed'); }
       U.uHover.value.set(-1, -1, -1, -1);
     } else if (ty === 'place') {
@@ -274,6 +302,98 @@ export const Tools = {
         else if (!this.lineStops.includes(i)) { this.lineStops.push(i); this.drawLine(); }
       }
     }
+  },
+  // o que a demolição de cada categoria pode remover
+  demoSelect(x0, z0, x1, z1, f) {
+    const ids = new Set(), tiles = [];
+    let cost = 0;
+    const okB = (m) => {
+      const g = m.svc && m.svc.grupo;
+      if (f === 'res') return m.cat === 'casa' || m.cat === 'resid';
+      if (f === 'com') return m.cat === 'com' || m.cat === 'corp';
+      if (f === 'ind') return m.cat === 'ind';
+      if (f === 'pub') return m.cat === 'pub';
+      if (f === 'infra') return m.cat === 'util';
+      if (f === 'transp') return g === 'Transporte';
+      if (f === 'paisag') return m.cat === 'lazer' && g === 'Paisagismo';
+      return true;
+    };
+    const hw = new Set(G.highwayTiles || []);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      if (!inb(x, z)) continue;
+      const i = idx(x, z);
+      const id = G.bld[i];
+      if (id >= 0 && !ids.has(id)) {
+        const b = G.buildings.get(id), m = b && MODEL_BY_ID(b.m);
+        if (m && okB(m)) { ids.add(id); cost += Math.max(500, Math.round((m.custo || m.valor || 0) * 0.06), Math.round(m.height * 40)); }
+      }
+      if (f === 'transp' && G.road[i] && !hw.has(i)) { tiles.push([i, 'via']); cost += Math.round(ROAD_TYPES[G.road[i]].cost * 0.25); }
+      else if (f === 'transp' && G.stops.has(i)) tiles.push([i, 'ponto']);
+      if (f === 'infra' && G.misc[i] === 1) { tiles.push([i, 'linha']); cost += 15; }
+      if (f === 'paisag' && G.tree[i] && G.misc[i] !== 2 && G.bld[i] < 0) { tiles.push([i, 'arvore']); cost += 10; }
+    }
+    const set = new Set(tiles.map((q) => q[0]));
+    for (const id of ids) { const b = G.buildings.get(id); for (let a = 0; a < b.w; a++) for (let c = 0; c < b.d; c++) set.add(idx(b.x + a, b.z + c)); }
+    return { ids: [...ids], tiles, cost, n: ids.size + tiles.length, has: (i) => set.has(i) };
+  },
+  demoDesc(sel) {
+    const c = { via: 0, ponto: 0, linha: 0, arvore: 0 };
+    for (const [, k] of sel.tiles) c[k]++;
+    const p = [];
+    if (sel.ids.length) { const b0 = G.buildings.get(sel.ids[0]); p.push(sel.ids.length === 1 && b0 ? MODEL_BY_ID(b0.m).nome.toLowerCase() : sel.ids.length + (sel.ids.length === 1 ? ' construção' : ' construções')); }
+    if (c.via) p.push(c.via + (c.via === 1 ? ' lote de via' : ' lotes de via'));
+    if (c.ponto) p.push(c.ponto + (c.ponto === 1 ? ' ponto de ônibus' : ' pontos de ônibus'));
+    if (c.linha) p.push(c.linha + ' trechos de linha de energia');
+    if (c.arvore) p.push(c.arvore + (c.arvore === 1 ? ' árvore' : ' lotes de árvores'));
+    return p.join(', ') || 'nada';
+  },
+  demoTip(sel) { return `<b>${this.tool.nome}</b><br>${sel.n ? this.demoDesc(sel) + ' · ' + fmtMoney(sel.cost) : ''}`; },
+  showDemo(sel) {
+    BRender.setHighlight(sel.ids, 1);
+    if (sel.tiles.length) this.showPath(sel.tiles.map(([i]) => [i % GRID, (i / GRID) | 0]), () => 0xff3020); else this.preview.count = 0;
+  },
+  cancelDemo(silent) {
+    if (!this.pendingDemo && silent) { BRender.setHighlight([]); return; }
+    this.pendingDemo = null;
+    BRender.setHighlight([]);
+    this.preview.count = 0;
+    U.uHover.value.set(-1, -1, -1, -1);
+    const bar = document.getElementById('demobar'); if (bar) bar.classList.add('hidden');
+    if (!silent) Audio.ui('close');
+  },
+  confirmDemo() {
+    const sel = this.pendingDemo;
+    if (!sel) return;
+    if (!canAfford(sel.cost)) { this.ui.notice('Dinheiro insuficiente para demolir.', 'ruim'); Audio.ui('erro'); return; }
+    const desc = this.demoDesc(sel);
+    let moved = 0, left = 0, cx0 = 0, cz0 = 0, nn = 0;
+    for (const id of sel.ids) {
+      const b = G.buildings.get(id);
+      if (!b) continue;
+      cx0 += b.wx; cz0 += b.wz; nn++;
+      const r = Pop.evict(b, true); moved += r.moved; left += r.left;
+      removeBuilding(id, 'demolida');
+    }
+    let roads = false, trees = false;
+    for (const [i, k] of sel.tiles) {
+      const x = i % GRID, z = (i / GRID) | 0;
+      if (!nn) { cx0 += cx(x); cz0 += cz(z); nn++; }
+      if (k === 'via') { if (G.stops.has(i)) Transit.removeStop(i); removeRoad(i); roads = true; }
+      else if (k === 'ponto') Transit.removeStop(i);
+      else if (k === 'linha') { G.misc[i] = 0; S.dirtyNet = true; Props.markDirty(); }
+      else if (k === 'arvore') { G.tree[i] = 0; trees = true; }
+    }
+    if (roads) Bus.emit('roads-changed');
+    if (trees) { Props.markDirty(); Bus.emit('trees-changed'); }
+    if (sel.cost) addMoney(-sel.cost, 'Demolição');
+    if (nn) Audio.play('demolicao', { pos: { x: cx0 / nn, y: 2, z: cz0 / nn }, vol: 0.8, bus: 'sfx', ref: 60 });
+    Audio.ui('demolir');
+    this.ui.notice(`Demolição concluída: ${desc}.${moved ? ' ' + moved + ' pessoas mudaram de casa.' : ''}${left ? ' ' + left + ' saíram da cidade.' : ''}`, 'info');
+    this.game.zoneDirty = true;
+    this.pendingDemo = null;
+    this.cancelDemo(true);
+    const bar = document.getElementById('demobar'); if (bar) bar.classList.add('hidden');
+    this.preview.count = 0; U.uHover.value.set(-1, -1, -1, -1);
   },
   powerOk(x, z) { const i = idx(x, z); return inb(x, z) && !G.road[i] && G.bld[i] < 0 && !G.water[i] && G.misc[i] !== 1 && isUnlocked(x, z); },
   countBuildings(x0, z0, x1, z1) { const s = new Set(); for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const id = G.bld[idx(x, z)]; if (id >= 0) s.add(id); } return s.size; },
