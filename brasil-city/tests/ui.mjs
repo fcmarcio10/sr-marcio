@@ -3,6 +3,7 @@ const out = 'tests/out';
 const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 860 } });
 const p = await ctx.newPage();
+await p.addInitScript((pr) => { if (!localStorage.getItem('brasil-city-config-v2')) localStorage.setItem('brasil-city-config-v2', JSON.stringify({ preset: pr })); }, process.env.PRESET || 'baixa');
 const errs = [];
 p.on('console', m => { if (m.type()==='error') errs.push('console: '+m.text()); });
 p.on('pageerror', e => errs.push('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(0,3).join(' | ')));

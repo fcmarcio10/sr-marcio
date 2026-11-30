@@ -1,47 +1,21 @@
-// Efeitos: fumaça de incêndio e de chaminés, chuva e clima.
+// Efeitos: fumaça de incêndio e de chaminés, vapor de cozinhas, poeira de demolição e gruas nas obras.
+// (a chuva e o clima ficam em env/rain.js e env/weather.js)
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { MODEL_BY_ID } from '../buildings/catalog.js';
 import { ST_FOGO, ST_OK, ST_OBRA } from '../buildings/buildings.js';
-import { U } from '../engine/materials.js';
-import { mulberry32 } from '../core/util.js';
-
-export const Weather = {
-  rain: 0, target: 0, next: 0, rng: mulberry32(8),
-  update(dtGameMin) {
-    this.next -= dtGameMin;
-    if (this.next <= 0) {
-      const h = G.minute / 60;
-      const norte = G.region === 'norte';
-      const p = norte && h > 13 && h < 18 ? 0.55 : G.region === 'sul' ? 0.25 : 0.18;
-      this.target = this.rng() < p ? 0.4 + this.rng() * 0.6 : 0;
-      this.next = 60 + this.rng() * 180;
-    }
-    this.rain += (this.target - this.rain) * Math.min(1, dtGameMin * 0.02);
-    if (this.rain < 0.01) this.rain = 0;
-  }
-};
 
 export const FX = {
   smoke: null, rainMesh: null, cranes: null, settings: null,
   init(scene, settings) {
     this.settings = settings;
-    if (this.group) { scene.remove(this.group); scene.remove(this.rainMesh); scene.remove(this.craneGroup); }
+    if (this.group) { scene.remove(this.group); scene.remove(this.craneGroup); }
     const tex = puffTex();
     const sm = new THREE.SpriteMaterial({ map: tex, color: 0x777777, transparent: true, depthWrite: false, opacity: 0.6 });
     this.smokeMat = sm;
     this.smokePool = [];
     this.group = new THREE.Group(); scene.add(this.group);
-    for (let k = 0; k < 260; k++) { const s = new THREE.Sprite(sm.clone()); s.visible = false; this.group.add(s); this.smokePool.push({ s, life: 0 }); }
-    // chuva
-    const n = 5000;
-    const pos = new Float32Array(n * 6);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.rainMesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xaabbcc, transparent: true, opacity: 0.35 }));
-    this.rainMesh.frustumCulled = false; this.rainMesh.visible = false;
-    this.rainSeeds = new Float32Array(n * 3);
-    for (let k = 0; k < n; k++) { this.rainSeeds[k * 3] = Math.random(); this.rainSeeds[k * 3 + 1] = Math.random(); this.rainSeeds[k * 3 + 2] = Math.random(); }
-    scene.add(this.rainMesh);
+    for (let k = 0; k < 420; k++) { const s = new THREE.Sprite(sm.clone()); s.visible = false; this.group.add(s); this.smokePool.push({ s, life: 0 }); }
     // gruas nas obras de prédios
     const B = new THREE.Group(); scene.add(B); this.craneGroup = B; this.cranes = [];
     this.emitT = 0;
@@ -49,11 +23,12 @@ export const FX = {
   emit(x, y, z, kind) {
     const p = this.smokePool.find((q) => q.life <= 0);
     if (!p) return;
-    p.life = kind === 'fogo' ? 4 : 6; p.max = p.life;
-    p.vx = (Math.random() - 0.5) * 1.2 + 1.2; p.vz = (Math.random() - 0.5) * 1.2; p.vy = kind === 'fogo' ? 4 : 2.5;
-    p.s.position.set(x + (Math.random() - 0.5) * 3, y, z + (Math.random() - 0.5) * 3);
-    p.s.material.color.setHex(kind === 'fogo' ? 0x333333 : 0x9a9a98);
-    p.base = kind === 'fogo' ? 6 : 4;
+    const K = KINDS[kind] || KINDS.chamine;
+    p.life = K.life * (0.8 + Math.random() * 0.4); p.max = p.life;
+    p.vx = (Math.random() - 0.5) * K.spread + K.drift; p.vz = (Math.random() - 0.5) * K.spread; p.vy = K.vy * (0.7 + Math.random() * 0.6);
+    p.s.position.set(x + (Math.random() - 0.5) * K.r, y, z + (Math.random() - 0.5) * K.r);
+    p.s.material.color.setHex(K.cor);
+    p.base = K.base; p.op = K.op; p.grow = K.grow;
     p.s.visible = true;
   },
   update(dt, camPos, simSpeed) {
@@ -67,6 +42,7 @@ export const FX = {
         else if (b.st === ST_OK && Math.random() < 0.25) {
           const m = MODEL_BY_ID(b.m);
           if ((m.g.chamines || m.g.tipo === 'termo' || m.g.tipo === 'incinerador') && (b.workers > 0 || m.svc)) this.emit(b.wx + (m.g.tipo === 'termo' ? -12 : 4), b.y + (m.g.tipo === 'termo' ? 38 : (m.g.h || 8) + 16), b.wz - 8, 'chamine');
+          else if (VAPOR.test(m.nome || '') && b.workers > 0 && Math.random() < 0.5) this.emit(b.wx + 2, b.y + m.height + 0.5, b.wz - 2, 'vapor');
         }
       }
     }
@@ -76,29 +52,15 @@ export const FX = {
       if (p.life <= 0) { p.s.visible = false; continue; }
       const t = 1 - p.life / p.max;
       p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt;
-      const sc = p.base * (1 + t * 3);
+      const sc = p.base * (1 + t * p.grow);
       p.s.scale.set(sc, sc, 1);
-      p.s.material.opacity = 0.55 * (1 - t);
+      p.vy *= 1 - dt * 0.25;
+      p.s.material.opacity = p.op * Math.min(1, t * 8) * (1 - t);
     }
-    // chuva em volta da câmera
-    const rain = Weather.rain;
-    this.rainMesh.visible = rain > 0.03;
-    if (this.rainMesh.visible) {
-      const pos = this.rainMesh.geometry.attributes.position.array;
-      const n = Math.floor(5000 * rain);
-      const R = 260, t = performance.now() / 1000;
-      for (let k = 0; k < 5000; k++) {
-        const o = k * 6;
-        if (k >= n) { pos[o] = pos[o + 3] = 0; pos[o + 1] = pos[o + 4] = -999; pos[o + 2] = pos[o + 5] = 0; continue; }
-        const sx = this.rainSeeds[k * 3], sz = this.rainSeeds[k * 3 + 1], sy = this.rainSeeds[k * 3 + 2];
-        const x = camPos.x + (sx - 0.5) * R * 2, z = camPos.z + (sz - 0.5) * R * 2 - 80;
-        const y = ((sy * 200 - t * 60) % 200 + 200) % 200 + camPos.y - 160;
-        pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = x + 0.4; pos[o + 4] = y - 3.5; pos[o + 5] = z;
-      }
-      this.rainMesh.geometry.attributes.position.needsUpdate = true;
-      this.rainMesh.material.opacity = 0.18 + rain * 0.25;
-    }
-    U.uRain.value = rain;
+  },
+  // nuvem de poeira quando algo é demolido
+  dust(x, y, z, size = 1) {
+    for (let k = 0; k < Math.min(40, 10 + size * 6); k++) this.emit(x + (Math.random() - 0.5) * 8 * size, y + Math.random() * 3, z + (Math.random() - 0.5) * 8 * size, 'poeira');
   },
   // gruas em obras de prédios altos
   updateCranes() {
@@ -113,6 +75,13 @@ export const FX = {
     for (const c of this.cranes) this.craneGroup.add(c);
   }
 };
+const KINDS = {
+  fogo: { life: 4, spread: 1.2, drift: 1.2, vy: 4, r: 3, cor: 0x333333, base: 6, op: 0.6, grow: 3 },
+  chamine: { life: 6, spread: 1.2, drift: 1.2, vy: 2.5, r: 3, cor: 0x9a9a98, base: 4, op: 0.55, grow: 3 },
+  vapor: { life: 2.5, spread: 0.5, drift: 0.4, vy: 1.6, r: 1, cor: 0xe8e8e8, base: 1.2, op: 0.35, grow: 2.5 },
+  poeira: { life: 3.5, spread: 5, drift: 0.6, vy: 2.2, r: 4, cor: 0xb8a88c, base: 5, op: 0.7, grow: 2.2 }
+};
+const VAPOR = /padaria|restaurante|lanchonete|pastel|churrasc|pizzar|bar /i;
 const craneMat = new THREE.MeshLambertMaterial({ color: 0xe0b020 });
 function makeCrane(b, m) {
   const g = new THREE.Group();

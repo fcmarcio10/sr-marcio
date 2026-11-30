@@ -32,51 +32,88 @@ function descSvc(m) {
   return '';
 }
 
+// ferramenta de demolição de cada categoria (filtro pelo tipo do que pode ser removido)
+const DEMO_DESC = {
+  res: 'Casas, sobrados e prédios de moradia. Os moradores tentam mudar para outra casa.',
+  com: 'Lojas, comércios, escritórios e prédios corporativos.',
+  ind: 'Galpões, fábricas e indústrias.',
+  pub: 'Escolas, postos de saúde, delegacias, bombeiros e prédios públicos.',
+  infra: 'Usinas, estações de água e esgoto, aterros, subestações e linhas de energia.',
+  transp: 'Ruas, avenidas, pontes, pontos de ônibus, terminais e estacionamentos.',
+  paisag: 'Árvores, praças, parques, quadras e campos.'
+};
+export const demolirTool = (f, nome) => ({ id: 'd_' + f, tipo: 'demolir', filtro: f, nome: 'Demolir: ' + nome, preco: 0, cor: '#8a3a3a', icon: ICON.demolir, desc: 'Clique ou arraste para escolher. ' + DEMO_DESC[f] + ' Confirme com Enter ou no botão.' });
+const win = (w, nome, icon, desc, extra = {}) => ({ id: 'w_' + w + (extra.tab || ''), tipo: 'janela', janela: w, nome, preco: 0, cor: '#3a4a5a', icon, desc, ...extra });
+const sec = (label, items) => items.map((t, k) => (k === 0 ? { ...t, sec: label } : t));
+
 export function buildCategories() {
-  const roads = Object.values(ROAD_TYPES).map((t) => ({ id: 'r_' + t.key, tipo: 'road', road: t.id, nome: t.nome, preco: t.cost, unidade: '/lote', cor: '#4a5560', icon: ICON.vias, desc: `${t.lanes.length * 2} faixas, ${t.speed} km/h. Pontes: atravesse a água em linha reta (4x o preço).` }));
-  const svcGroups = ['Energia', 'Água e esgoto', 'Saúde', 'Educação', 'Segurança', 'Emergência', 'Limpeza urbana'];
-  const svc = svcGroups.map((g) => ({ nome: g, items: MODELS.filter((m) => m.svc && m.svc.grupo === g && (m.cat === 'pub' || m.cat === 'util')).map(placeTool) }));
-  svc[0].items.push({ id: 'power', tipo: 'power', nome: 'Linha de energia', preco: 60, unidade: '/lote', cor: '#d49a12', icon: ICON.energia, desc: 'Leva energia por terrenos sem rua. Arraste para desenhar.' });
+  const roadT = (t) => ({ id: 'r_' + t.key, tipo: 'road', road: t.id, nome: t.nome, preco: t.cost, unidade: '/lote', cor: '#4a5560', icon: ICON.vias, desc: `${t.lanes.length * 2} faixas, ${t.speed} km/h. Pontes: atravesse a água em linha reta (4x o preço).` });
+  const RT = Object.values(ROAD_TYPES);
+  const byGroup = (g) => MODELS.filter((m) => m.svc && m.svc.grupo === g && (m.cat === 'pub' || m.cat === 'util')).map(placeTool);
+  const lazer = MODELS.filter((m) => m.cat === 'lazer' && m.svc.grupo === 'Paisagismo');
+  const transp = MODELS.filter((m) => m.svc && m.svc.grupo === 'Transporte');
+  const power = { id: 'power', tipo: 'power', nome: 'Linha de energia', preco: 60, unidade: '/lote', cor: '#d49a12', icon: ICON.energia, desc: 'Leva energia por terrenos sem rua. Arraste para desenhar.' };
+  const dezone = { id: 'dezone', tipo: 'dezone', nome: 'Remover zona', preco: 0, cor: '#555', icon: ICON.zonas, desc: 'Arraste para tirar o zoneamento (não derruba nada).' };
   return [
-    { id: 'vias', nome: 'Vias', icon: ICON.vias, groups: [
-      { nome: 'Vias', items: roads },
+    { id: 'construcao', nome: 'Construção', icon: ICON.construcoes, groups: [
+      { nome: 'Residencial', items: [...[1, 2, 3].map(zoneTool), dezone, demolirTool('res', 'residências')] },
+      { nome: 'Comercial', items: [...[4, 5, 7, 8].map(zoneTool), dezone, demolirTool('com', 'comércio')] },
+      { nome: 'Industrial', items: [...[6].map(zoneTool), dezone, demolirTool('ind', 'indústrias')] },
+      { nome: 'Serviços públicos', items: [
+        ...sec('Saúde', byGroup('Saúde')), ...sec('Educação', byGroup('Educação')), ...sec('Segurança', byGroup('Segurança')),
+        ...sec('Emergência', byGroup('Emergência')), ...sec('Prédios públicos', MODELS.filter((m) => m.svc && m.svc.grupo === 'Construções').map(placeTool)),
+        ...sec('Área pública', [zoneTool(9)]),
+        { ...demolirTool('pub', 'serviços públicos'), sec: 'Remover' }
+      ] },
+      { nome: 'Infraestrutura', items: [
+        ...sec('Energia', [...byGroup('Energia'), power]), ...sec('Água e esgoto', byGroup('Água e esgoto')), ...sec('Limpeza urbana', byGroup('Limpeza urbana')),
+        { ...demolirTool('infra', 'infraestrutura'), sec: 'Remover' }
+      ] }
+    ] },
+    { id: 'transporte', nome: 'Transporte', icon: ICON.transporte, groups: [
+      { nome: 'Estradas', items: [...RT.filter((t) => t.key === 'rua' || t.key === 'coletora').map(roadT), demolirTool('transp', 'vias e transporte')] },
+      { nome: 'Avenidas', items: [...RT.filter((t) => t.key === 'avenida' || t.key === 'grande').map(roadT), demolirTool('transp', 'vias e transporte')] },
+      { nome: 'Rodovias', items: [...RT.filter((t) => t.key === 'rodovia').map(roadT), demolirTool('transp', 'vias e transporte')] },
       { nome: 'Trânsito', items: [
         { id: 'oneway', tipo: 'oneway', nome: 'Mão única', preco: 0, cor: '#4a5560', icon: ICON.sentido, desc: 'Arraste no sentido desejado. Clique numa via de mão única para voltar à mão dupla.' },
         { id: 'ctrl', tipo: 'ctrl', nome: 'Cruzamento: semáforo, PARE ou rotatória', preco: 0, cor: '#4a5560', icon: ICON.semaforo, desc: 'Clique num cruzamento para trocar: automático, semáforo temporizado, semáforo inteligente, PARE, rotatória.' },
-        { id: 'bump', tipo: 'bump', nome: 'Lombada', preco: 300, cor: '#c8a018', icon: ICON.lombada, desc: 'Reduz a velocidade dos carros (menos ruído e acidentes).' }
+        { id: 'bump', tipo: 'bump', nome: 'Lombada', preco: 300, cor: '#c8a018', icon: ICON.lombada, desc: 'Reduz a velocidade dos carros (menos ruído e acidentes).' },
+        demolirTool('transp', 'vias e transporte')
       ] },
-      { nome: 'Remover', items: [{ id: 'rmroad', tipo: 'rmroad', nome: 'Remover via', preco: 0, cor: '#8a3a3a', icon: ICON.demolir, desc: 'Arraste sobre as vias para remover.' }] }
+      { nome: 'Ônibus', items: [
+        { id: 'stop', tipo: 'stop', nome: 'Ponto de ônibus com abrigo', preco: 2500, cor: '#1e88a5', icon: ICON.ponto, desc: 'Clique numa rua (não pode na rodovia). Clique de novo para remover.' },
+        { id: 'line', tipo: 'line', nome: 'Criar linha de ônibus', preco: 0, cor: '#1e88a5', icon: ICON.linha, desc: 'Clique nos pontos na ordem da linha e aperte Enter para concluir. Cada ônibus custa R$ 520/dia.' },
+        win('transporte', 'Linhas de ônibus', ICON.onibus, 'Lista das linhas, ônibus e passageiros.'),
+        demolirTool('transp', 'vias e transporte')
+      ] },
+      { nome: 'Terminais', items: [...transp.filter((m) => m.key !== 'estacionamento').map(placeTool), demolirTool('transp', 'vias e transporte')] },
+      { nome: 'Estacionamentos', items: [...transp.filter((m) => m.key === 'estacionamento').map(placeTool), demolirTool('transp', 'vias e transporte')] }
     ] },
-    { id: 'zonas', nome: 'Zoneamento', icon: ICON.zonas, groups: [
-      { nome: 'Residencial', items: [1, 2, 3].map(zoneTool) },
-      { nome: 'Comércio e serviços', items: [4, 5, 7, 8].map(zoneTool) },
-      { nome: 'Indústria', items: [6].map(zoneTool) },
-      { nome: 'Área pública', items: [9].map(zoneTool) },
-      { nome: 'Remover', items: [{ id: 'dezone', tipo: 'dezone', nome: 'Remover zona', preco: 0, cor: '#555', icon: ICON.demolir, desc: 'Arraste para tirar o zoneamento.' }] }
-    ] },
-    { id: 'servicos', nome: 'Serviços', icon: ICON.servicos, groups: svc },
-    { id: 'construcoes', nome: 'Construções', icon: ICON.construcoes, groups: [{ nome: 'Edifícios públicos', items: MODELS.filter((m) => m.svc && m.svc.grupo === 'Construções').map(placeTool) }] },
-    { id: 'transporte', nome: 'Transporte', icon: ICON.transporte, groups: [{ nome: 'Ônibus', items: [
-      { id: 'stop', tipo: 'stop', nome: 'Ponto de ônibus com abrigo', preco: 2500, cor: '#1e88a5', icon: ICON.ponto, desc: 'Clique numa rua (não pode na rodovia). Clique de novo para remover.' },
-      { id: 'line', tipo: 'line', nome: 'Criar linha de ônibus', preco: 0, cor: '#1e88a5', icon: ICON.linha, desc: 'Clique nos pontos na ordem da linha e aperte Enter para concluir. Cada ônibus custa R$ 520/dia.' },
-      ...MODELS.filter((m) => m.svc && m.svc.grupo === 'Transporte').map(placeTool)
-    ] }] },
     { id: 'paisagismo', nome: 'Paisagismo', icon: ICON.paisagismo, groups: [
-      { nome: 'Lazer', items: MODELS.filter((m) => m.cat === 'lazer' && m.svc.grupo === 'Paisagismo').map(placeTool) },
-      { nome: 'Natureza', items: [
+      { nome: 'Árvores', items: [
         { id: 'tree', tipo: 'tree', nome: 'Plantar árvores', preco: 30, unidade: '/lote', cor: '#3f8f3a', icon: ICON.arvore, desc: 'Arraste para plantar árvores da região. Diminuem o ruído e a poluição.' },
         { id: 'rmtree', tipo: 'rmtree', nome: 'Remover árvores', preco: 10, unidade: '/lote', cor: '#6a5a3a', icon: ICON.demolir, desc: 'Arraste para remover árvores.' }
       ] },
-      { nome: 'Terraplenagem', items: [
-        { id: 't_subir', tipo: 'terra', modo: 'subir', nome: 'Subir terreno', preco: 180, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Clique e arraste para levantar o terreno.' },
-        { id: 't_descer', tipo: 'terra', modo: 'descer', nome: 'Rebaixar terreno', preco: 180, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Clique e arraste para rebaixar (pode criar lagos).' },
-        { id: 't_plano', tipo: 'terra', modo: 'plano', nome: 'Aplainar terreno', preco: 150, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Arraste a partir de um ponto para deixar tudo na mesma altura.' }
-      ] }
+      { nome: 'Vegetação', items: [
+        { id: 'mata', tipo: 'tree', mata: true, nome: 'Mata fechada', preco: 45, unidade: '/lote', cor: '#2d6a2a', icon: ICON.arvore, desc: 'Árvores grandes e juntas. Bom para beira de rio e encostas.' },
+        { id: 'flora', tipo: 'tree', flora: true, nome: 'Arbustos e flores', preco: 20, unidade: '/lote', cor: '#7a9a3a', icon: ICON.paisagismo, desc: 'Arbustos, palmeiras pequenas e árvores floridas da região.' },
+        ...sec('Terreno', [
+          { id: 't_subir', tipo: 'terra', modo: 'subir', nome: 'Subir terreno', preco: 180, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Clique e arraste para levantar o terreno.' },
+          { id: 't_descer', tipo: 'terra', modo: 'descer', nome: 'Rebaixar terreno', preco: 180, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Clique e arraste para rebaixar (pode criar lagos).' },
+          { id: 't_plano', tipo: 'terra', modo: 'plano', nome: 'Aplainar terreno', preco: 150, unidade: '/lote', cor: '#7a6a4a', icon: ICON.terra, desc: 'Arraste a partir de um ponto para deixar tudo na mesma altura.' }
+        ])
+      ] },
+      { nome: 'Praças', items: [...lazer.filter((m) => m.g.tipo === 'praca' || m.g.tipo === 'coreto').map(placeTool), demolirTool('paisag', 'paisagismo')] },
+      { nome: 'Parques', items: [...lazer.filter((m) => m.g.tipo === 'parque' || m.g.tipo === 'campo' || m.g.tipo === 'quadra').map(placeTool), demolirTool('paisag', 'paisagismo')] },
+      { nome: 'Decorativos', items: [...lazer.filter((m) => !['praca', 'coreto', 'parque', 'campo', 'quadra'].includes(m.g.tipo)).map(placeTool), demolirTool('paisag', 'paisagismo')] }
     ] },
-    { id: 'demolir', nome: 'Demolir', icon: ICON.demolir, groups: [{ nome: 'Demolição', items: [
-      { id: 'demolish', tipo: 'demolish', nome: 'Demolir tudo na área', preco: 500, unidade: '/construção', cor: '#8a3a3a', icon: ICON.demolir, desc: 'Construções, vias, árvores, linhas e pontos. Moradores tentam se mudar para outra casa.' },
-      { id: 'demolishB', tipo: 'demolish', soPredios: true, nome: 'Demolir só construções', preco: 500, unidade: '/construção', cor: '#8a3a3a', icon: ICON.casa, desc: 'Remove só as construções, mantendo vias e árvores.' }
-    ] }] }
+    { id: 'admin', nome: 'Administração', icon: ICON.orcamento, groups: [
+      { nome: 'Economia', items: [win('orcamento', 'Orçamento e impostos', ICON.orcamento, 'Receitas, despesas, impostos e empréstimos.')] },
+      { nome: 'População', items: [win('stats', 'População', ICON.pessoas, 'Habitantes, idade, estudo e mudanças.', { tab: 'pop' }), win('stats', 'Empregos e demanda', ICON.emprego, 'Desemprego, vagas e demanda de cada zona.', { tab: 'emp' })] },
+      { nome: 'Serviços', items: [win('stats', 'Serviços', ICON.servicos, 'Energia, água, saúde, educação, segurança e lixo.', { tab: 'svc' }), win('transporte', 'Transporte público', ICON.onibus, 'Linhas de ônibus e passageiros.')] },
+      { nome: 'Estatísticas', items: [win('stats', 'Estatísticas', ICON.stats, 'Gráficos da cidade ao longo do tempo.'), win('metas', 'Metas', ICON.metas, 'Objetivos da carreira e marcos da cidade.')] },
+      { nome: 'Informações', items: [win('camadas', 'Camadas de informação', ICON.camadas, 'Mapas de energia, água, trânsito, poluição, crime, valor do terreno...'), win('expandir', 'Expandir a cidade', ICON.expandir, 'Comprar novas áreas do mapa.')] }
+    ] }
   ];
 }
 function zoneTool(z) {

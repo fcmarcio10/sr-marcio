@@ -145,7 +145,7 @@ class Group {
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
 export const BRender = {
-  scene: null, material: null, groups: new Map(), lodGroups: new Map(), dirty: true, cam: null, settings: null, lastSort: 0, meshes: [],
+  scene: null, material: null, groups: new Map(), lodGroups: new Map(), dirty: true, hl: new Map(), cam: null, settings: null, lastSort: 0, meshes: [],
   init(scene, settings) {
     this.scene = scene; this.settings = settings;
     this.material = makeBuildingMaterial();
@@ -157,6 +157,14 @@ export const BRender = {
     this.groups.clear(); this.lodGroups.clear(); this.dirty = true;
   },
   dirtyBld() { this.dirty = true; },
+  // destaque: 1 = vermelho (vai ser demolida), 2 = azul (selecionada)
+  setHighlight(ids, kind = 1) {
+    const before = [...this.hl.keys()].join(',') + ':' + [...this.hl.values()].join('');
+    this.hl.clear();
+    for (const id of ids || []) this.hl.set(id, kind);
+    const after = [...this.hl.keys()].join(',') + ':' + [...this.hl.values()].join('');
+    if (before !== after) { this.dirty = true; this.lastSort = -1; }
+  },
   removeBld() { this.dirty = true; },
   group(model, variant, lod) {
     const key = model.id * 4 + variant;
@@ -177,7 +185,10 @@ export const BRender = {
       if (d2 > drawD2) continue;
       const model = MODEL_BY_ID(b.m);
       const key = model.id * 4 + b.variant;
-      const lod = d2 > lodD2 && model.height < 60 ? true : d2 > lodD2 * 2.2;
+      // histerese: quem já está simplificado só volta ao detalhado 15% mais perto (sem "pipocar")
+      const k2 = b._lod ? 0.72 : 1;
+      const lod = d2 > lodD2 * k2 && model.height < 60 ? true : d2 > lodD2 * 2.2 * k2;
+      b._lod = lod;
       const map = lod ? lodLists : lists;
       let l = map.get(key); if (!l) { l = { model, variant: b.variant, items: [] }; map.set(key, l); }
       l.items.push(b);
@@ -196,7 +207,7 @@ export const BRender = {
         tmpM.compose(tmpP, tmpQ, tmpS);
         g.mesh.setMatrixAt(k, tmpM);
         const state = b.st === ST_ABAND || b.st === ST_RUINA ? 1 : b.st === ST_FOGO ? 2 : (!b.pw ? 3 : 0);
-        g.info.setXYZW(k, b.seed, b.st === ST_OBRA ? Math.min(0.998, b.prog) : 1, state, 0);
+        g.info.setXYZW(k, b.seed, b.st === ST_OBRA ? Math.min(0.998, b.prog) : 1, state, this.hl.get(b.id) || 0);
         g.ids[k] = b.id;
         k++;
       }

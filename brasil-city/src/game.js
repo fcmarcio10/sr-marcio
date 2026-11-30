@@ -1,17 +1,22 @@
-// Junta tudo: cena 3D, mapa, simulação e o laço principal do jogo.
+// Junta tudo: cena 3D, mapa, simulação, clima, chuva, sons e o laço principal do jogo.
 import * as THREE from 'three';
-import { GRID, ZONES, GRAPHICS_PRESETS } from './core/config.js';
+import { GRID, ZONES, TILE, HALF } from './core/config.js';
 import { G, idx } from './core/state.js';
 import { Bus, hexToRgb } from './core/util.js';
-import { initRenderer, updateSky, fitShadow, R, applyGraphics } from './engine/renderer.js';
+import { Config, loadConfig, saveConfig, onConfig } from './core/settings.js';
+import { initRenderer, updateSky, fitShadow, R, applyGraphics, render } from './engine/renderer.js';
 import { initCamera, updateCamera, Cam, centerOn } from './engine/camera.js';
 import { U } from './engine/materials.js';
 import { TerrainRenderer } from './world/terrainmesh.js';
 import { RoadRenderer } from './roads/roadmesh.js';
 import { Roads } from './roads/roads.js';
-import { BRender } from './buildings/buildings.js';
+import { BRender, ST_OBRA } from './buildings/buildings.js';
+import { MODEL_BY_ID } from './buildings/catalog.js';
 import { Props } from './env/props.js';
-import { FX, Weather } from './env/fx.js';
+import { FX } from './env/fx.js';
+import { Weather } from './env/weather.js';
+import { Rain } from './env/rain.js';
+import { Audio } from './audio/audio.js';
 import { Traffic } from './agents/traffic.js';
 import { Peds } from './agents/peds.js';
 import { Sim } from './sim/sim.js';
@@ -20,29 +25,34 @@ import { Incidents } from './sim/incidents.js';
 import { Pop } from './sim/population.js';
 import { addMoney } from './sim/economy.js';
 
+const FPS_CAPS = { 30: 30, 60: 60, 90: 90, 120: 120, 0: 0 };
+
 export const Game = {
-  settings: null, terrain: null, roads: null, running: false, last: 0, frames: 0, fps: 60, fpsAcc: 0, fpsN: 0,
-  zoneDirty: true, onFrame: [], started: false,
-  loadSettings() {
-    let s = null;
-    try { s = JSON.parse(localStorage.getItem('brasil-city-graficos') || 'null'); } catch (_) { s = null; }
-    const preset = (s && s.preset) || 'media';
-    this.settings = Object.assign({ preset }, GRAPHICS_PRESETS[preset === 'personalizada' ? 'media' : preset], s || {});
-    return this.settings;
-  },
-  saveSettings() { try { localStorage.setItem('brasil-city-graficos', JSON.stringify(this.settings)); } catch (_) { /* sem armazenamento */ } },
+  terrain: null, roads: null, running: false, last: 0, frames: 0, fps: 60, fpsAcc: 0, fpsN: 0,
+  zoneDirty: true, onFrame: [], started: false, lastDraw: 0, ambT: 0, amb: null,
+  get settings() { return Config.s; },
+  loadSettings() { return loadConfig(); },
+  saveSettings() { saveConfig(); },
   initEngine() {
     if (this.started) return;
     this.started = true;
-    this.loadSettings();
-    initRenderer(document.getElementById('view'), this.settings);
+    loadConfig();
+    initRenderer(document.getElementById('view'), Config.s);
     initCamera(R.camera, R.renderer.domElement);
     this.terrain = new TerrainRenderer(R.scene);
     this.roads = new RoadRenderer(R.scene);
-    BRender.init(R.scene, this.settings);
+    BRender.init(R.scene, Config.s);
+    Rain.init(R.scene, R.camera);
+    Audio.init();
+    Weather.force(Config.s.clima);
+    Weather.lightningCb = (d) => { R.flashLight.intensity = 6; Audio.thunder(d); };
+    onConfig(() => this.applySettings(true));
     Bus.on('roads-changed', () => { Props.markDirty(); S.dirtyNet = true; S.dirtyCov = true; });
     Bus.on('building-added', (b) => { S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); this.terrain.markTile(b.x, b.z); FX.cranesDirty = true; });
-    Bus.on('building-removed', ({ b }) => { S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); this.terrain.markTile(b.x, b.z); BRender.dirty = true; FX.cranesDirty = true; });
+    Bus.on('building-removed', ({ b, reason }) => {
+      S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); this.terrain.markTile(b.x, b.z); BRender.dirty = true; FX.cranesDirty = true;
+      if (reason === 'demolida' && FX.group) FX.dust(b.wx, b.y, b.wz, Math.max(b.w, b.d));
+    });
     Bus.on('building-done', () => { BRender.dirty = true; FX.cranesDirty = true; });
     Bus.on('stops-changed', () => Props.markDirty());
     Bus.on('maps-updated', () => { if (this.mapsN++ % 6 === 0) this.roads && Roads.dirtyChunks.size === 0 && this.refreshSidewalks(); });
@@ -52,28 +62,33 @@ export const Game = {
   },
   // monta a cena para a cidade atual (nova ou carregada)
   buildWorld() {
-    // limpa o que havia
-    Traffic.init(R.scene, this.settings);
-    Peds.init(R.scene, this.settings);
+    const s = Config.s;
+    Traffic.init(R.scene, s);
+    Peds.init(R.scene, s);
     BRender.clear();
     this.terrain.buildAll();
     for (let c = 0; c < this.roads.meshes.length; c++) Roads.dirtyChunks.add(c);
     this.roads.update(999);
-    Props.init(R.scene, this.settings);
-    FX.init(R.scene, this.settings);
+    Props.init(R.scene, s);
+    FX.init(R.scene, s);
     Incidents.clear();
     this.zoneDirty = true;
-    Sim.init(this.settings);
+    Sim.init(s);
     BRender.update(R.camera.position, 0, true);
     Props.update(Cam.target, true);
+    if (Config.s.clima !== 'auto') Weather.force(Config.s.clima);
     this.running = true;
   },
   refreshSidewalks() { for (let c = 0; c < this.roads.meshes.length; c++) Roads.dirtyChunks.add(c); },
-  applySettings() {
-    applyGraphics(this.settings);
-    BRender.settings = this.settings; Traffic.settings = this.settings; Peds.settings = this.settings; Props.settings = this.settings; Sim.settings = this.settings; FX.settings = this.settings;
-    BRender.dirty = true; Props.markDirty();
-    this.saveSettings();
+  // aplica as configurações na hora (fromConfig = já foram salvas)
+  applySettings(fromConfig = false) {
+    const s = Config.s;
+    applyGraphics(s);
+    BRender.settings = s; Traffic.settings = s; Peds.settings = s; Props.settings = s; Sim.settings = s; FX.settings = s;
+    BRender.dirty = true; BRender.lastSort = -1; Props.markDirty();
+    Audio.applyVolumes();
+    Weather.force(s.clima);
+    if (!fromConfig) saveConfig();
   },
   updateZoneTex() {
     const tex = U.uZones.value, d = tex.image.data;
@@ -88,21 +103,60 @@ export const Game = {
     tex.needsUpdate = true;
     this.zoneDirty = false;
   },
+  // o que existe em volta do ponto que a câmera olha (para os sons de ambiente)
+  ambientAround(x, z) {
+    const tx = Math.floor((x + HALF) / TILE), tz = Math.floor((z + HALF) / TILE);
+    const R0 = 14;
+    let n = 0, com = 0, obra = 0, ind = 0, wat = 0, tree = 0, bld = 0, road = 0;
+    for (let b = -R0; b <= R0; b += 2) for (let a = -R0; a <= R0; a += 2) {
+      const X = tx + a, Z = tz + b;
+      if (X < 0 || Z < 0 || X >= GRID || Z >= GRID) continue;
+      const i = idx(X, Z); n++;
+      const w = 1 / (1 + (a * a + b * b) / 40);
+      if (G.water[i]) wat += w;
+      if (G.tree[i]) tree += w;
+      if (G.road[i]) road += w;
+      const id = G.bld[i];
+      if (id >= 0) {
+        const B = G.buildings.get(id);
+        if (B) {
+          bld += w;
+          const m = MODEL_BY_ID(B.m);
+          if (B.st === ST_OBRA) obra += w;
+          else if (m.cat === 'com' || m.cat === 'corp') com += w;
+          else if (m.cat === 'ind' || m.cat === 'util') ind += w;
+        }
+      }
+    }
+    const k = 1 / Math.max(1, n * 0.35);
+    const c = (v) => Math.min(1, v * k * 2.2);
+    const sea = G.scenario === 'litoral' && wat * k > 0.5;
+    return { com: c(com), obra: Math.min(1, obra * k * 6), ind: c(ind), rio: sea ? 0 : c(wat), mar: sea ? c(wat) : 0, mata: c(tree * 0.6), green: Math.min(1, tree * k), urban: Math.min(1, (bld + road * 0.5) * k * 1.4) };
+  },
   loop(t) {
     requestAnimationFrame((tt) => this.loop(tt));
+    // limite de quadros por segundo (30/60/90/120/sem limite)
+    const cap = FPS_CAPS[Config.s.fpsCap] ?? 60;
+    if (cap > 0 && this.lastDraw && t - this.lastDraw < 1000 / cap - 1.5) return;
+    this.lastDraw = t;
     const now = t / 1000;
     let dt = this.last ? now - this.last : 0.016;
     this.last = now;
     if (dt > 0.1) dt = 0.1;
     this.fpsAcc += dt; this.fpsN++;
-    if (this.fpsAcc > 1) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
+    if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
     updateCamera(dt);
-    if (!this.running) { R.renderer.render(R.scene, R.camera); this.frames++; window.__frames = this.frames; return; }
+    U.uTime.value = now;
+    if (!this.running) {
+      Weather.frame(dt);
+      updateSky(G.minute || 600, Cam.target, G.region || 'sudeste', Weather, Cam.dist);
+      render(); this.frames++; window.__frames = this.frames; return;
+    }
     try {
       Sim.tick(dt);
     } catch (e) { console.error(e); }
-    U.uTime.value = now;
-    updateSky(G.minute + Sim.acc, Cam.target, G.region, Weather);
+    Weather.frame(dt);
+    updateSky(G.minute + Sim.acc, Cam.target, G.region, Weather, Cam.dist);
     fitShadow(Cam.dist);
     this.roads.update(3);
     this.terrain.update(2);
@@ -114,12 +168,32 @@ export const Game = {
     Peds.render(R.camera.position);
     FX.update(dt, Cam.target, Sim.speed);
     if (FX.cranesDirty) { FX.cranesDirty = false; FX.updateCranes(); }
+    Rain.update(dt, R.camera, Cam.target, Cam.dist, R.night, Config.s.weatherFx === 'baixa' ? 'baixa' : Config.s.weatherFx === 'media' ? 'media' : 'alta');
+    R.flashLight.intensity = Math.max(0, R.flashLight.intensity - dt * 30);
+    this.updateAudio(dt);
     for (const f of this.onFrame) f(dt, now);
-    R.renderer.render(R.scene, R.camera);
+    render();
     this.frames++;
     window.__frames = this.frames;
+  },
+  updateAudio(dt) {
+    if (!Audio.ok) return;
+    const tg = Cam.target;
+    const h = Math.min(Cam.dist * 0.35, 120);
+    _fwd.set(tg.x - R.camera.position.x, 0, tg.z - R.camera.position.z).normalize();
+    Audio.updateListener({ x: tg.x, y: tg.y + h, z: tg.z }, _fwd);
+    Audio.updateVehicles(Traffic.list, { x: tg.x, z: tg.z, h }, dt, Weather.rain);
+    this.ambT -= dt;
+    if (this.ambT <= 0 || !this.amb) { this.ambT = 0.5; this.amb = this.ambientAround(tg.x, tg.z); }
+    const hour = (G.minute || 0) / 60;
+    const a = this.amb;
+    Audio.updateAmbient({
+      day: R.day, rain: Weather.rain, near: a, zoom: Math.min(1, Math.max(0, (Cam.dist - 60) / 900)),
+      green: a.green, urban: a.urban, hour, dawn: hour > 4.5 && hour < 6.8, wind: Weather.wind
+    });
   },
   focus(x, z, dist) { centerOn(x, z, dist); },
   get pop() { return Pop.count; }
 };
+const _fwd = new THREE.Vector3();
 export { THREE, idx };

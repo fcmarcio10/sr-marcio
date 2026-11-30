@@ -26,7 +26,7 @@ export function mix(a, b, t) {
 
 export class GeoBuilder {
   constructor() {
-    this.p = []; this.n = []; this.c = []; this.w = [];
+    this.p = []; this.n = []; this.c = []; this.w = []; this.s = []; this.surfForce = -1;
     this.rot = 0; this.ox = 0; this.oy = 0; this.oz = 0;
     this.cs = 1; this.sn = 0;
   }
@@ -34,12 +34,40 @@ export class GeoBuilder {
     this.ox = ox; this.oy = oy; this.oz = oz; this.rot = rot;
     this.cs = Math.cos(rot); this.sn = Math.sin(rot);
   }
-  _v(x, y, z, nx, ny, nz, col, w0, w1, w2) {
+  // tipo de superfície forçado (-1 = automático pela cor e inclinação)
+  surface(id) { this.surfForce = id; return this; }
+  _surf(col, ny, win) {
+    if (this.surfForce >= 0) return this.surfForce;
+    const r = col[0], g = col[1], b = col[2];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const sat = mx > 0 ? (mx - mn) / mx : 0;
+    if (win && win[0] === 2) return 5;
+    if (ny > 0.3 && ny < 0.985) {
+      if (r > g * 1.35 && r > b * 1.6 && sat > 0.35) return 1;     // telha de barro
+      if (sat < 0.25 || (b >= r && b > g * 0.9)) return 4;         // telha metálica / fibrocimento
+      return 1;
+    }
+    if (ny >= 0.985) {
+      if (b > r * 1.5 && b > g * 1.05 && sat > 0.4) return 8;       // piscina
+      if (g > r * 1.25 && g > b * 1.2 && sat > 0.3) return 7;       // jardim
+      if (mx < 0.03) return 9;
+      return 2;                                                     // laje
+    }
+    if (Math.abs(ny) < 0.3) {
+      if (!win && sat > 0.3 && b > r * 1.15 && b > 0.08 && mx < 0.55) return 5; // vidro
+      if (r > g * 1.6 && r > b * 2.0 && sat > 0.45 && mx < 0.6) return 3;      // tijolo
+      if (r > g && g > b && sat > 0.4 && mx < 0.12) return 6;                  // madeira
+      if (sat < 0.12 && mx < 0.2) return 2;                                    // concreto aparente
+    }
+    return 0;
+  }
+  _v(x, y, z, nx, ny, nz, col, w0, w1, w2, sf = 0) {
     const cs = this.cs, sn = this.sn;
     this.p.push(this.ox + x * cs + z * sn, this.oy + y, this.oz - x * sn + z * cs);
     this.n.push(nx * cs + nz * sn, ny, -nx * sn + nz * cs);
     this.c.push(col[0], col[1], col[2]);
     this.w.push(w0, w1, w2);
+    this.s.push(sf);
   }
   // quadrilátero a,b,c,d (anti-horário visto de fora)
   quad(a, b, c, d, col, win) {
@@ -52,9 +80,10 @@ export class GeoBuilder {
     const t = win ? win[0] : 0;
     const uv = win ? [[0, win[3]], [win[1], win[3]], [win[1], win[2] + win[3]], [0, win[2] + win[3]]] : [[0, 0], [0, 0], [0, 0], [0, 0]];
     const P = [a, b, c, d];
+    const sf = this._surf(col, ny, win);
     for (const k of [0, 1, 2, 0, 2, 3]) {
       const q = P[k];
-      this._v(q[0], q[1], q[2], nx, ny, nz, col, t, uv[k][0], uv[k][1]);
+      this._v(q[0], q[1], q[2], nx, ny, nz, col, t, uv[k][0], uv[k][1], sf);
     }
   }
   tri(a, b, c, col) {
@@ -63,7 +92,8 @@ export class GeoBuilder {
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
-    for (const q of [a, b, c]) this._v(q[0], q[1], q[2], nx, ny, nz, col, 0, 0, 0);
+    const sf = this._surf(col, ny, null);
+    for (const q of [a, b, c]) this._v(q[0], q[1], q[2], nx, ny, nz, col, 0, 0, 0, sf);
   }
   // Caixa: centro x/z, base y0, largura w (x), altura h, profundidade d (z).
   // o.win: { f, b, l, r } cada um [tipo, larguraCelula, alturaCelula, deslocamentoY] ou um só para todos os lados
@@ -243,6 +273,7 @@ export class GeoBuilder {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aWin', new THREE.Float32BufferAttribute(this.w, 3));
+    g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.s, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;

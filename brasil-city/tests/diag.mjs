@@ -1,0 +1,16 @@
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const preset = process.argv[2] || 'media';
+const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
+const errs=[]; p.on('console', m => { if (m.type()==='error'||m.type()==='warning') errs.push(m.type()+': '+m.text().slice(0,300)); }); p.on('pageerror', e => errs.push('PAGEERR '+e.message+' '+(e.stack||'').split('\n').slice(0,3).join('|')));
+await p.addInitScript((pr) => { localStorage.setItem('brasil-city-config-v2', JSON.stringify({ preset: pr })); }, preset);
+await p.goto('http://localhost:5173/');
+const t0 = Date.now();
+await p.waitForFunction(() => (window.__frames||0) > 5, null, { timeout: 120000 }).catch(()=>errs.push('timeout'));
+console.log('5 frames in', Date.now()-t0);
+await p.evaluate((pr)=>{ window.__bc.applyPreset && window.__bc.applyPreset(pr); }, preset);
+const f0 = await p.evaluate(()=>window.__frames); await p.waitForTimeout(4000); const f1 = await p.evaluate(()=>window.__frames);
+console.log('fps', (f1-f0)/4, await p.evaluate(()=>JSON.stringify(window.__bc.R.stats)));
+await p.screenshot({ path: 'tests/out/diag-'+preset+'.png' });
+console.log(errs.slice(0,20).join('\n'));
+await b.close();

@@ -2,6 +2,7 @@ import { createRequire } from 'module'; const require = createRequire(import.met
 const url = process.argv[2], out = process.argv[3];
 const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
+await p.addInitScript((pr) => { if (!localStorage.getItem('brasil-city-config-v2')) localStorage.setItem('brasil-city-config-v2', JSON.stringify({ preset: pr })); }, process.env.PRESET || 'baixa');
 const errs=[]; p.on('console', m => { if (m.type()==='error' || m.type()==='warning') errs.push(m.type()+': '+m.text()); }); p.on('pageerror', e => errs.push('PAGEERR '+e.message));
 await p.goto(url); 
 await p.waitForFunction(() => (window.__frames||0) > (window.__minFrames||20), null, { timeout: 120000 }).catch(e=>errs.push('timeout'));

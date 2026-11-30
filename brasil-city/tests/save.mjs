@@ -1,6 +1,7 @@
 import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
 const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 1000, height: 700 } });
+await p.addInitScript((pr) => { if (!localStorage.getItem('brasil-city-config-v2')) localStorage.setItem('brasil-city-config-v2', JSON.stringify({ preset: pr })); }, process.env.PRESET || 'baixa');
 p.on('pageerror', e => console.log('PAGEERR '+e.message));
 await p.goto('http://localhost:5173/');
 await p.waitForFunction(() => (window.__frames||0) > 3, null, { timeout: 60000 });

@@ -11,7 +11,7 @@ import { Traffic, updateSignals } from '../agents/traffic.js';
 import { Peds } from '../agents/peds.js';
 import { Transit } from '../agents/transit.js';
 import { Net } from '../roads/pathfinding.js';
-import { Weather, FX } from '../env/fx.js';
+import { Weather } from '../env/weather.js';
 import { Objectives } from './objectives.js';
 import { Bus } from '../core/util.js';
 

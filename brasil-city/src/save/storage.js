@@ -1,6 +1,7 @@
 // Salvamento das cidades no próprio navegador (IndexedDB): criar, salvar, carregar, renomear e excluir.
 import { G, resetState } from '../core/state.js';
 import { Pop } from '../sim/population.js';
+import { Weather } from '../env/weather.js';
 
 const DB = 'brasil-city', STORE = 'cidades', VER = 1;
 function open() {
@@ -38,12 +39,13 @@ export function serialize() {
   }
   data.buildings = blds; data.stops = stops; data.terrainInfo = G.terrainInfo;
   data.pop = Pop.serialize();
+  data.clima = Weather.save();
   return data;
 }
 export function deserialize(data) {
   resetState({ id: data.id, name: data.name, region: data.region, scenario: data.scenario, mode: data.mode, unlimited: data.unlimited, seed: data.seed });
   for (const k of Object.keys(data)) {
-    if (['buildings', 'stops', 'pop'].includes(k)) continue;
+    if (['buildings', 'stops', 'pop', 'clima'].includes(k)) continue;
     G[k] = data[k];
   }
   G.buildings = new Map();
@@ -56,6 +58,7 @@ export function deserialize(data) {
   G.stops = new Map();
   for (const s of data.stops) G.stops.set(s.i, { i: s.i, wait: s.wait || {}, peds: [], waited: 0, served: s.served || 0 });
   Pop.load(data.pop);
+  Weather.load(data.clima);
 }
 
 export const Storage = {
