@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Brasil City</title>
+  <meta name="description" content="Simulador de construção de cidades brasileiras." />
+  <link rel="stylesheet" href="./src/ui/style.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" class="hidden">
+    <header id="topbar">
+      <button id="tb-menu" class="tb-btn" title="Menu (Esc)"></button>
+      <div class="tb-city"><span id="tb-name" title="Clique para renomear"></span><small id="tb-region"></small></div>
+      <div class="tb-stat" id="tb-money" title="Dinheiro em caixa"></div>
+      <div class="tb-stat" id="tb-balance" title="Saldo de ontem (receitas menos despesas)"></div>
+      <div class="tb-stat" id="tb-pop" title="População"></div>
+      <div class="tb-stat" id="tb-unemp" title="Desemprego"></div>
+      <div class="tb-stat" id="tb-hap" title="Satisfação média"></div>
+      <div class="tb-demand" title="Demanda: residencial, comercial, industrial e escritórios">
+        <div class="dm" data-k="res"><i></i><b>R</b></div>
+        <div class="dm" data-k="com"><i></i><b>C</b></div>
+        <div class="dm" data-k="ind"><i></i><b>I</b></div>
+        <div class="dm" data-k="off"><i></i><b>E</b></div>
+      </div>
+      <div class="tb-time"><div id="tb-date"></div><div id="tb-clock"></div></div>
+      <div class="tb-speed" id="tb-speed"></div>
+      <div class="tb-right" id="tb-right"></div>
+    </header>
+
+    <div id="notices"></div>
+    <aside id="info" class="panel hidden"></aside>
+    <div id="windows"></div>
+    <div id="overlay-legend" class="hidden"></div>
+    <div id="mapbox"><canvas id="minimap" width="180" height="180"></canvas></div>
+    <div id="toolhint" class="hidden"></div>
+
+    <footer id="toolbar">
+      <div id="drawer" class="hidden"></div>
+      <nav id="cats"></nav>
+    </footer>
+  </div>
+
+  <div id="tooltip" class="hidden"></div>
+  <div id="menu" class="screen"></div>
+  <div id="loading" class="screen hidden"><div class="ld-box"><div class="ld-logo">Brasil <b>City</b></div><div id="ld-text">Preparando o terreno...</div><div class="ld-bar"><i id="ld-bar"></i></div></div></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

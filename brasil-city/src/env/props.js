@@ -1,0 +1,350 @@
+// Elementos urbanos e paisagem: árvores, postes, fiação aérea, semáforos, placas de PARE,
+// pontos e abrigos de ônibus, linhas de energia. Tudo em instâncias para pesar pouco.
+import * as THREE from 'three';
+import { GRID, TILE, ROAD_TYPES, REGIONS, DX, DZ } from '../core/config.js';
+import { G, idx, inb, cx, cz, heightAt } from '../core/state.js';
+import { GeoBuilder } from '../engine/geobuilder.js';
+import { makeVCMaterial, U } from '../engine/materials.js';
+import { conn, isIntersection, effectiveCtrl, CTRL_SIGNAL, CTRL_STOP, isBridge, neighbor, Roads } from '../roads/roads.js';
+import { roadSurfaceH } from '../roads/roadmesh.js';
+import { Inter, interAt, signalState } from '../agents/traffic.js';
+import { hash2 } from '../core/util.js';
+
+const H = TILE / 2;
+// ---------- árvores ----------
+function treeGeo(kind) {
+  const B = new GeoBuilder();
+  const trunk = '#6b4a30';
+  switch (kind) {
+    case 'ipe_amarelo': B.beam([0, 0, 0], [0.3, 4.2, 0], 0.22, trunk, 5); B.blob(0.3, 5.6, 0, 3.0, 2.0, 3.0, '#f2c018', 7, 4, 0.25, 1); B.blob(-0.8, 5.0, 0.6, 1.8, 1.4, 1.8, '#e8b010', 6, 3); break;
+    case 'ipe_roxo': B.beam([0, 0, 0], [-0.3, 4.2, 0], 0.22, trunk, 5); B.blob(-0.3, 5.6, 0, 3.0, 2.0, 3.0, '#b0559a', 7, 4, 0.25, 2); break;
+    case 'jacaranda': B.beam([0, 0, 0], [0, 4.0, 0], 0.22, trunk, 5); B.blob(0, 5.4, 0, 3.4, 1.8, 3.4, '#8a6fd0', 7, 4, 0.2, 3); break;
+    case 'sibipiruna': B.beam([0, 0, 0], [0, 3.6, 0], 0.25, trunk, 5); B.blob(0, 5.2, 0, 4.2, 2.0, 4.2, '#4f8a35', 8, 4, 0.2, 4); B.blob(1.2, 5.8, 0.6, 1.6, 1.0, 1.6, '#d8b020', 5, 3); break;
+    case 'mangueira': case 'cagaita': case 'cinamomo': B.beam([0, 0, 0], [0, 2.8, 0], 0.32, trunk, 5); B.blob(0, 5.0, 0, 3.6, 3.0, 3.6, kind === 'cinamomo' ? '#5d9a3e' : '#2f6b2a', 8, 5, 0.15, 5); break;
+    case 'figueira': case 'seringueira': case 'castanheira': { const h = kind === 'castanheira' ? 9 : 4.5; B.beam([0, 0, 0], [0, h, 0], 0.5, '#7a5a40', 6); B.blob(0, h + 2.4, 0, 5.2, 3.2, 5.2, '#3a7530', 9, 5, 0.2, 6); break; }
+    case 'palmeira_imperial': B.beam([0, 0, 0], [0, 11, 0], 0.28, '#b8b0a0', 6); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; B.beam([0, 11, 0], [Math.cos(a) * 3.2, 10.2, Math.sin(a) * 3.2], 0.12, '#4b8a32', 3); } break;
+    case 'buriti': case 'acai': {
+      const n = kind === 'acai' ? 3 : 1;
+      for (let s = 0; s < n; s++) { const ox = n > 1 ? (s - 1) * 0.7 : 0; const h = kind === 'acai' ? 8 + s : 9; B.beam([ox, 0, 0], [ox, h, 0], kind === 'acai' ? 0.1 : 0.3, '#8a7a60', 5); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + s; B.beam([ox, h, 0], [ox + Math.cos(a) * 2.4, h - 0.8, Math.sin(a) * 2.4], 0.09, '#3f7a2c', 3); } }
+      break;
+    }
+    case 'araucaria': B.beam([0, 0, 0], [0, 12, 0], 0.32, '#6a4a34', 6); for (let k = 0; k < 4; k++) { const y = 7 + k * 1.4; for (let j = 0; j < 6; j++) { const a = j / 6 * Math.PI * 2 + k; const r = 3.6 - k * 0.7; B.beam([0, y, 0], [Math.cos(a) * r, y + 1.2, Math.sin(a) * r], 0.18, '#2c5a2a', 3); } } B.blob(0, 12.2, 0, 2.2, 0.7, 2.2, '#2c5a2a', 6, 3); break;
+    case 'pinheiro': B.beam([0, 0, 0], [0, 2, 0], 0.25, trunk, 5); B.cone(0, 1.6, 0, 2.6, 4.2, '#2f5a2e', 8); B.cone(0, 4.2, 0, 1.9, 3.4, '#33622f', 8); break;
+    case 'pequizeiro': B.beam([0, 0, 0], [0.5, 3.0, 0], 0.28, '#5a4030', 5); B.blob(0.5, 4.4, 0, 3.0, 1.8, 2.6, '#5c8a3a', 7, 4, 0.3, 7); break;
+    default: B.beam([0, 0, 0], [0, 3.2, 0], 0.25, trunk, 5); B.blob(0, 4.8, 0, 3, 2.4, 3, '#3f7a33', 7, 4);
+  }
+  return B.build();
+}
+function lampGeo(kind) {
+  const B = new GeoBuilder();
+  if (kind === 'duplo') {
+    B.beam([0, 0, 0], [0, 10, 0], 0.13, '#8a8c8e', 6);
+    for (const s of [-1, 1]) { B.beam([0, 9.8, 0], [s * 2.4, 10.2, 0], 0.07, '#8a8c8e', 4); B.box(s * 2.6, 9.95, 0, 0.9, 0.25, 0.45, '#5a5c5e'); }
+  } else {
+    B.box(0, 0, 0, 0.32, 8.5, 0.32, '#a9a8a2');
+    B.beam([0, 8.3, 0], [0, 8.7, 1.9], 0.07, '#7a7c7e', 4);
+    B.box(0, 8.5, 2.1, 0.45, 0.22, 0.95, '#5a5c5e');
+    // cruzeta para a fiação
+    B.box(0, 7.6, 0, 1.6, 0.12, 0.12, '#8a7a66');
+  }
+  return B.build();
+}
+function signalGeo() {
+  const B = new GeoBuilder();
+  B.beam([0, 0, 0], [0, 5.6, 0], 0.1, '#3a3c3e', 6);
+  B.beam([0, 5.4, 0], [0, 5.4, 3.2], 0.07, '#3a3c3e', 4);
+  B.box(0, 4.4, 3.2, 0.42, 1.2, 0.32, '#202224');
+  B.box(0, 2.0, 0.15, 0.32, 0.8, 0.25, '#202224');
+  return B.build();
+}
+function stopSignGeo() {
+  const B = new GeoBuilder();
+  B.beam([0, 0, 0], [0, 2.4, 0], 0.04, '#8a8c8e', 4);
+  B.setXform(0, 2.4, 0, 0);
+  for (let k = 0; k < 8; k++) {
+    const a0 = (k + 0.5) / 8 * Math.PI * 2, a1 = (k + 1.5) / 8 * Math.PI * 2;
+    B.tri([0, 0, 0.03], [Math.cos(a0) * 0.42, Math.sin(a0) * 0.42, 0.03], [Math.cos(a1) * 0.42, Math.sin(a1) * 0.42, 0.03], '#c0201a');
+    B.tri([0, 0, -0.03], [Math.cos(a1) * 0.42, Math.sin(a1) * 0.42, -0.03], [Math.cos(a0) * 0.42, Math.sin(a0) * 0.42, -0.03], '#c0201a');
+  }
+  B.box(0, -0.05, 0.035, 0.5, 0.1, 0.01, '#ffffff');
+  return B.build();
+}
+function speedSignGeo() {
+  const B = new GeoBuilder();
+  B.beam([0, 0, 0], [0, 2.3, 0], 0.04, '#8a8c8e', 4);
+  B.setXform(0, 2.55, 0, 0);
+  const ring = (r0, r1, z, col) => { for (let k = 0; k < 14; k++) { const a0 = k / 14 * Math.PI * 2, a1 = (k + 1) / 14 * Math.PI * 2; B.quad([Math.cos(a0) * r1, Math.sin(a0) * r1, z], [Math.cos(a1) * r1, Math.sin(a1) * r1, z], [Math.cos(a1) * r0, Math.sin(a1) * r0, z], [Math.cos(a0) * r0, Math.sin(a0) * r0, z], col); } };
+  ring(0.0, 0.26, 0.035, '#f4f4f0'); ring(0.26, 0.36, 0.035, '#c0201a');
+  B.box(-0.06, -0.09, 0.04, 0.05, 0.18, 0.01, '#202020'); B.box(0.07, -0.09, 0.04, 0.09, 0.18, 0.01, '#202020');
+  ring(0.0, 0.36, -0.035, '#9a9c9e');
+  return B.build();
+}
+function shelterGeo() {
+  const B = new GeoBuilder();
+  for (const s of [-1, 1]) B.box(s * 1.6, 0, -0.4, 0.1, 2.5, 0.1, '#5a6066');
+  B.box(0, 2.5, 0, 3.6, 0.12, 1.6, '#2e86c1');
+  B.box(0, 0.5, -0.65, 3.2, 1.8, 0.05, '#9fc0d0');
+  B.box(0, 0.45, -0.3, 2.6, 0.08, 0.4, '#7a5a40');
+  B.box(1.9, 0, 0.5, 0.06, 2.8, 0.06, '#5a6066');
+  B.box(1.9, 2.4, 0.5, 0.5, 0.5, 0.05, '#2e86c1');
+  return B.build();
+}
+function poleGeo() {
+  const B = new GeoBuilder();
+  B.beam([0, 0, 0], [0, 11, 0], 0.16, '#8f8a80', 6);
+  B.box(0, 10.4, 0, 2.6, 0.18, 0.18, '#7a6a56');
+  return B.build();
+}
+
+export const Props = {
+  scene: null, settings: null, dirty: true, lastCam: new THREE.Vector3(1e9, 0, 0), meshes: {}, lines: null, signals: [], lampPos: [],
+  init(scene, settings) {
+    this.scene = scene; this.settings = settings;
+    for (const m of Object.values(this.meshes)) { scene.remove(m); m.geometry.dispose(); }
+    if (this.lines) { scene.remove(this.lines); this.lines.geometry.dispose(); }
+    this.meshes = {}; this.signals = [];
+    const mat = makeVCMaterial({ roughness: 0.85 });
+    const reg = REGIONS[G.region] || REGIONS.sudeste;
+    this.treeKinds = [...new Set([...reg.trees, 'mangueira', 'figueira'])];
+    const mk = (name, geo, cap, shadow = true) => {
+      const m = new THREE.InstancedMesh(geo, mat, cap);
+      m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true;
+      scene.add(m); this.meshes[name] = m; return m;
+    };
+    for (const k of this.treeKinds) mk('t_' + k, treeGeo(k), 9000).receiveShadow = false;
+    mk('lamp', lampGeo('simples'), 5000); mk('lamp2', lampGeo('duplo'), 2000);
+    mk('signal', signalGeo(), 2000); mk('stop', stopSignGeo(), 2000, false); mk('vel', speedSignGeo(), 2000, false);
+    mk('shelter', shelterGeo(), 600); mk('pole', poleGeo(), 4000);
+    // luzes: lâmpadas e manchas de luz no chão
+    const g1 = new THREE.PlaneGeometry(1, 1); g1.rotateX(-Math.PI / 2);
+    const pool = new THREE.MeshBasicMaterial({ map: radialTex(), color: 0xffd9a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 });
+    const pm = new THREE.InstancedMesh(g1, pool, 7000); pm.count = 0; pm.frustumCulled = false; pm.renderOrder = 3; scene.add(pm); this.meshes.pool = pm;
+    const bulb = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 });
+    const bg = new THREE.SphereGeometry(0.45, 6, 4);
+    const bm = new THREE.InstancedMesh(bg, bulb, 7000); bm.count = 0; bm.frustumCulled = false; scene.add(bm); this.meshes.bulb = bm;
+    // luzes do semáforo
+    const sl = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+    const sg = new THREE.BoxGeometry(0.3, 0.3, 0.12);
+    const sm = new THREE.InstancedMesh(sg, sl, 2000); sm.count = 0; sm.frustumCulled = false;
+    sm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(2000 * 3), 3);
+    scene.add(sm); this.meshes.slight = sm;
+    const lm = new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.55 });
+    this.lines = new THREE.LineSegments(new THREE.BufferGeometry(), lm);
+    this.lines.frustumCulled = false;
+    scene.add(this.lines);
+    this.dirty = true;
+  },
+  update(camPos, force) {
+    const moved = camPos.distanceTo(this.lastCam) > this.settings.drawDist * 0.25;
+    const now = performance.now();
+    if (!force && !moved && (!this.dirty || now - (this.lastT || 0) < 1200)) return;
+    this.lastT = now;
+    this.dirty = false; this.lastCam.copy(camPos);
+    this.rebuild(camPos);
+  },
+  rebuild(camPos) {
+    const D2 = (this.settings.drawDist * 1.1) ** 2;
+    const lodT = (this.settings.drawDist * 0.85) ** 2;
+    const cnt = {};
+    for (const k of Object.keys(this.meshes)) cnt[k] = 0;
+    const put = (name, x, y, z, rot = 0, s = 1) => {
+      const m = this.meshes[name];
+      const k = cnt[name];
+      if (k >= m.instanceMatrix.count) return;
+      _o.position.set(x, y, z); _o.rotation.set(0, rot, 0); _o.scale.set(s, s, s); _o.updateMatrix();
+      m.setMatrixAt(k, _o.matrix); cnt[name] = k + 1;
+    };
+    const near = (x, z) => { const dx = x - camPos.x, dz = z - camPos.z; return dx * dx + dz * dz < D2; };
+    const dens = this.settings.trees;
+    const lines = [];
+    this.lampPos = [];
+    const kinds = this.treeKinds;
+    for (let z = 0; z < GRID; z++) for (let x = 0; x < GRID; x++) {
+      const i = z * GRID + x;
+      const ox = cx(x), oz = cz(z);
+      if (!near(ox, oz)) continue;
+      // árvores do terreno
+      if (G.tree[i] && !G.road[i] && G.bld[i] < 0) {
+        const n = G.misc[i] === 2 ? 3 : 1 + (hash2(x, z, 1) < 0.4 ? 1 : 0);
+        for (let k = 0; k < n; k++) {
+          if (hash2(x, z, 20 + k) > dens) continue;
+          const px = ox + (hash2(x, z, 2 + k) - 0.5) * TILE * 0.75, pz = oz + (hash2(x, z, 5 + k) - 0.5) * TILE * 0.75;
+          const kind = kinds[(G.tree[i] - 1 + k) % kinds.length];
+          const far = (px - camPos.x) ** 2 + (pz - camPos.z) ** 2 > lodT;
+          if (far && k > 0) continue;
+          put('t_' + kind, px, heightAt(px, pz) - 0.2, pz, hash2(x, z, 9 + k) * 6.28, 0.75 + hash2(x, z, 11 + k) * 0.5);
+        }
+      }
+      if (!G.road[i]) {
+        if (G.misc[i] === 1) {
+          put('pole', ox, heightAt(ox, oz), oz, 0);
+          for (let d = 1; d <= 2; d++) {
+            const nx = x + DX[d], nz = z + DZ[d];
+            if (inb(nx, nz) && G.misc[idx(nx, nz)] === 1) {
+              const ax = ox, az = oz, bx = cx(nx), bz = cz(nz);
+              const ya = heightAt(ax, az) + 10.4, yb = heightAt(bx, bz) + 10.4;
+              for (const s of [-1, 0, 1]) { const ex = d === 2 ? s * 1.2 : 0, ez = d === 1 ? s * 1.2 : 0; sag(lines, [ax + ex, ya, az + ez], [bx + ex, yb, bz + ez], 0.9); }
+            }
+          }
+        }
+        continue;
+      }
+      // ---- elementos da via ----
+      const T = ROAD_TYPES[G.road[i]];
+      const m = conn(i);
+      const straight = m === 5 || m === 10;
+      const bridge = isBridge(i);
+      const a = T.asphalt / 2;
+      if (straight && !bridge) {
+        const ns = m === 5;
+        const lv = G.landValue[i];
+        if (T.key === 'grande' && (x + z) % 2 === 0) {
+          put('lamp2', ox, roadSurfaceH(ox, oz) + 0.2, oz, ns ? 0 : Math.PI / 2);
+          this.lampPos.push([ox - (ns ? 2.6 : 0), oz - (ns ? 0 : 2.6), 10]); this.lampPos.push([ox + (ns ? 2.6 : 0), oz + (ns ? 0 : 2.6), 10]);
+        } else if (T.sidewalk || (x + z) % 2 === 0) {
+          // bairros simples: postes sempre do mesmo lado com fiação aérea; nos outros, alternados
+          const fio = T.sidewalk && lv < 0.42 && T.cls <= 2;
+          const side = fio ? 1 : (((ns ? z : x) % 2 === 0) ? 1 : -1);
+          const off = a + 0.5;
+          const px = ns ? ox + side * off : ox, pz = ns ? oz : oz + side * off;
+          const rot = ns ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0);
+          put('lamp', px, roadSurfaceH(px, pz) + 0.2, pz, rot);
+          const lx = px - (ns ? side * 2.1 : 0), lz = pz - (ns ? 0 : side * 2.1);
+          this.lampPos.push([lx, lz, 8.4]);
+          if (fio) {
+            const nx = x + (ns ? 0 : 1), nz = z + (ns ? 1 : 0);
+            if (inb(nx, nz)) {
+              const j = idx(nx, nz);
+              if (G.road[j] && (conn(j) === m) && G.landValue[j] < 0.42) {
+                const qx = ns ? cx(nx) + off : cx(nx), qz = ns ? cz(nz) : cz(nz) + off;
+                const ya = roadSurfaceH(px, pz) + 7.8, yb = roadSurfaceH(qx, qz) + 7.8;
+                for (const s2 of [-0.6, 0.6]) sag(lines, [px + (ns ? s2 : 0), ya, pz + (ns ? 0 : s2)], [qx + (ns ? s2 : 0), yb, qz + (ns ? 0 : s2)], 0.45);
+              }
+            }
+          }
+        }
+        // placa de velocidade máxima (regulamentação R-19) de vez em quando
+        if (T.sidewalk && (x * 3 + z * 5) % 11 === 0) {
+          const side = ((ns ? z : x) % 2 === 0) ? -1 : 1;
+          const off = a + 0.7;
+          const px = ns ? ox + side * off : ox - 4, pz = ns ? oz - 4 : oz + side * off;
+          put('vel', px, roadSurfaceH(px, pz) + 0.2, pz, ns ? (side > 0 ? Math.PI : 0) : (side > 0 ? -Math.PI / 2 : Math.PI / 2));
+        }
+        // árvores na calçada nos bairros valorizados
+        if (T.sidewalk && T.cls <= 3 && lv > 0.48 && hash2(x, z, 31) < 0.55 * dens) {
+          const side = ((ns ? z : x) % 2 === 0) ? -1 : 1;
+          const off = a + (H - a) * 0.55;
+          const px = ns ? ox + side * off : ox + 3, pz = ns ? oz + 3 : oz + side * off;
+          const kind = kinds[Math.floor(hash2(x, z, 32) * Math.min(4, kinds.length))];
+          put('t_' + kind, px, roadSurfaceH(px, pz), pz, hash2(x, z, 33) * 6, 0.6);
+        }
+      }
+      if (isIntersection(i)) {
+        const ctrl = effectiveCtrl(i);
+        if (ctrl === CTRL_SIGNAL) {
+          const I = interAt(i);
+          for (let d = 0; d < 4; d++) {
+            if (!(m & (1 << d))) continue;
+            // poste no canto à direita de quem chega pelo braço d
+            const hd = (d + 2) % 4;
+            const rx = -DZ[hd], rz = DX[hd];
+            const am = Math.max(a, ROAD_TYPES[G.road[neighbor(i, d)]].asphalt / 2);
+            const px = ox + DX[d] * (am + 0.8) + rx * (am + 0.9), pz = oz + DZ[d] * (am + 0.8) + rz * (am + 0.9);
+            const rot = Math.atan2(-rx, -rz);
+            put('signal', px, roadSurfaceH(px, pz) + 0.2, pz, rot);
+            this.signals.push({ I, side: d, x: px - rx * 3.2, z: pz - rz * 3.2, y: roadSurfaceH(px, pz) + 5.0, rot });
+          }
+        } else if (ctrl === CTRL_STOP) {
+          const I = interAt(i);
+          for (let d = 0; d < 4; d++) {
+            if (!(m & (1 << d)) || I.major[d]) continue;
+            const hd = (d + 2) % 4;
+            const rx = -DZ[hd], rz = DX[hd];
+            const am = Math.max(a, ROAD_TYPES[G.road[neighbor(i, d)]].asphalt / 2);
+            const px = ox + DX[d] * (am + 0.6) + rx * (am + 0.6), pz = oz + DZ[d] * (am + 0.6) + rz * (am + 0.6);
+            put('stop', px, roadSurfaceH(px, pz) + 0.2, pz, Math.atan2(DX[d], DZ[d]));
+          }
+        }
+      }
+      if (G.stops.has(i)) {
+        // abrigo de ônibus no lado da calçada
+        const ns = m === 5 || !(m & 10);
+        const side = hash2(x, z, 40) < 0.5 ? 1 : -1;
+        const off = a + (H - a) * 0.55;
+        const px = ns ? ox + side * off : ox, pz = ns ? oz : oz + side * off;
+        const rot = ns ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0);
+        put('shelter', px, roadSurfaceH(px, pz) + 0.2, pz, rot);
+        G.stops.get(i).pos = [px, pz];
+      }
+    }
+    for (const k of Object.keys(this.meshes)) {
+      const m = this.meshes[k];
+      if (k === 'pool' || k === 'bulb' || k === 'slight') continue;
+      m.count = cnt[k] || 0; m.instanceMatrix.needsUpdate = true;
+    }
+    // luzes dos postes
+    const pm = this.meshes.pool, bm = this.meshes.bulb;
+    let n = 0;
+    for (const [lx, lz, h] of this.lampPos) {
+      if (n >= pm.instanceMatrix.count) break;
+      const y = roadSurfaceH(lx, lz);
+      _o.position.set(lx, y + 0.25, lz); _o.rotation.set(0, 0, 0); _o.scale.set(19, 1, 19); _o.updateMatrix(); pm.setMatrixAt(n, _o.matrix);
+      _o.position.set(lx, y + h - 0.1, lz); _o.scale.set(1, 0.5, 1); _o.updateMatrix(); bm.setMatrixAt(n, _o.matrix);
+      n++;
+    }
+    pm.count = this.settings.lightDecals ? n : 0; bm.count = n;
+    pm.instanceMatrix.needsUpdate = true; bm.instanceMatrix.needsUpdate = true;
+    // fios
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+    this.lines.geometry.dispose(); this.lines.geometry = geo;
+    this.signalsVer = Roads.version;
+  },
+  // cores dos semáforos e brilho à noite (todo quadro)
+  frame() {
+    const night = U.uNight.value;
+    this.meshes.pool.material.opacity = 0.42 * night;
+    this.meshes.bulb.material.opacity = Math.min(1, night * 1.5);
+    const sm = this.meshes.slight;
+    let k = 0;
+    for (const s of this.signals) {
+      if (k >= sm.instanceMatrix.count - 1) break;
+      const st = signalState(s.I, s.side);
+      const yOff = st === 2 ? -0.35 : st === 1 ? 0 : 0.35;
+      _o.position.set(s.x - Math.sin(s.rot) * 0.18, s.y + yOff, s.z - Math.cos(s.rot) * 0.18);
+      _o.rotation.set(0, s.rot, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
+      sm.setMatrixAt(k, _o.matrix);
+      const b = 1.4 + night;
+      if (st === 2) sm.instanceColor.setXYZ(k, 0.1 * b, 1.0 * b, 0.35 * b);
+      else if (st === 1) sm.instanceColor.setXYZ(k, 1.0 * b, 0.75 * b, 0.05);
+      else sm.instanceColor.setXYZ(k, 1.0 * b, 0.08, 0.05);
+      k++;
+    }
+    sm.count = k; sm.instanceMatrix.needsUpdate = true; sm.instanceColor.needsUpdate = true;
+  },
+  markDirty() { this.dirty = true; this.signals = []; }
+};
+// os semáforos são listados de novo a cada reconstrução
+const _rb = Props.rebuild;
+Props.rebuild = function (camPos) { this.signals = []; _rb.call(this, camPos); };
+
+const _o = new THREE.Object3D();
+function sag(out, a, b, depth) {
+  const n = 6;
+  for (let k = 0; k < n; k++) {
+    const t0 = k / n, t1 = (k + 1) / n;
+    const y0 = a[1] + (b[1] - a[1]) * t0 - Math.sin(Math.PI * t0) * depth;
+    const y1 = a[1] + (b[1] - a[1]) * t1 - Math.sin(Math.PI * t1) * depth;
+    out.push(a[0] + (b[0] - a[0]) * t0, y0, a[2] + (b[2] - a[2]) * t0, a[0] + (b[0] - a[0]) * t1, y1, a[2] + (b[2] - a[2]) * t1);
+  }
+}
+function radialTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+export { Inter };
