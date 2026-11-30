@@ -866,6 +866,13 @@ function genUtilidade(B, m, P, W, D) {
     B.box(0, 0, 0, W * 0.5, 5, D * 0.5, '#d8d4c8', { win: { f: [1, 2.5, 3, 0] } });
     B.box(0, 5, 0, W * 0.52, 0.5, D * 0.52, '#2a6fb0', { top: true });
     for (let k = 0; k < 3; k++) B.beam([-3 + k * 3, 0.6, D * 0.25], [-3 + k * 3, 0.6, D / 2 + 3], 0.4, '#2a6fb0', 6);
+  } else if (t === 'poco') {
+    B.box(-2, 0, 2, 3.2, 2.6, 2.8, '#e0dcd0', { win: { f: [1, 1.6, 2.6, 0] } });
+    B.box(-2, 2.6, 2, 3.4, 0.2, 3.0, '#2a6fb0');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(2.6 + sx * 1.1, 0, -2.4 + sz * 1.1, 0.25, 7, 0.25, K.metal);
+    B.cyl(2.6, 7, -2.4, 1.6, 2.4, '#2f6fb5', 12, true);
+    B.cyl(-2, 0, -3.8, 0.5, 0.8, K.concrete, 8, true);
+    fence();
   } else if (t === 'eta' || t === 'ete') {
     const c1 = t === 'eta' ? '#4a90b8' : '#6f7d4a';
     for (let k = 0; k < 4; k++) { const x = -W * 0.25 + (k % 2) * W * 0.5, z = -D * 0.22 + Math.floor(k / 2) * D * 0.44; B.cyl(x, 0, z, Math.min(W, D) * 0.18, 2.2, '#c8c4ba', 18, false); B.cyl(x, 2.0, z, Math.min(W, D) * 0.17, 0.1, c1, 18, true); }

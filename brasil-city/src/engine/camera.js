@@ -15,13 +15,34 @@ export const Cam = {
 export function initCamera(camera, dom) {
   Cam.camera = camera; Cam.dom = dom;
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
+  // toque: um dedo arrasta o mapa (sem ferramenta), dois dedos aproximam e giram
+  const touches = new Map();
+  let pinch = null;
   dom.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; Cam.touchBusy = true; }
+      else if (touches.size === 1 && (!Cam.canTouchPan || Cam.canTouchPan())) { Cam.dragging = { b: 1, x: e.clientX, y: e.clientY, touch: true }; }
+      return;
+    }
     if (e.button === 2 || e.button === 1) {
       Cam.dragging = { b: e.button, x: e.clientX, y: e.clientY, shift: e.shiftKey };
       dom.setPointerCapture(e.pointerId);
     }
   });
   dom.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2 && pinch) {
+        const [a, b] = [...touches.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        Cam.goal.dist = clamp(Cam.goal.dist * pinch.d / Math.max(10, d), Cam.minDist, Cam.maxDist);
+        Cam.goal.yaw += (ang - pinch.ang);
+        pan(-(mx - pinch.mx), -(my - pinch.my), 1);
+        pinch = { d, ang, mx, my };
+        return;
+      }
+    }
     const d = Cam.dragging; if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     d.x = e.clientX; d.y = e.clientY;
@@ -32,7 +53,10 @@ export function initCamera(camera, dom) {
       pan(-dx, -dy, 1);
     }
   });
-  const end = (e) => { if (Cam.dragging) { Cam.dragging = null; try { dom.releasePointerCapture(e.pointerId); } catch (_) { /* nada */ } } };
+  const end = (e) => {
+    if (e.pointerType === 'touch') { touches.delete(e.pointerId); if (touches.size < 2) { pinch = null; setTimeout(() => { Cam.touchBusy = false; }, 50); } }
+    if (Cam.dragging) { Cam.dragging = null; try { dom.releasePointerCapture(e.pointerId); } catch (_) { /* nada */ } }
+  };
   dom.addEventListener('pointerup', end);
   dom.addEventListener('pointercancel', end);
   dom.addEventListener('wheel', (e) => {

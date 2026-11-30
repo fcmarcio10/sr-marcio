@@ -15,6 +15,27 @@ import { Cam, setTopView, centerOn } from '../engine/camera.js';
 import { Traffic } from '../agents/traffic.js';
 import { Net } from '../roads/pathfinding.js';
 
+// caixa de diálogo dentro da página (o navegador do artefato ignora prompt e confirm)
+export function dialog({ titulo, texto = '', valor = null, ok = 'OK', perigo = false }) {
+  return new Promise((resolve) => {
+    const w = document.createElement('div');
+    w.className = 'dlg-wrap';
+    w.innerHTML = `<form class="dlg panel"><h3></h3><p class="muted"></p>${valor !== null ? '<input type="text" id="dlg-in" maxlength="40">' : ''}<div class="row"><button type="submit" class="btn ${perigo ? 'danger' : 'pri'}"></button><button type="button" class="btn" data-c>Cancelar</button></div></form>`;
+    w.querySelector('h3').textContent = titulo;
+    w.querySelector('p').textContent = texto;
+    w.querySelector('[type=submit]').textContent = ok;
+    const inp = w.querySelector('#dlg-in');
+    if (inp) inp.value = valor;
+    const done = (v) => { w.remove(); resolve(v); };
+    w.querySelector('form').onsubmit = (e) => { e.preventDefault(); done(inp ? inp.value : true); };
+    w.querySelector('[data-c]').onclick = () => done(inp ? null : false);
+    w.addEventListener('keydown', (e) => { if (e.code === 'Escape') { e.stopPropagation(); done(inp ? null : false); } });
+    document.body.appendChild(w);
+    (inp || w.querySelector('[type=submit]')).focus();
+    if (inp) inp.select();
+  });
+}
+
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 export const UI = {
@@ -42,8 +63,8 @@ export const UI = {
   buildTopbar() {
     document.getElementById('tb-menu').innerHTML = ICON.menu;
     document.getElementById('tb-menu').onclick = () => this.menu.pause();
-    document.getElementById('tb-name').parentElement.onclick = () => {
-      const n = prompt('Nome da cidade:', G.name);
+    document.getElementById('tb-name').parentElement.onclick = async () => {
+      const n = await dialog({ titulo: 'Renomear a cidade', valor: G.name, ok: 'Renomear' });
       if (n && n.trim()) { G.name = n.trim().slice(0, 40); this.updateTop(); }
     };
     document.getElementById('tb-money').innerHTML = ICON.dinheiro + '<span></span>';

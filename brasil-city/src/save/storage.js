@@ -47,7 +47,12 @@ export function deserialize(data) {
     G[k] = data[k];
   }
   G.buildings = new Map();
-  for (const b of data.buildings) G.buildings.set(b.id, b);
+  for (const b of data.buildings) {
+    // ocorrências e vagas não são salvas: começa sem incêndio em andamento e com estacionamentos vazios
+    if (b.st === 3) b.st = 1;
+    b.occ = 0; b.vehOut = 0;
+    G.buildings.set(b.id, b);
+  }
   G.stops = new Map();
   for (const s of data.stops) G.stops.set(s.i, { i: s.i, wait: s.wait || {}, peds: [], waited: 0, served: s.served || 0 });
   Pop.load(data.pop);

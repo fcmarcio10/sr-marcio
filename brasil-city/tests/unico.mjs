@@ -1,0 +1,18 @@
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
+const errs = []; p.on('pageerror', e => errs.push('PAGEERR '+e.message)); p.on('console', m => { if (m.type()==='error') errs.push(m.text()); });
+await p.goto('file://' + process.cwd() + '/dist-unico/index.html');
+await p.waitForFunction(() => (window.__frames||0) > 3, null, { timeout: 60000 });
+await p.screenshot({ path: 'tests/out/unico-menu.png' });
+await p.click('[data-act=nova]'); await p.click('[data-act=criar]');
+await p.waitForFunction(() => window.__bc.Game.running, null, { timeout: 60000 });
+await p.waitForTimeout(4000);
+const f = await p.evaluate(() => getComputedStyle(document.querySelector('.tb-city span')).fontFamily);
+await p.click('.tb-city'); await p.waitForTimeout(300);
+const dlg = await p.evaluate(() => !!document.querySelector('.dlg'));
+await p.fill('#dlg-in', 'Cidade Nova'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+const name = await p.evaluate(() => window.__bc.G.name);
+await p.screenshot({ path: 'tests/out/unico-jogo.png' });
+console.log(JSON.stringify({ f, dlg, name }), errs.join('\n') || 'sem erros');
+await b.close();

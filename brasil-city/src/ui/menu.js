@@ -10,6 +10,7 @@ import { centerOn, Cam } from '../engine/camera.js';
 import { ICON } from './icons.js';
 import { Windows, Info } from './panels.js';
 import { Tools } from './tools.js';
+import { dialog } from './ui.js';
 
 const NOMES = ['Vila Esperança', 'Nova Aurora', 'São Bento do Rio', 'Águas Claras', 'Porto Alegrete', 'Serra Bonita', 'Campo Verde', 'Santa Luzia do Vale', 'Ribeirão das Pedras', 'Lagoa Dourada', 'Jardim Ipê', 'Bom Jesus da Mata'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -94,10 +95,10 @@ export const Menu = {
       await this.startNew(this.form);
     } else if (act === 'continuar' || act === 'abrir') await this.load(a.dataset.id);
     else if (act === 'renomear') {
-      const n = prompt('Novo nome da cidade:');
+      const n = await dialog({ titulo: 'Renomear a cidade', valor: a.closest('.save').querySelector('b').textContent, ok: 'Renomear' });
       if (n && n.trim()) { await Storage.rename(a.dataset.id, n.trim().slice(0, 40)); if (G.id === a.dataset.id) { G.name = n.trim().slice(0, 40); } this.loadList(); }
     } else if (act === 'excluir') {
-      if (confirm('Excluir esta cidade para sempre?')) { await Storage.remove(a.dataset.id); this.loadList(); }
+      if (await dialog({ titulo: 'Excluir esta cidade?', texto: 'Ela será apagada para sempre deste navegador.', ok: 'Excluir', perigo: true })) { await Storage.remove(a.dataset.id); this.loadList(); }
     } else if (act === 'voltar') { this.el.classList.add('hidden'); Sim.setSpeed(Sim._before || 1); }
     else if (act === 'salvar') { await this.save(); this.el.classList.add('hidden'); Sim.setSpeed(Sim._before || 1); }
     else if (act === 'config') { this.el.classList.add('hidden'); Windows.show('config'); Sim.setSpeed(Sim._before || 1); }
@@ -136,7 +137,7 @@ export const Menu = {
     this.el.classList.add('hidden');
     await this.step('Abrindo a cidade...', 0.2);
     this.game.running = false;
-    try { await Storage.load(id); } catch (err) { this.loading(false); this.main(); alert('Não foi possível abrir: ' + err.message); return; }
+    try { await Storage.load(id); } catch (err) { this.loading(false); this.main(); dialog({ titulo: 'Não foi possível abrir a cidade', texto: err.message, ok: 'Fechar' }); return; }
     await this.step('Desenhando o mapa...', 0.6);
     Tools.set(null); Info.close(); Windows.close();
     this.game.buildWorld();

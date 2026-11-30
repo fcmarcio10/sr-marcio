@@ -18,6 +18,8 @@ export const Pop = {
   stats: { pop: 0, workers: 0, unemployed: 0, students: 0, children: 0, seniors: 0, eduHigh: 0, carOwners: 0, byAge: [0, 0, 0, 0, 0], byEdu: [0, 0, 0, 0], unschooled: 0, workforce: 0 },
   init(cap = 4096) {
     this.cap = 0; this.n = 0; this.free = []; this.count = 0; this.nextHH = 1;
+    this._lastDest = new Map(); this._parked = new Map();
+    this.home = this.work = this.school = this.age = this.edu = this.wealth = this.car = this.hap = this.alive = this.seed = this.sdays = this.hh = null;
     this.rng = mulberry32((G.seed || 1) + 77);
     this.grow(cap);
   },

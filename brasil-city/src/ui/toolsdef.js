@@ -12,7 +12,7 @@ function descSvc(m) {
   const tam = `${m.w}x${m.d} lotes`;
   if (s.tipo === 'energia') return `Gera ${s.mw} MW${s.solar ? ' (só de dia)' : s.vento ? ' (conforme o vento)' : ''}. Energia chega pelas ruas e linhas. ${tam}.`;
   if (s.tipo === 'subestacao') return `Estende a rede elétrica por mais ${s.alcance} lotes.`;
-  if (s.tipo === 'captacao') return `Capta ${s.m3} m³/dia. Precisa ficar perto de rio, lagoa ou mar. ${tam}.`;
+  if (s.tipo === 'captacao') return s.perto_agua ? `Capta ${s.m3} m³/dia. Precisa ficar perto de rio, lagoa ou mar. ${tam}.` : `Água do subsolo: ${s.m3} m³/dia, em qualquer lugar. Bom para começar a cidade.`;
   if (s.tipo === 'eta') return `Trata ${s.m3} m³/dia de água. Sem tratamento a saúde piora.`;
   if (s.tipo === 'ete') return `Trata ${s.m3} m³/dia de esgoto. Sem ela o esgoto vai para o rio.`;
   if (s.tipo === 'reservatorio') return `Leva a água mais longe pela rede (${s.alcance} lotes).`;

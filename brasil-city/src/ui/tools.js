@@ -31,6 +31,7 @@ export const Tools = {
     this.game = game; this.ui = ui;
     const dom = R.renderer.domElement;
     this.dom = dom;
+    Cam.canTouchPan = () => !this.tool;
     // marcador de lotes (prévia de ruas e linhas)
     const g = new THREE.BoxGeometry(TILE * 0.96, 0.5, TILE * 0.96);
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38, depthWrite: false });
@@ -76,7 +77,7 @@ export const Tools = {
     return { x, z, p };
   },
   onDown(e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || Cam.touchBusy) return;
     const t = this.tileFromEvent(e);
     if (!t) return;
     if (!this.tool) { this.inspect(e, t); return; }

@@ -4,7 +4,7 @@ import { G } from '../core/state.js';
 import { Pop } from './population.js';
 import { S, updateNetworks, updateCoverage, refreshAccess, covOf } from './services.js';
 import { Econ, computeDemand, updateMaps, updateHappiness, migrationStep, financeHour, updateCommerce } from './economy.js';
-import { growthStep, renewalStep, constructionStep } from './growth.js';
+import { growthStep, renewalStep, constructionStep, Growth } from './growth.js';
 import { Trips } from './trips.js';
 import { Incidents } from './incidents.js';
 import { Traffic, updateSignals } from '../agents/traffic.js';
@@ -25,7 +25,8 @@ export const Sim = {
     updateCoverage(Pop);
     computeDemand();
     updateMaps();
-    Trips.day = -1;
+    Trips.day = -1; Trips.placesVer = -1; Trips.popAt = 0;
+    Transit.ver = -1;
   },
   // avança a simulação conforme o tempo real (dt em segundos)
   tick(dt) {
@@ -92,6 +93,19 @@ export const Sim = {
     for (const b of G.buildings.values()) if (b.residents) { nb++; if (b.wa) nw++; }
     G.stats.waterOk = S.water.used > 0 && S.water.treated >= 0.95 && nb > 10 && nw / nb >= 0.8;
     Objectives.check(false);
+    // conselheiro: avisa por que as zonas não crescem
+    const bk = Growth.blocked;
+    if (bk && h % 4 === 0) {
+      if (bk.energia > 6) Bus.emit('notice', { tipo: 'aviso', txt: `${bk.energia} lotes zoneados esperam energia para crescer. Leve a rede elétrica pelas ruas (usina, subestação ou linha de energia).` });
+      else if (bk.agua > 6) Bus.emit('notice', { tipo: 'aviso', txt: `${bk.agua} lotes de média e alta densidade esperam água. Construa captação ou poço artesiano ligados às ruas.` });
+      else if (bk.rodovia > 6) Bus.emit('notice', { tipo: 'aviso', txt: 'Há zonas em ruas que não chegam à rodovia. Sem ligação com o resto do país, ninguém se muda para lá.' });
+    }
+    let semAgua = 0, semLuz = 0, ocup = 0;
+    for (const b of G.buildings.values()) if (b.residents) { ocup++; if (!b.wa) semAgua++; if (!b.pw) semLuz++; }
+    if (h % 6 === 3 && ocup > 8) {
+      if (semLuz / ocup > 0.3) Bus.emit('notice', { tipo: 'ruim', txt: `${Math.round(semLuz / ocup * 100)}% das casas estão sem energia. Os moradores vão embora se continuar assim.` });
+      else if (semAgua / ocup > 0.3) Bus.emit('notice', { tipo: 'ruim', txt: `${Math.round(semAgua / ocup * 100)}% das casas estão sem água. Um poço artesiano resolve no começo.` });
+    }
     // famílias (contagem) atualizadas
     for (const b of G.buildings.values()) if (b._res) { const s = new Set(); for (const c of b._res) s.add(Pop.hh[c]); b.residentsHH = s.size; b.age += 1 / 24; }
     if (G.loans.length) for (const L of G.loans) L.dias = (L.dias || 0) + 1 / 24;

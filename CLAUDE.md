@@ -137,7 +137,7 @@ O dono do projeto fala português e não é técnico: responda em português sim
 
 ## Brasil City (pasta `brasil-city/`, projeto separado)
 
-- Simulador de construção de cidades brasileiras em Three.js + Vite (não mexe no BR Night Drive). Rodar: `cd brasil-city && npm install && npm run dev`; página única para publicar: `npm run build:unico` (gera `dist-unico/index.html`).
+- Simulador de construção de cidades brasileiras em Three.js + Vite (não mexe no BR Night Drive). Rodar: `cd brasil-city && npm install && npm run dev`; página única para publicar: `npm run build:unico` (gera `dist-unico/index.html`), sempre no mesmo artefato https://claude.ai/artifact/CLo8Z3wNtWkdGJTVSGDTme.
 - Código em `brasil-city/src/` por sistema: `core` (config, estado `G`), `engine` (cena, céu/noite, câmera, materiais com janelas que acendem e camadas), `world` (terreno, água), `roads` (vias, desenho, A*), `buildings` (catálogo com 151 modelos procedurais, instâncias com nível de detalhe), `sim` (população, crescimento, economia, serviços, ocorrências, viagens, metas, relógio), `agents` (trânsito, pedestres, ônibus), `env` (árvores, postes, fiação, semáforos, placas, fumaça, chuva), `ui`, `save` (IndexedDB).
 - Testes Playwright em `brasil-city/tests/` (com `npm run dev` ligado): `e2e.mjs`, `ui.mjs`, `traffic.mjs`, `perf.mjs`, `scen.mjs regiao cenario nome`, `geo.mjs` (node puro). Não editar `src/` enquanto um teste roda (o Vite recarrega a página).
 - Trânsito: só quem está na frente da fila ganha passagem no cruzamento (e devolve se ficar preso); "não fechar o cruzamento" mede o espaço livre do outro lado; dois carros se bloqueando (fusão de faixas) passa o de menor número.

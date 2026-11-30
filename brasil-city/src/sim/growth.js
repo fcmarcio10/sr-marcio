@@ -135,6 +135,7 @@ export function growthStep(dem, money) {
   // embaralha
   for (let k = tiles.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); const t = tiles[k]; tiles[k] = tiles[j]; tiles[j] = t; }
   let built = 0;
+  const blk = { energia: 0, agua: 0, acesso: 0, rodovia: 0 };
   for (const i of tiles) {
     if (budget <= 0) break;
     const zone = G.zone[i];
@@ -146,15 +147,16 @@ export function growthStep(dem, money) {
     for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0], [0, -2], [2, 0], [0, 2], [-2, 0]]) {
       if (inb(x + a, z + b) && G.road[idx(x + a, z + b)]) { road = idx(x + a, z + b); break; }
     }
-    if (road < 0) continue;
-    if (!connectedToOutside(road)) continue;
+    if (road < 0) { blk.acesso++; continue; }
+    if (!connectedToOutside(road)) { blk.rodovia++; continue; }
     const utils = lotHasUtilities(x, z);
     const zt = ZONES[zone].tipo;
-    if (zt !== 'res' && (!utils.p)) continue;
-    if (ZONES[zone].dens > 1 && (!utils.p || !utils.w)) continue;
+    if (zt !== 'res' && (!utils.p)) { blk.energia++; continue; }
+    if (ZONES[zone].dens > 1 && (!utils.p || !utils.w)) { if (!utils.p) blk.energia++; else blk.agua++; continue; }
     const b = tryGrow(x, z, zone, d, G.landValue[i], utils);
     if (b) { budget--; built++; }
   }
+  Growth.blocked = blk;
   // área pública: a prefeitura faz praças e quadras nos lotes marcados (se houver dinheiro)
   if (money > 30000 || G.unlimited) {
     for (let k = 0; k < GRID * GRID && built < 99; k += 1) {

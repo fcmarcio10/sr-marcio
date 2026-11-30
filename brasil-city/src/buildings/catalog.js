@@ -165,10 +165,11 @@ UT('usina_solar', 'Usina solar', 3, 2, { t: 'utilidade', tipo: 'solar' }, { tipo
 UT('eolica', 'Torre eólica', 1, 1, { t: 'utilidade', tipo: 'eolica', semFundacao: false }, { tipo: 'energia', mw: 3.2, vento: true, alcance: 24, custo: 70000, manut: 300, grupo: 'Energia' });
 UT('subestacao', 'Subestação de energia', 1, 1, { t: 'utilidade', tipo: 'subestacao' }, { tipo: 'subestacao', alcance: 36, custo: 45000, manut: 250, grupo: 'Energia' });
 UT('captacao', 'Estação de captação de água', 2, 1, { t: 'utilidade', tipo: 'captacao' }, { tipo: 'captacao', m3: 3500, alcance: 36, custo: 90000, manut: 700, grupo: 'Água e esgoto', perto_agua: true });
+UT('poco', 'Poço artesiano', 1, 1, { t: 'utilidade', tipo: 'poco' }, { tipo: 'captacao', m3: 700, alcance: 16, custo: 22000, manut: 180, grupo: 'Água e esgoto' });
 UT('eta', 'Estação de tratamento de água (ETA)', 2, 2, { t: 'utilidade', tipo: 'eta' }, { tipo: 'eta', m3: 4500, custo: 170000, manut: 1300, grupo: 'Água e esgoto' });
 UT('ete', 'Estação de tratamento de esgoto (ETE)', 2, 2, { t: 'utilidade', tipo: 'ete' }, { tipo: 'ete', m3: 4000, custo: 190000, manut: 1400, grupo: 'Água e esgoto' });
 UT('reservatorio', 'Reservatório elevado', 1, 1, { t: 'utilidade', tipo: 'reservatorio' }, { tipo: 'reservatorio', alcance: 36, custo: 40000, manut: 200, grupo: 'Água e esgoto' });
-UT('aterro', 'Aterro sanitário', 3, 3, { t: 'utilidade', tipo: 'aterro' }, { tipo: 'aterro', capTotal: 250000, veiculos: 3, raio: 60, custo: 120000, manut: 1100, grupo: 'Limpeza urbana', poluicao: 3 });
+UT('aterro', 'Aterro sanitário', 3, 3, { t: 'utilidade', tipo: 'aterro' }, { tipo: 'aterro', capTotal: 250000, veiculos: 3, raio: 60, custo: 70000, manut: 800, grupo: 'Limpeza urbana', poluicao: 3 });
 UT('coleta', 'Garagem de coleta de lixo', 2, 1, { t: 'utilidade', tipo: 'coleta' }, { tipo: 'coleta', veiculos: 4, raio: 45, custo: 80000, manut: 900, grupo: 'Limpeza urbana' });
 UT('incinerador', 'Usina de reciclagem e incineração', 2, 2, { t: 'utilidade', tipo: 'incinerador' }, { tipo: 'incinerador', capDia: 6000, veiculos: 2, raio: 50, custo: 340000, manut: 2200, grupo: 'Limpeza urbana', poluicao: 4 });
 

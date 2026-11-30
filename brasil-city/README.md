@@ -23,7 +23,7 @@ npm run preview
 ```
 
 `npm run build:unico` gera `dist-unico/index.html`, uma página única com tudo dentro (é o arquivo
-publicado como artefato).
+publicado como artefato: https://claude.ai/artifact/CLo8Z3wNtWkdGJTVSGDTme).
 
 ## Controles
 

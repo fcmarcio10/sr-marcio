@@ -121,9 +121,9 @@ export function updateMaps() {
       let cr = 0.15 + unemp * 0.9 + (1 - b.hap) * 0.4 + (m.wealth === 1 ? 0.12 : 0) - c.policia * 0.55 * budgetK('policia');
       if (b.st === ST_ABAND) cr += 0.5;
       b.crimeLvl = clamp(cr, 0, 1);
-      splat(cri, cx0, cz0, 3, b.crimeLvl * 0.35);
+      splat(cri, cx0, cz0, 3, b.crimeLvl * 0.09);
     }
-    if (b.st === ST_ABAND) splat(cri, cx0, cz0, 4, 0.3);
+    if (b.st === ST_ABAND) splat(cri, cx0, cz0, 4, 0.12);
   }
   // tráfego: ruído e poluição nas vias movimentadas
   for (let i = 0; i < N; i++) {
@@ -169,7 +169,9 @@ export function updateMaps() {
 export function updateHappiness(hours = 1) {
   let sum = 0, n = 0;
   const congestion = Econ.congestion;
-  const gHealthWater = 1 - S.water.treated;
+  // o que os moradores esperam cresce com o tamanho da cidade (vila aceita menos serviços)
+  const ex = clamp(Pop.count / 2500, 0.25, 1);
+  const gHealthWater = (1 - S.water.treated) * ex;
   for (const b of G.buildings.values()) {
     const m = MODEL_BY_ID(b.m);
     if (b.mismatch) b.mismatch += 60 * hours;
@@ -177,15 +179,15 @@ export function updateHappiness(hours = 1) {
     if (b.st !== ST_OK && b.st !== ST_ABAND) continue;
     const c = covOf(b);
     const i = idx(b.x, b.z);
-    let h = 0.55;
+    let h = 0.58;
     const isRes = m.households > 0;
     if (!b.pw) h -= isRes ? 0.22 : 0.3;
     if (!b.wa) h -= isRes ? 0.22 : 0.15;
-    else if (!b.se) h -= 0.08;
+    else if (!b.se) h -= 0.08 * ex;
     if (isRes) {
-      h += c.saude > 0.2 ? 0.07 * c.saude : -0.07;
+      h += c.saude > 0.2 ? 0.07 * c.saude : -0.07 * ex;
       const kids = b._res ? b._res.filter((q) => Pop.age[q] <= 1) : [];
-      if (kids.length) { const inSchool = kids.filter((q) => Pop.school[q] >= 0).length / kids.length; h += (inSchool - 0.6) * 0.15; }
+      if (kids.length) { const inSchool = kids.filter((q) => Pop.school[q] >= 0).length / kids.length; h += (inSchool - 0.6) * 0.15 * (inSchool >= 0.6 ? 1 : ex); }
       h += Math.min(0.13, c.lazer * 0.13);
       h -= gHealthWater * 0.12;
       const adults = b._res ? b._res.filter((q) => Pop.age[q] === 3 || (Pop.age[q] === 2 && Pop.school[q] < 0)) : [];
@@ -204,9 +206,9 @@ export function updateHappiness(hours = 1) {
     }
     h += c.policia * 0.05 - (G.crime[i] || 0) * 0.22;
     h -= (G.pollution[i] || 0) * (isRes ? 0.3 : 0.08) + (G.noise[i] || 0) * (isRes ? 0.14 : 0.03);
-    h += c.bombeiros > 0.2 ? 0.03 : -0.03;
+    h += c.bombeiros > 0.2 ? 0.03 : -0.03 * ex;
     const lixo = b.lixo || 0;
-    if (lixo > 6) h -= Math.min(0.2, (lixo - 6) * 0.012);
+    if (lixo > 10) h -= Math.min(0.2, (lixo - 10) * 0.009);
     if (b.acc < 0) h -= 0.3;
     if (c.admin) h += 0.02;
     h = clamp(h, 0, 1);
