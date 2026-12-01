@@ -118,7 +118,7 @@ const vias = await p.evaluate(() => {
   let alvo = null;
   for (let z = row - 30; z < row - 2 && !alvo; z++) { let x1 = -1, x2 = -1; for (let x = cx + 15; x < 124; x++) { const w = G.water[z * 128 + x]; if (w && x1 < 0) x1 = x; if (!w && x1 >= 0) { x2 = x - 1; break; } } if (x1 > 0 && x2 > 0 && x2 - x1 >= 2 && x2 - x1 < 14 && x2 + 6 < 127) alvo = { z, x1, x2 }; }
   let ponte = null;
-  if (alvo) { for (const fx of [alvo.x2 + 3, alvo.x2 + 4, alvo.x2 + 2, alvo.x2 + 5]) if (W.__road(cx, alvo.z, fx, alvo.z, 2) === 'ok') { ponte = { z: alvo.z, x: Math.round((alvo.x1 + alvo.x2) / 2), fim: fx }; break; } }
+  if (alvo) { for (const fx of [alvo.x2 + 3, alvo.x2 + 4, alvo.x2 + 2, alvo.x2 + 5]) if (W.__road(cx, alvo.z, fx, alvo.z, 2) === 'ok') { ponte = { z: alvo.z, x: Math.round((alvo.x1 + alvo.x2) / 2), fim: fx, esq: alvo.x1 - 1, dir: alvo.x2 + 1 }; break; } }
   W.updateComponents && W.updateComponents();
   return { arvore: [cx + 3, row - 32], rua: [cx + 3, row - 10], avenida: [cx, row - 17], ponte };
 });
@@ -137,9 +137,9 @@ await demV('rua (só o lote apontado)', ...vias.rua, (a, d) => a.road > 0 && d.r
 await demV('avenida', ...vias.avenida, (a, d) => a.road > 0 && d.road === 0);
 let conect = null;
 if (vias.ponte) {
-  const antes = await p.evaluate((pt) => { const W = window.__bc; W.servicos.updateNetworks(); const i = pt.fim + pt.z * 128; return { mesma: W.Net.comp[i] === W.Net.comp[W.G.highwayTiles[0]] }; }, vias.ponte);
+  const antes = await p.evaluate((pt) => { const W = window.__bc; W.servicos.updateNetworks(); return { mesma: W.Net.comp[pt.esq + pt.z * 128] === W.Net.comp[pt.dir + pt.z * 128] && W.Net.comp[pt.esq + pt.z * 128] >= 0 }; }, vias.ponte);
   await demV('ponte', vias.ponte.x, vias.ponte.z, (a, d) => a.road > 0 && d.road === 0);
-  conect = await p.evaluate((pt) => { const W = window.__bc; W.servicos.updateNetworks(); const i = pt.fim + pt.z * 128; return { antesMesmaRede: true, depoisMesmaRede: W.Net.comp[i] === W.Net.comp[W.G.highwayTiles[0]], energiaDoOutroLado: W.servicos.S.powerTile[i] }; }, vias.ponte);
+  conect = await p.evaluate((pt) => { const W = window.__bc; W.servicos.updateNetworks(); return { antesMesmaRede: true, depoisMesmaRede: W.Net.comp[pt.esq + pt.z * 128] === W.Net.comp[pt.dir + pt.z * 128] }; }, vias.ponte);
   conect.antesMesmaRede = antes.mesma;
 }
 console.log(JSON.stringify(demo));
