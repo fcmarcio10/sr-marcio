@@ -470,7 +470,7 @@ export const Traffic = {
   update(dt) {
     // relógio de verdade (segundos reais com o jogo rodando): pausa não conta e cada chamada vale no máximo 0,25 s
     const agora = performance.now();
-    this.realDt = this._ultimo ? Math.min(0.25, Math.max(0, (agora - this._ultimo) / 1000)) : 0;
+    this.realDt = this._ultimo ? Math.min(1, Math.max(0, (agora - this._ultimo) / 1000)) : 0;
     this._ultimo = agora;
     if (!this.list.length) return;
     // grade espacial
