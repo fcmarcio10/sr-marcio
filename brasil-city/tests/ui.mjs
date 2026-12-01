@@ -24,7 +24,7 @@ await p.waitForTimeout(3500);
 const scr = async (x, z) => await p.evaluate(([x, z]) => window.__bc.screenOf(x, z), [x, z]);
 const drag = async (a, c) => { const A = await scr(...a), C = await scr(...c); await p.mouse.move(A[0], A[1]); await p.mouse.down(); await p.mouse.move((A[0]+C[0])/2, (A[1]+C[1])/2, { steps: 4 }); await p.mouse.move(C[0], C[1], { steps: 4 }); await p.waitForTimeout(150); await p.mouse.up(); await p.waitForTimeout(200); };
 // 1) estrada pela barra de ferramentas
-await p.click('.cat[data-c=transporte]');
+await p.click('.cat[data-c=ruas]');
 await p.click('.tool[data-t=r_coletora]');
 await drag([60, row-1], [60, row-14]);
 await p.click('.tool[data-t=r_rua]');
@@ -34,7 +34,7 @@ const roadsOk = await p.evaluate((row) => { const G = window.__bc.G; return [G.r
 console.log('ruas', roadsOk, 'tela', await scr(52, row-10), await scr(68, row-10));
 await p.screenshot({ path: out + '/u0-ruas.png' });
 // 2) zonas
-await p.click('.cat[data-c=construcao]');
+await p.click('.cat[data-c=zonas]');
 await p.click('.tool[data-t=z_rb]');
 await drag([53, row-6], [59, row-9]);
 await p.click('.dr-groups [data-g="1"]');
@@ -43,7 +43,8 @@ await drag([61, row-6], [67, row-9]);
 const zonesOk = await p.evaluate((row) => { const G = window.__bc.G; return [G.zone[(row-7)*128+55], G.zone[(row-7)*128+64]]; }, row);
 console.log('zonas', zonesOk);
 // 3) posto de saúde pelo menu de serviços
-await p.click('.dr-groups [data-g="3"]');
+await p.click('.cat[data-c=servicos]');
+await p.click('.dr-groups button:text-is("Saúde")');
 await p.click('.tool[data-t=p_ubs]');
 let A = await scr(55, row-11);
 await p.mouse.move(A[0], A[1], { steps: 3 }); await p.waitForTimeout(200);

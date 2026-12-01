@@ -90,6 +90,7 @@ await p.evaluate(() => {
   W.__place = (key, x0, z0, x1, z1) => { const m = cat.MODEL(key); for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const r = bld.canPlace(m, x, z); if (r.ok) { const b = bld.placeBuilding(m, x, z, r.face, {}); b.prog = 1; b.st = 1; return b; } } return null; };
   W.Game.zoneDirty = true;
 });
+const paraCamera = async () => { let a = null; for (let k = 0; k < 30; k++) { await p.waitForTimeout(150); const c = await p.evaluate(() => { const C = window.__bc.Cam; return [C.target.x.toFixed(2), C.target.z.toFixed(2), C.dist.toFixed(2)].join(','); }); if (c === a) break; a = c; } };
 const alvos = ['casa_tijolo', 'sobrado_sacada', 'predinho_3', 'mercadinho', 'restaurante', 'supermercado', 'galpao_pequeno', 'fabrica_alimentos', 'hospital', 'escola_municipal', 'delegacia', 'bombeiros', 'termeletrica', 'reservatorio', 'fazenda_trigo', 'praca', 'parque', 'centro_distribuicao'];
 await p.click('.cat.trator'); await p.waitForTimeout(400);
 const demo = [];
@@ -100,7 +101,7 @@ for (const key of alvos) {
     W.Game.focus(b.wx, b.wz, 140); return { key, id: b.id, x: b.x + (b.w - 1) / 2, z: b.z + (b.d - 1) / 2 };
   }, key);
   if (!r.id) { demo.push({ key, ok: false, motivo: r.semModelo ? 'sem modelo' : 'sem lugar' }); continue; }
-  await p.waitForTimeout(700);
+  await paraCamera();
   const [sx, sy] = await p.evaluate(({ x, z }) => window.__bc.screenOf(x, z), r);
   await p.mouse.move(sx, sy); await p.waitForTimeout(60); await p.mouse.move(sx + 1, sy + 1); await p.waitForTimeout(120);
   const hl = await p.evaluate(() => [...window.__bc.bld.BRender.hl.keys()]);
@@ -117,13 +118,13 @@ const vias = await p.evaluate(() => {
   let alvo = null;
   for (let z = row - 30; z < row - 2 && !alvo; z++) { let x1 = -1, x2 = -1; for (let x = cx + 15; x < 124; x++) { const w = G.water[z * 128 + x]; if (w && x1 < 0) x1 = x; if (!w && x1 >= 0) { x2 = x - 1; break; } } if (x1 > 0 && x2 > 0 && x2 - x1 >= 2 && x2 - x1 < 14 && x2 + 6 < 127) alvo = { z, x1, x2 }; }
   let ponte = null;
-  if (alvo) { for (const fx of [alvo.x2 + 3, alvo.x2 + 4, alvo.x2 + 2, alvo.x2 + 5]) if (W.__road(cx + 14, alvo.z, fx, alvo.z, 2) === 'ok') { ponte = { z: alvo.z, x: Math.round((alvo.x1 + alvo.x2) / 2), fim: fx }; break; } }
+  if (alvo) { for (const fx of [alvo.x2 + 3, alvo.x2 + 4, alvo.x2 + 2, alvo.x2 + 5]) if (W.__road(cx, alvo.z, fx, alvo.z, 2) === 'ok') { ponte = { z: alvo.z, x: Math.round((alvo.x1 + alvo.x2) / 2), fim: fx }; break; } }
   W.updateComponents && W.updateComponents();
   return { arvore: [cx + 3, row - 32], rua: [cx + 3, row - 10], avenida: [cx, row - 17], ponte };
 });
 const demV = async (nome, x, z, verifica) => {
   await p.evaluate(({ x, z }) => window.__bc.Game.focus((x + 0.5) * 14 - 896, (z + 0.5) * 14 - 896, 120), { x, z });
-  await p.waitForTimeout(700);
+  await paraCamera();
   const [sx, sy] = await p.evaluate(({ x, z }) => window.__bc.screenOf(x, z), { x, z });
   await p.mouse.move(sx, sy); await p.mouse.move(sx + 1, sy); await p.waitForTimeout(120);
   const antes = await p.evaluate(({ x, z }) => { const i = z * 128 + x; const W = window.__bc; return { tree: W.G.tree[i], road: W.G.road[i], vizRoad: [W.G.road[i - 1], W.G.road[i + 1], W.G.road[i - 128], W.G.road[i + 128]] }; }, { x, z });

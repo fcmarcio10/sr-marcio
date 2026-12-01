@@ -21,11 +21,11 @@ ok(Math.abs(barra.esq - barra.dir) < 4, 'barra de cima centralizada (' + Math.ro
 ok(await p.isVisible('#tb-money') && await p.isVisible('#tb-pop') && await p.isVisible('#tb-balance') && await p.isVisible('#tb-clock') && await p.isVisible('#tb-speed'), 'HUD com dinheiro, população, saldo, data/hora e velocidade');
 ok(!(await p.isVisible('#mapbox')), 'minimapa escondido por padrão');
 const cats = await p.$$eval('#cats .cat span', (e) => e.map(x => x.textContent));
-ok(cats.join('|') === 'Construção|Transporte|Paisagismo|Administração', 'categorias: ' + cats.join(', '));
-// cada seção de construção/transporte/paisagismo tem Demolir (menos as que são só ferramentas de plantio/terreno)
+ok(cats.join('|') === 'Ruas|Zoneamento|Serviços|Paisagismo|Agricultura e Indústria|Administração|Demolir', 'categorias: ' + cats.join(', '));
+// nenhuma seção tem botão próprio de demolir: só o trator fixo na barra (e "Remover zona" no Zoneamento)
 const sections = await p.evaluate(() => window.__bc.UI.cats.flatMap(c => c.groups.map(g => [c.nome, g.nome, g.items.some(t => t.tipo === 'demolir' || t.tipo === 'rmtree')])));
-for (const [c, g, has] of sections) if (c !== 'Administração') ok(has, `"${c} > ${g}" tem botão de remover/demolir`);
-for (const c of ['construcao', 'transporte', 'paisagismo', 'admin']) {
+ok(sections.every(([, , has]) => !has), 'nenhuma seção com botão de demolir próprio');
+for (const c of ['ruas', 'zonas', 'servicos', 'paisagismo', 'producao', 'admin']) {
   await p.click(`[data-c=${c}]`); await p.waitForTimeout(400);
   await p.screenshot({ path: `${out}/i-${c}.png` });
   const n = await p.$$eval('#drawer .tool', (e) => e.length);
@@ -98,35 +98,27 @@ console.log('montado', JSON.stringify(setup));
 await p.waitForTimeout(1500);
 const [hid, hcat, hx, hz] = setup.placed[0];
 const [cid, ccat, cxx, czz] = setup.placed[1];
-await p.click('[data-c=construcao]'); await p.waitForTimeout(200);
-await p.click('#drawer [data-g="0"]'); await p.click('#drawer .tool[data-t=d_res]');
-ok(await p.evaluate(() => document.body.classList.contains('demolindo')), 'cursor de demolição ativo');
-// clica no comércio com a ferramenta de residências: nada marcado
+await p.click('.cat.trator'); await p.waitForTimeout(400);
+ok(await p.evaluate(() => document.body.classList.contains('demolindo')), 'cursor de demolição ativo (trator)');
+// passa o mouse no comércio: só ele fica em destaque
 let [sx, sy] = await p.evaluate(([x, z]) => window.__bc.screenOf(x, z), [cxx, czz]);
-await p.mouse.move(sx, sy); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(300);
-ok(!(await p.evaluate(() => !!window.__bc.Tools.pendingDemo)), 'demolir residências ignora o comércio');
+await p.mouse.move(sx, sy); await p.mouse.move(sx + 1, sy); await p.waitForTimeout(300);
+ok(await p.evaluate(([c, h]) => window.__bc.bld.BRender.hl.get(c) === 1 && !window.__bc.bld.BRender.hl.has(h), [cid, hid]), 'trator destaca só o comércio apontado');
 [sx, sy] = await p.evaluate(([x, z]) => window.__bc.screenOf(x, z), [hx, hz]);
-await p.mouse.move(sx, sy); await p.waitForTimeout(400);
-ok(await p.evaluate((id) => window.__bc.bld.BRender.hl.get(id) === 1, hid), 'casa em destaque vermelho ao passar o mouse');
-await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(400);
-ok(await p.isVisible('#demobar'), 'pede confirmação: ' + (await p.textContent('#demobar')).replace(/\s+/g, ' '));
-await p.screenshot({ path: `${out}/i-demolir-confirma.png` });
-await p.click('#demobar [data-d=no]'); await p.waitForTimeout(200);
-ok(await p.evaluate((id) => window.__bc.G.buildings.has(id) && !window.__bc.bld.BRender.hl.size, hid), 'cancelar não demole e tira o destaque');
+await p.mouse.move(sx, sy); await p.mouse.move(sx + 1, sy); await p.waitForTimeout(300);
+ok(await p.evaluate((id) => window.__bc.bld.BRender.hl.get(id) === 1 && window.__bc.bld.BRender.hl.size === 1, hid), 'casa em destaque vermelho ao passar o mouse (só ela)');
 const money0 = await p.evaluate(() => window.__bc.G.money);
-await p.mouse.move(sx, sy); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(300);
-await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(400);
 const after = await p.evaluate(([h, c]) => ({ h: window.__bc.G.buildings.has(h), c: window.__bc.G.buildings.has(c), money: window.__bc.G.money }), [hid, cid]);
-ok(!after.h && after.c && after.money < money0, `Enter confirma: casa demolida, comércio fica, custo cobrado (${Math.round(money0 - after.money)})`);
-// transporte: demolir rua
-await p.keyboard.press('Escape');
-await p.click('[data-c=transporte]'); await p.waitForTimeout(200);
-await p.click('#drawer .tool[data-t=d_transp]');
+ok(!after.h && after.c && after.money < money0, `clique demole só a casa, comércio fica, custo cobrado (${Math.round(money0 - after.money)})`);
+// rua: o trator remove o lote apontado
 const ri = await p.evaluate((row) => { for (let z = row - 13; z < row - 2; z++) if (window.__bc.G.road[z * 128 + 30]) return z; return -1; }, setup.row);
 [sx, sy] = await p.evaluate(([x, z]) => window.__bc.screenOf(x, z), [30, ri]);
-await p.mouse.move(sx, sy); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(300);
-await p.click('#demobar [data-d=ok]'); await p.waitForTimeout(400);
-ok(await p.evaluate(([z]) => !window.__bc.G.road[z * 128 + 30], [ri]), 'Transporte > Demolir remove a via');
+await p.mouse.move(sx, sy); await p.mouse.move(sx + 1, sy); await p.waitForTimeout(200);
+await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(400);
+ok(await p.evaluate(([z]) => !window.__bc.G.road[z * 128 + 30], [ri]), 'trator remove a via');
+await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+ok(await p.evaluate(() => !window.__bc.Tools.tool), 'Esc larga o trator');
 await p.screenshot({ path: `${out}/i-depois.png` });
 console.log(errs.slice(0, 10).join('\n'));
 console.log(fail.length ? 'FALHOU (' + fail.length + '):\n' + fail.join('\n') : 'interface OK');
