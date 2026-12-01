@@ -58,6 +58,12 @@ publicado como artefato: https://claude.ai/artifact/CLo8Z3wNtWkdGJTVSGDTme).
    construção, aço, combustíveis e produtos industrializados. Tudo anda de caminhão pelas ruas; o que
    falta vem de fora e o que sobra é vendido pela rodovia. Os painéis ficam em Administração.
 
+## Barra de construção
+
+Ruas, Zoneamento, Serviços (cada especialidade separada; Água e energia com filtros), Paisagismo,
+Agricultura e Indústria e Administração. O **trator** fica sempre no fim da barra: aponte para o que
+quer demolir (só aquilo fica em vermelho) e clique; Esc ou botão direito larga o trator.
+
 ## Interface
 
 Em cima ficam só o dinheiro, o saldo do dia, a população, a data e a hora e a velocidade do jogo.
@@ -123,6 +129,8 @@ Prédios e veículos são modelados pelo próprio jogo:
 
 Os testes usam Playwright (com o servidor `npm run dev` ligado):
 
+- `node tests/rotas.mjs` — entregas com várias paradas, trabalhadores indo e voltando, compras de verdade, ônibus, congestionamento, estoque, estacionamento e pontes.
+- `node tests/barra.mjs` — organização da barra, filtros, cores, tamanho, trator em todos os tipos de objeto, Esc/botão direito e resoluções.
 - `node tests/economia.mjs` — os 8 testes da economia dentro do jogo: energia longe sem fios, água e reservatório, pontes (carro, caminhão, pedestre, energia e água), fazenda > silo > fábrica, indústria e lojas, importação e exportação, pedestres só na faixa e retirada de veículo parado 30 s reais.
 - `node tests/e2e.mjs` — cria uma cidade, simula dois dias e mostra população, empregos, viagens, energia, água.
 - `node tests/ui.mjs` — usa o mouse: barra de ferramentas, ruas, zonas, serviço, painel, janelas, salvar e carregar.
