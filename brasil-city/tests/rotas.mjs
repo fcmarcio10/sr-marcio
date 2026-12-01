@@ -196,17 +196,26 @@ await p.evaluate(() => { for (const v of window.__bc.__trava) window.__bc.Traffi
 // ---------- 8. pontes ----------
 const t8 = await p.evaluate(() => {
   const W = window.__bc; const { G, roads, Traffic, Peds, Pop, Trips, Rec, servicos } = W; const row = W.__row, cx = W.__cx;
-  let alvo = null;
-  for (let z = row - 30; z < row - 2 && !alvo; z++) {
+  // procura uma faixa de rio com terra dos dois lados onde dê para fazer a rua até a ponte
+  const alvos = [];
+  for (let z = row - 30; z < row - 2; z++) {
     let x1 = -1, x2 = -1;
     for (let x = cx + 15; x < 124; x++) { const w = G.water[z * 128 + x]; if (w && x1 < 0) x1 = x; if (!w && x1 >= 0) { x2 = x - 1; break; } }
-    if (x1 > 0 && x2 > 0 && x2 - x1 >= 2 && x2 - x1 < 14 && x2 + 6 < 127) { let terra = true; for (let x = x2 + 1; x < x2 + 6; x++) if (G.water[z * 128 + x]) terra = false; if (terra) alvo = { z, x1, x2 }; }
+    if (x1 > 0 && x2 > 0 && x2 - x1 >= 2 && x2 - x1 < 14 && x2 + 6 < 127) { let terra = true; for (let x = x2 + 1; x < x2 + 6; x++) if (G.water[z * 128 + x]) terra = false; if (terra) alvos.push({ z, x1, x2 }); }
   }
-  if (!alvo) return { semRio: true };
-  const z = alvo.z;
-  let r = 'nada', fimX = alvo.x2 + 5;
-  for (const fx of [alvo.x2 + 3, alvo.x2 + 4, alvo.x2 + 5, alvo.x2 + 2, alvo.x2 + 6]) { r = W.__road(cx, z, fx, z, 2); if (r === 'ok') { fimX = fx; break; } }
-  let vert = W.__road(fimX, z, fimX, z - 10, 1); if (vert !== 'ok') vert = W.__road(fimX, z, fimX, z + 10, 1);
+  if (!alvos.length) return { semRio: true };
+  let alvo = null, r = 'nada', fimX = 0, vert = 'nada', z = 0, ini = cx;
+  for (const al of alvos) {
+    for (const sx of [cx, cx + 14, cx - 14]) {
+      if (!G.road[sx + al.z * 128]) continue;
+      for (const fx of [al.x2 + 3, al.x2 + 4, al.x2 + 5, al.x2 + 2, al.x2 + 6]) { r = W.__road(sx, al.z, fx, al.z, 2); if (r === 'ok') { fimX = fx; break; } }
+      if (r !== 'ok') continue;
+      vert = W.__road(fimX, al.z, fimX, al.z - 10, 1); if (vert !== 'ok') vert = W.__road(fimX, al.z, fimX, al.z + 10, 1);
+      alvo = al; z = al.z; ini = sx; break;
+    }
+    if (alvo) break;
+  }
+  if (!alvo) return { semLugar: true, tentativas: alvos.length, r };
   // do outro lado: um lugar de trabalho e uma loja
   let trab = null, loja = null;
   for (const k of ['ubs', 'creche', 'delegacia', 'biblioteca', 'poco']) { trab = W.__place(k, fimX - 6, z - 14, fimX + 7, z + 14); if (trab) break; }
@@ -223,8 +232,8 @@ const t8 = await p.evaluate(() => {
   for (const c of tr) { Trips.fire(c, 1, W.Sim.settings); const rr = W.Mob.porPessoa(c); if (rr) recs.push(rr); }
   W.__ponteRecs = recs;
   // carro, pedestre e caminhão de entrega cruzando
-  const carro = Traffic.spawn('sedan', (cx + 1) + z * 128, fimX + (z + (vert === 'ok' ? -6 : 6)) * 128, {});
-  const walk = W.buildWalk(null, (cx + 1) + z * 128, fimX + z * 128, null, null, null);
+  const carro = Traffic.spawn('sedan', ini + z * 128, fimX + (z + (vert === 'ok' ? -6 : 6)) * 128, {});
+  const walk = W.buildWalk(null, ini + z * 128, fimX + z * 128, null, null, null);
   const ped = walk ? Peds.spawn(walk, {}) : null;
   const ponte = (path) => path && path.some((i) => roads.isBridge(i));
   W.__ponteAg = { carro, ped };
