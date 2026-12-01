@@ -1,3 +1,4 @@
+import { TILE } from '../core/config.js';
 // Lista de ferramentas da barra de construção.
 import { ROAD_TYPES, ZONES } from '../core/config.js';
 import { MODELS, MODEL } from '../buildings/catalog.js';
@@ -43,7 +44,7 @@ function descSvc(m) {
   if (s.tipo === 'admin') return 'Sede do governo municipal. Valoriza o centro e melhora a satisfação.';
   if (s.tipo === 'terminal') return 'Ponto de integração de ônibus. Melhora o transporte do bairro.';
   if (s.tipo === 'rodoviaria') return 'Ônibus intermunicipais: traz visitantes e movimenta o comércio.';
-  if (s.tipo === 'estacionamento') return `${s.vagas} vagas de estacionamento.`;
+  if (s.tipo === 'estacionamento') return `Estacionamento público${s.tarifa ? ` com tarifa de R$ ${s.tarifa}` : ''}. As vagas desenhadas são usadas pelos carros da cidade.`;
   return '';
 }
 
@@ -70,7 +71,7 @@ export const CORES = {
 export function buildCategories() {
   const RT = Object.values(ROAD_TYPES);
   const rt = (key) => RT.find((t) => t.key === key);
-  const roadT = (t, extra = {}) => ({ id: 'r_' + t.key + (extra.sufixo || ''), tipo: 'road', road: t.id, nome: extra.nome || t.nome, preco: t.cost * (extra.ponte ? 4 : 1), unidade: '/lote', cor: CORES.ruas, icon: extra.icon || (t.rural ? ICON.estrada : ICON.vias), desc: extra.desc || `${t.lanes.length * 2} faixas, ${(t.asphalt + (t.sidewalk ? 3 : 1)).toFixed(0)} m de largura, ${t.speed} km/h.${t.sidewalk ? ' Com calçada.' : ' Sem calçada.'} Arraste para desenhar.` });
+  const roadT = (t, extra = {}) => ({ id: 'r_' + t.key + (extra.sufixo || ''), tipo: 'road', road: t.id, nome: extra.nome || t.nome, preco: t.cost * (extra.ponte ? 4 : 1), unidade: '/lote', cor: CORES.ruas, icon: extra.icon || (t.rural ? ICON.estrada : ICON.vias), desc: extra.desc || `${t.lanes.length * 2} faixas de circulação, pista de ${t.asphalt.toFixed(1)} m${t.sidewalk ? ` e calçadas de ${((TILE - t.asphalt) / 2).toFixed(1)} m` : ''}, ${t.speed} km/h.${t.vagas ? (t.vagas.so === 'carga' ? ' Áreas de carga e descarga nos dois lados.' : ` Vagas ${t.vagas.tipo === 'inclinada' ? 'inclinadas' : 'paralelas'} ${t.vagas.lados.length > 1 ? 'dos dois lados' : 'de um lado'}${t.vagas.carga ? ', com carga e descarga' : ''}.`) : (t.sidewalk ? ' Sem estacionamento.' : ' Sem calçada.')} Arraste para desenhar.` });
   const svc = (g) => MODELS.filter((m) => m.svc && !m.svc.oculto && g(m)).map((m) => ({ ...placeTool(m), cor: CORES[grupoServico(m)] || '#557' }));
   const grupoServico = (m) => { const g = m.svc.grupo; return g === 'Segurança' ? 'Polícia' : g === 'Emergência' ? 'Bombeiros' : g === 'Limpeza urbana' ? 'Lixo' : g === 'Construções' ? 'Outros serviços' : g === 'Água e esgoto' ? 'Água' : g; };
   const porGrupo = (g) => svc((m) => (m.cat === 'pub' || m.cat === 'util') && grupoServico(m) === g);
@@ -83,9 +84,9 @@ export function buildCategories() {
   const energia = porGrupo('Energia').map((t) => ({ ...t, filtro: 'energia' }));
   return [
     { id: 'ruas', nome: 'Ruas', icon: ICON.vias, cor: CORES.ruas, groups: [
-      { nome: 'Ruas', cor: CORES.ruas, items: [roadT(rt('rua'), { nome: 'Rua residencial' }), { ...roadT(rt('coletora'), { nome: 'Rua de mão dupla (coletora)' }) }] },
+      { nome: 'Ruas', cor: CORES.ruas, items: [roadT(rt('rua_v2'), { nome: 'Rua com vagas dos dois lados' }), roadT(rt('rua_v1'), { nome: 'Rua com vagas de um lado' }), roadT(rt('rua'), { nome: 'Rua sem estacionamento' }), roadT(rt('comercial')), roadT(rt('rua_45')), roadT(rt('rua_carga')), { ...roadT(rt('coletora'), { nome: 'Rua de mão dupla (coletora)' }) }] },
       { nome: 'Mão única', cor: CORES.ruas, items: [{ id: 'oneway', tipo: 'oneway', nome: 'Tornar mão única', preco: 0, cor: CORES.ruas, icon: ICON.sentido, desc: 'Arraste no sentido desejado sobre uma via existente. Clique numa via de mão única para voltar à mão dupla.' }] },
-      { nome: 'Avenidas', cor: CORES.ruas, items: [roadT(rt('avenida'))] },
+      { nome: 'Avenidas', cor: CORES.ruas, items: [roadT(rt('av_v')), roadT(rt('avenida'))] },
       { nome: 'Grandes avenidas', cor: CORES.ruas, items: [roadT(rt('grande'))] },
       { nome: 'Rodovias', cor: CORES.ruas, items: [roadT(rt('rodovia'))] },
       { nome: 'Estradas rurais', cor: CORES.ruas, items: [roadT(rt('estrada'))] },

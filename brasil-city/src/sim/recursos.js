@@ -1,3 +1,4 @@
+import { TILE } from '../core/config.js';
 // Recursos da cidade: produção, consumo, estoques, comércio exterior e logística por caminhão.
 // Nada aparece do nada: cada tonelada sai de um estoque, viaja num caminhão de verdade pelas ruas
 // (e pontes) e só entra no destino quando o caminhão chega. Exportar só o que existe em estoque.
@@ -234,7 +235,7 @@ export const Rec = {
     v.veh = veh; v.para = para ? para.id : null; v.estado = p ? (espera ? 'descarregando' : 'a caminho da parada ' + (v.idx + 1)) : 'voltando vazio';
     v.km += (veh.path ? veh.path.length : 0) * 0.014;
     veh.carga = { res: v.res, q: v.paradas.slice(v.idx).reduce((a, x) => a + x.q, 0), capacidade: v.capacidade, paradas: v.paradas.length, parada: v.idx + 1, refrigerado: v.refrigerado, viagem: v };
-    veh.eta = (veh.path ? veh.path.length : 10) * 14 / 8;
+    veh.eta = (veh.path ? veh.path.length : 10) * TILE / 8;
     return true;
   },
   chegaParada(v, abort) {

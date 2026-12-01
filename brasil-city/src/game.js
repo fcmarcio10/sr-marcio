@@ -1,9 +1,11 @@
 // Junta tudo: cena 3D, mapa, simulação, clima, chuva, sons e o laço principal do jogo.
 import { Lavouras } from './env/lavouras.js';
 import { Rotas } from './env/rotas.js';
+import { Captacao } from './env/captacao.js';
+import { Frota } from './sim/frota.js';
 import * as THREE from 'three';
 import { GRID, ZONES, TILE, HALF } from './core/config.js';
-import { G, idx } from './core/state.js';
+import { G, idx, heightAt } from './core/state.js';
 import { Bus, hexToRgb } from './core/util.js';
 import { Config, loadConfig, saveConfig, onConfig } from './core/settings.js';
 import { initRenderer, updateSky, fitShadow, R, applyGraphics, render } from './engine/renderer.js';
@@ -50,10 +52,10 @@ export const Game = {
     Weather.force(Config.s.clima);
     Weather.lightningCb = (d) => { R.flashLight.intensity = 6; Audio.thunder(d); };
     onConfig(() => this.applySettings(true));
-    Bus.on('roads-changed', () => { Props.markDirty(); S.dirtyNet = true; S.dirtyCov = true; });
-    Bus.on('building-added', (b) => { S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); for (let a = 0; a < b.w; a++) for (let c = 0; c < b.d; c++) this.terrain.markTile(b.x + a, b.z + c); FX.cranesDirty = true; });
+    Bus.on('roads-changed', () => { Captacao.marca(); Frota.ruasMudaram(); Props.markDirty(); S.dirtyNet = true; S.dirtyCov = true; });
+    Bus.on('building-added', (b) => { Captacao.marca(); S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); for (let a = 0; a < b.w; a++) for (let c = 0; c < b.d; c++) this.terrain.markTile(b.x + a, b.z + c); FX.cranesDirty = true; });
     Bus.on('building-removed', ({ b, reason }) => {
-      S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); this.terrain.markTile(b.x, b.z); BRender.dirty = true; FX.cranesDirty = true;
+      Captacao.marca(); Frota.tira(b.id); S.dirtyNet = true; S.dirtyCov = true; Props.markDirty(); this.terrain.markTile(b.x, b.z); BRender.dirty = true; FX.cranesDirty = true;
       if (reason === 'demolida' && FX.group) FX.dust(b.wx, b.y, b.wz, Math.max(b.w, b.d));
     });
     Bus.on('building-done', () => { BRender.dirty = true; FX.cranesDirty = true; });
@@ -75,6 +77,7 @@ export const Game = {
     Props.init(R.scene, s);
     Lavouras.init(R.scene);
     Rotas.init(R.scene);
+    Captacao.init(R.scene);
     FX.init(R.scene, s);
     Incidents.clear();
     this.zoneDirty = true;
@@ -155,7 +158,11 @@ export const Game = {
     if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
     updateCamera(dt);
     // plano de corte perto acompanha o zoom: mais precisão de profundidade (sem "chuvisco" nas janelas)
-    const nearP = Math.min(40, Math.max(0.5, Cam.dist * 0.04));
+    // plano de corte perto: longe só quando a câmera está bem acima de tudo (prédio mais alto da cidade);
+    // perto de prédios altos ou com a câmera baixa ele fica pequeno, senão o prédio aparece cortado
+    if (!this._altT || now - this._altT > 1) { this._altT = now; let mx = 20; for (const b of G.buildings.values()) { const m = MODEL_BY_ID(b.m); if (m && m.height > mx) mx = m.height; } this._maxAlt = mx + 15; }
+    const folga = R.camera.position.y - heightAt(R.camera.position.x, R.camera.position.z) - (this._maxAlt || 60);
+    const nearP = Math.min(40, Math.max(0.5, Math.min(Cam.dist * 0.04, folga * 0.5)));
     if (Math.abs(R.camera.near - nearP) > nearP * 0.08) { R.camera.near = nearP; R.camera.updateProjectionMatrix(); }
     U.uTime.value = now;
     if (!this.running) {
@@ -174,6 +181,7 @@ export const Game = {
     if (this.zoneDirty) this.updateZoneTex();
     BRender.update(R.camera.position, now);
     Props.update(Cam.target);
+    Captacao.update();
     Props.frame();
     Lavouras.update(dt);
     Rotas.update(dt);

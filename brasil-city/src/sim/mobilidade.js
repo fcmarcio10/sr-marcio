@@ -84,6 +84,7 @@ export const Mob = {
   // ---------- chegada (do agente na tela ou pelo tempo calculado) ----------
   chegou(rec, forcado = false) {
     if (!rec || rec.fim) return;
+    if (rec.aoFim) { const f = rec.aoFim; rec.aoFim = null; f(); }
     const para = G.buildings.get(rec.para);
     if (!para) { this.fecha(rec, 'destino sumiu'); return; }
     if (rec.tipo === 1) {
@@ -173,7 +174,7 @@ export const Mob = {
       const sem = b.abast !== undefined && b.abast < 0.3 ? 1.5 : 0;
       const gosto = hash1(seed, b.id) * 1.2;             // cada um tem as lojas de que gosta mais
       const grande = m.g && m.g.t === 'grande' ? -0.4 : 0; // mais variedade
-      const s = d / 14 + caro + sem + gosto + grande;
+      const s = d / TILE + caro + sem + gosto + grande;
       if (s < bs) { bs = s; best = b; }
     }
     return best;

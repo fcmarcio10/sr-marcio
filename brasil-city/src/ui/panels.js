@@ -1,3 +1,4 @@
+import { Frota } from '../sim/frota.js';
 // Painel de informações (construção, via, pessoa, veículo) e janelas (orçamento, estatísticas,
 // transporte, metas, expansão, configurações).
 import { RES } from '../sim/recursos.js';
@@ -125,7 +126,7 @@ export const Info = {
       if (s.tipo === 'policia') { const r = Incidents.avgResp('crime'); h += `<div>Tempo de resposta</div><div>${r ? Math.round(r) + ' min' : '—'}</div>`; }
       if (s.tipo === 'aterro') h += `<div>Ocupado</div><div>${pct((b.fill || 0) / s.capTotal)}</div>`;
       if (s.tipo === 'parque' || s.tipo === 'lazer') h += `<div>Alcance</div><div>${s.raio} lotes</div>`;
-      if (s.tipo === 'estacionamento') h += `<div>Vagas ocupadas</div><div>${b.occ || 0} / ${s.vagas}</div><div>Carros que pararam hoje</div><div>${b.usedToday || 0}</div>`;
+      if (s.tipo === 'estacionamento') { const oc = Frota.ocupacao(b.id); h += `<div>Capacidade</div><div>${oc.total} vagas</div><div>Ocupadas</div><div>${oc.ocupadas}</div><div>Livres</div><div>${oc.livres}</div><div>Ocupação</div><div>${oc.total ? Math.round(oc.ocupadas / oc.total * 100) : 0}%</div><div>Carros que pararam hoje</div><div>${b.usedToday || 0}</div><div>Receita hoje</div><div>R$ ${Math.round(b.receitaHoje || 0)} (tarifa R$ ${s.tarifa || 3})</div><div>Manutenção</div><div>R$ ${s.manut}/mês</div>`; }
       const n = (S.cov.get(b.id) || []).length;
       if (n) h += `<div>Construções no alcance</div><div>${n}</div>`;
       h += '</div>';
@@ -201,7 +202,7 @@ export const Info = {
       h += `<div>Velocidade</div><div>${Math.round(v.speed * 3.6)} km/h</div>`;
       const prox = v.path[Math.min(v.path.length - 1, v.pi + 1)];
       h += `<div>Próximo ponto</div><div>lote ${prox % GRID}, ${(prox / GRID) | 0}</div>`;
-      h += `<div>Faltam</div><div>${Math.max(0, v.path.length - v.pi)} lotes · uns ${Math.max(1, Math.round((v.path.length - v.pi) * 14 / Math.max(3, v.speed || 6)))} s</div>`;
+      h += `<div>Faltam</div><div>${Math.max(0, v.path.length - v.pi)} lotes · uns ${Math.max(1, Math.round((v.path.length - v.pi) * TILE / Math.max(3, v.speed || 6)))} s</div>`;
       if (cg) {
         h += `<div>Carga</div><div>${(cg.q * 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} kg de ${RES[cg.res] ? RES[cg.res].nome.toLowerCase() : cg.res}${cg.capacidade ? ' (cabe ' + cg.capacidade.toLocaleString('pt-BR') + ' kg)' : ''}</div>`;
         if (vg) {

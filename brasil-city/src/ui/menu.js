@@ -1,3 +1,4 @@
+import { TILE } from '../core/config.js';
 // Menu principal: nova cidade, carregar, renomear, excluir, continuar e pausa.
 import { REGIONS, SCENARIOS } from '../core/config.js';
 import { G, resetState } from '../core/state.js';
@@ -124,7 +125,7 @@ export const Menu = {
     await this.step('Abrindo a prefeitura...', 0.9);
     // começa perto da rodovia, no centro
     const hw = G.highwayTiles[(G.highwayTiles.length / 2) | 0];
-    centerOn(((hw % 128) + 0.5) * 14 - 896, (((hw / 128) | 0) + 0.5) * 14 - 896, 520);
+    centerOn(((hw % 128) + 0.5) * TILE - 64 * TILE, (((hw / 128) | 0) + 0.5) * TILE - 64 * TILE, 520);
     Cam.goal.pitch = 0.95;
     Sim.setSpeed(1);
     this.loading(false);

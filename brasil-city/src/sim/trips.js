@@ -1,3 +1,5 @@
+import { Frota } from './frota.js';
+import * as THREE from 'three';
 // Rotina dos habitantes: cada pessoa tem horários (trabalho, escola, padaria, compras, lazer) e
 // cada saída vira uma viagem a pé, de ônibus ou de carro. Uma amostra das viagens aparece na tela.
 import { GRID } from '../core/config.js';
@@ -170,20 +172,26 @@ export const Trips = {
     else if (type === T_WORK || type === T_HOME) mode = 'carona'; // carona ou lotação (não aparece na tela)
     else { this.today.fail++; home.mobFail = (home.mobFail || 0) + 1; return; }
     if (type === T_WORK) to.esperados = (to.esperados || 0) + 1;
-    const modo = mode;
-    // estacionamento antes de chegar (carro); moto para em qualquer canto
-    let vaga = null;
-    if (mode === 'car' && type !== T_HOME) {
-      vaga = Mob.procuraVaga(to, this.places.parking);
-      if (!vaga) {
-        Mob.hoje.semVaga++;
-        // sem vaga: vai a outro lugar do mesmo tipo (compras) ou deixa o carro e vai de ônibus/a pé
-        const alt = type !== T_WORK && type !== T_SCHOOL ? Mob.escolheLoja(c, type, from, to.id) : null;
-        if (alt && alt.acc >= 0) { to = alt; vaga = Mob.procuraVaga(to, this.places.parking); }
-        if (!vaga) { if (bus) mode = 'bus'; else mode = 'walk'; }
+    // carro da família (frota de verdade): só vai de carro se o carro está aqui; reserva a vaga antes de sair
+    let car = Frota.carroDe(Pop.hh[c]);
+    if (car && type === T_HOME && car.estado !== 'circulando' && Frota.perto(car, from) && mode !== 'car' && mode !== 'moto') mode = car.tipo === 'moto' ? 'moto' : 'car';
+    let vaga = null, vagaOrig = null;
+    if (mode === 'car' || mode === 'moto') {
+      if (!car || car.estado === 'circulando' || car.estado === 'semVaga' && !Frota.perto(car, from) || !Frota.perto(car, from)) {
+        car = null; Frota.hoje.trocouMeio++;
+        mode = bus ? 'bus' : dist <= 45 ? 'walk' : 'carona';
+      } else {
+        vaga = Frota.procura(to, car);
+        if (!vaga && type !== T_WORK && type !== T_SCHOOL && type !== T_HOME) {
+          // sem vaga: tenta outro lugar do mesmo tipo
+          const alt = Mob.escolheLoja(c, type, from, to.id);
+          if (alt && alt.acc >= 0) { to = alt; vaga = Frota.procura(to, car); }
+        }
+        if (!vaga) { Mob.hoje.semVaga++; car = null; Frota.hoje.trocouMeio++; mode = bus ? 'bus' : dist <= 45 ? 'walk' : 'carona'; }
+        else { vagaOrig = Frota.vaga(car.vaga); Frota.sai(car, to); mode = car.tipo === 'moto' ? 'moto' : 'car'; }
       }
-      if (vaga) (Pop._parked ||= new Map()).set(c, vaga);
     }
+    const modo = mode;
     (Pop._lastDest ||= new Map());
     if (type === T_HOME) Pop._lastDest.delete(c); else Pop._lastDest.set(c, to.id);
     const membros = home._res ? home._res.filter((q) => Pop.hh[q] === Pop.hh[c]).length : 1;
@@ -200,15 +208,24 @@ export const Trips = {
       const p = w ? Peds.spawn(w, { trip, onArrive: chega }) : null;
       if (!p) chega(); else rec.estado = 'caminhando até a entrada';
     };
-    if (mode === 'car' || mode === 'moto') {
+    if ((mode === 'car' || mode === 'moto') && car) {
       this.counts.car++;
-      const destTile = vaga ? vaga.tile : to.acc;
-      if (this.rng() < this.sampleP('car', settings)) {
-        const pick = this.rng();
-        const vt = mode === 'moto' ? 'moto' : pick < 0.5 ? 'popular' : pick < 0.74 ? 'sedan' : pick < 0.9 ? 'suv' : 'picape';
-        const v = Traffic.spawn(vt, from.acc, destTile, { trip, onArrive: (vv, abort) => { if (abort) { chega(); return; } rec.estado = 'estacionou'; if (vaga && (vaga.lot || vaga.rua !== undefined)) { const lot = vaga.lot ? G.buildings.get(vaga.lot) : null; aPe(lot, destTile, lot ? null : [cx(destTile % GRID), cz((destTile / GRID) | 0)]); } else chega(); } });
-        if (v) { v.scale = 1 / Math.max(0.01, this.sampleP('car', settings) || 0.01); rec.visual = true; rec.veh = v; }
+      const cp = Traffic.camPos;
+      const pertoCam = cp && Math.min(Math.hypot(car.x - cp.x, car.z - cp.z), Math.hypot(vaga.x - cp.x, vaga.z - cp.z)) < 650;
+      const terminou = (abort) => {
+        // o carro fica estacionado na vaga reservada (se algo der errado no caminho, é colocado lá: não some)
+        Frota.estaciona(car, vaga, to.id); if (abort) Frota.hoje.recuperados++;
+        rec.estado = 'estacionou';
+        if (vaga.tipo === 'rua' || vaga.tipo === 'publico') aPe(vaga.tipo === 'publico' ? G.buildings.get(vaga.b) : null, vaga.i, [vaga.x, vaga.z]);
+        else chega();
+      };
+      let v = null;
+      if (pertoCam || this.rng() < this.sampleP('car', settings)) {
+        v = Traffic.spawn(car.tipo, vagaOrig && vagaOrig.i >= 0 ? vagaOrig.i : from.acc, vaga.i, { trip, carro: car.id, mk: car.mk, color: Frota.cor(car), vagaSaida: vagaOrig && !vagaOrig.oculta ? vagaOrig : null, vagaDestino: vaga.oculta ? null : vaga, onArrive: (vv, abort) => terminou(abort) });
+        if (v) { v.scale = 1; rec.visual = true; rec.veh = v; }
       }
+      // longe da câmera: anda no tempo calculado e estaciona na vaga reservada quando chega
+      if (!v) rec.aoFim = () => Frota.estaciona(car, vaga, to.id);
     } else if (mode === 'walk') {
       this.counts.ped++;
       if (this.rng() < this.sampleP('ped', settings)) {

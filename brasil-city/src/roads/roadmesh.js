@@ -4,6 +4,7 @@ import { GRID, TILE, ROAD_TYPES, WATER_LEVEL, DX, DZ } from '../core/config.js';
 import { G, idx, inb, heightAt, cx, cz, toTile } from '../core/state.js';
 import { C } from '../engine/geobuilder.js';
 import { makeRoadMaterial } from '../engine/materials.js';
+import { vagasDoLote } from './vagas.js';
 import { Roads, conn, isBridge, oneWay, effectiveCtrl, hasBump, CTRL_ROUND, CTRL_SIGNAL, isIntersection, neighbor } from './roads.js';
 
 export const DECK_H = WATER_LEVEL + 3.4;
@@ -372,6 +373,44 @@ function laneMarks(acc, i, T, ns, ox, oz, h) {
   }
   if (T.key === 'rodovia') { solid(T.asphalt / 2 - 0.3, COL.white, 3); solid(-T.asphalt / 2 + 0.3, COL.white, 3); }
   if (ow && T.lanes.length === 1) { /* duas faixas no mesmo sentido */ }
+  if (T.vagas) marcaVagas(acc, i, T, ns, ox, oz, h, L);
+}
+// pintura das vagas: linha que separa a faixa de estacionamento da pista, marcas entre as vagas (paralelas),
+// riscos inclinados (vagas a 45°), carga e descarga em amarelo, moto com divisões curtas e, do lado sem
+// vaga, meio-fio pintado de amarelo (proibido estacionar)
+function marcaVagas(acc, i, T, ns, ox, oz, h, L) {
+  const V = T.vagas, lst = vagasDoLote(i, Roads.version);
+  const Y = Y_MARK;
+  const across = (along, off0, off1, w, col) => { if (ns) rect(acc, ox + Math.min(off0, off1), oz + along - w / 2, ox + Math.max(off0, off1), oz + along + w / 2, Y, col, 3, 7); else rect(acc, ox + along - w / 2, oz + Math.min(off0, off1), ox + along + w / 2, oz + Math.max(off0, off1), Y, col, 3, 7); };
+  const diag = (along, off0, off1, w, col, sg) => {
+    // risco inclinado (45°) de off0 até off1, em pedaços pequenos para acompanhar o chão
+    const n = 4;
+    for (let k = 0; k < n; k++) {
+      const a0 = off0 + (off1 - off0) * k / n, a1 = off0 + (off1 - off0) * (k + 1) / n;
+      const t0 = along + sg * Math.abs(a0 - off0), t1 = along + sg * Math.abs(a1 - off0);
+      const P = ns ? [[ox + a0 - w, oz + t0], [ox + a1 - w, oz + t1], [ox + a1 + w, oz + t1], [ox + a0 + w, oz + t0]] : [[ox + t0, oz + a0 - w], [ox + t1, oz + a1 - w], [ox + t1, oz + a1 + w], [ox + t0, oz + a0 + w]];
+      const H = P.map(([px, pz]) => roadSurfaceH(px, pz) + Y);
+      const cc = C(col);
+      for (const q of [0, 1, 2, 0, 2, 3]) acc.v(P[q][0], H[q], P[q][1], cc, 3);
+    }
+  };
+  for (const lado of [1, -1]) {
+    const tem = V.lados.includes(lado);
+    const o0 = lado * V.d0, o1 = lado * (V.d0 + V.larg);
+    if (!tem) { L(-h, h, lado * (T.asphalt / 2 - 0.12), 0.18, COL.yellow, 4); continue; }
+    const doLado = lst.filter((q) => q.lado === lado);
+    if (!doLado.length) continue;
+    const a0 = Math.min(...doLado.map((q) => q.t)) - (doLado[0].incl ? 1.7 : doLado[0].comp / 2 + 0.2), a1 = Math.max(...doLado.map((q) => q.t)) + (doLado[0].incl ? 1.7 : doLado[0].comp / 2 + 0.2);
+    // linha contínua separando as vagas da pista
+    L(a0, a1, o0, 0.12, COL.white, 3);
+    for (const q of doLado) {
+      const cor = q.sub === 'carga' ? COL.yellow : COL.white;
+      if (q.incl) { diag(q.t - 1.7, o0, o1, 0.06, cor, ns ? -lado : lado); if (q === doLado[doLado.length - 1]) diag(q.t + 1.7, o0, o1, 0.06, cor, ns ? -lado : lado); continue; }
+      across(q.t - q.comp / 2, o0, o1, 0.12, cor); across(q.t + q.comp / 2, o0, o1, 0.12, cor);
+      if (q.sub === 'carga') { L(q.t - q.comp / 2, q.t + q.comp / 2, (o0 + o1) / 2, 0.1, COL.yellow, 4); L(q.t - q.comp / 2, q.t + q.comp / 2, o1 - lado * 0.08, 0.12, COL.yellow, 4); }
+      if (q.sub === 'moto') for (let k = 1; k < 4; k++) across(q.t - q.comp / 2 + k * q.comp / 4, o0, o1, 0.06, COL.white);
+    }
+  }
 }
 
 // Ponte: tabuleiro elevado de concreto com longarinas, travessas, pilares no leito do rio, calçadas

@@ -8,6 +8,7 @@ import { findPath, Net, rotaGuardada } from '../roads/pathfinding.js';
 import { roadSurfaceH } from '../roads/roadmesh.js';
 import { VTYPES, WHEELS, buildVehicleGeometry, buildWheelGeometry } from './vehmodels.js';
 import { makeVCMaterial, makeCarMaterial, makeCarGlassMaterial } from '../engine/materials.js';
+import { Frota } from '../sim/frota.js';
 import { MODELOS_DO_TIPO, modeloCarro, rodaGeo } from './carros3d.js';
 import { Weather } from '../env/weather.js';
 import { U } from '../engine/materials.js';
@@ -251,7 +252,8 @@ export const Traffic = {
     for (const r of Object.values(this.rebMeshes || {})) { scene.remove(r.m); scene.remove(r.g); r.m.dispose(); r.g.dispose(); }
     this.rebMeshes = {};
     for (const t of Object.keys(VTYPES)) {
-      const cap = t === 'popular' || t === 'sedan' ? 400 : t === 'onibus' ? 120 : 160;
+      // estacionados também usam estas malhas: carros de passeio e motos com mais vagas
+      const cap = t === 'popular' || t === 'sedan' ? 1800 : t === 'suv' || t === 'picape' || t === 'moto' ? 900 : t === 'onibus' ? 120 : 160;
       const lista = MODEL_OF[t] || [];
       if (lista.length) {
         for (const n of lista) {
@@ -387,17 +389,27 @@ export const Traffic = {
       park: opts.park !== false, pesado, fade: 1, t0: performance.now(), free: 0, born: G.minute, stopWait: 0, roundEnter: 0, mission: opts.mission || null, line: opts.line || null, passengers: opts.passengers || 0,
       drv: 0.9 + Math.random() * 0.18, odo: 0, brake: 0, pitch: 0
     };
-    v.mk = this.modelKey(type, v.id);
+    v.mk = opts.mk && this.meshes[opts.mk] ? opts.mk : this.modelKey(type, v.id);
+    if (opts.carro) { v.carro = opts.carro; v.vagaDestino = opts.vagaDestino || null; }
     // medidas do modelo escolhido (cada modelo tem o seu comprimento; carreta e articulado contam inteiros)
     const GI0 = this.gInfo && this.gInfo[v.mk];
     if (GI0) { v.len = GI0.total; v.wid = GI0.W; }
 
-    // não nasce em cima de outro
     const firstSeg = this.makeSeg(v, 0);
-    const p = segAt(firstSeg, 0, [0, 0, 0, 0]);
-    for (const o of this.near(p[0], p[1])) if (Math.hypot(o.x - p[0], o.z - p[1]) < 6) return null;
-    v.seg = firstSeg; v.nseg = this.makeSeg(v, 1);
-    this.place(v);
+    if (opts.vagaSaida) {
+      // sai de uma vaga: começa parado na vaga e faz a manobra até a faixa (espera brecha no trânsito)
+      const q = opts.vagaSaida;
+      v.seg = firstSeg; v.nseg = this.makeSeg(v, 1);
+      v.s = Math.min(firstSeg.len - 0.3, sProj(firstSeg, q.x, q.z) + (q.baia ? 7 : 5.5));
+      this.place(v);
+      this.iniciaSaida(v, q);
+    } else {
+      // não nasce em cima de outro
+      const p = segAt(firstSeg, 0, [0, 0, 0, 0]);
+      for (const o of this.near(p[0], p[1])) if (Math.hypot(o.x - p[0], o.z - p[1]) < 6) return null;
+      v.seg = firstSeg; v.nseg = this.makeSeg(v, 1);
+      this.place(v);
+    }
     this.list.push(v);
     this.stats.spawned++;
     return v;
@@ -591,6 +603,7 @@ export const Traffic = {
       if (v.fade <= 0) { this.stats.removidosParados = (this.stats.removidosParados || 0) + 1; this.finish(v, true); }
       return;
     }
+    if (v.manobra) { this.manobra(v, dt); return; }
     if (v.dwell > 0) { v.dwell -= dt; if (v.dwell <= 0 && v.onDwellEnd) v.onDwellEnd(v); return; }
     // as ruas mudaram (rua nova virou cruzamento, sinal trocado): refaz o próximo trecho
     if (v.segVer !== Roads.version) {
@@ -620,6 +633,15 @@ export const Traffic = {
     if (v.nseg && v.nseg.end) {
       const rem = seg.len - v.s + v.nseg.len;
       vmax = Math.min(vmax, Math.sqrt(4 + 2 * 2.5 * rem));
+    }
+    // chegando na vaga reservada (último lote do caminho): reduz, dá seta e começa a manobra
+    if (v.vagaDestino && v.pi === v.path.length - 1) {
+      const q = v.vagaDestino;
+      if (v.sVaga === undefined) v.sVaga = Math.max(0.5, sProj(seg, q.x, q.z) - (q.baia ? 4.5 : 3.5));
+      const falta = v.sVaga - v.s;
+      vmax = Math.min(vmax, Math.sqrt(0.8 + 2 * 1.8 * Math.max(0, falta)));
+      v.sigSide = q.baia ? (v.sigSide || 1) : 1; v.sigUntil = (this.clock || 0) + 0.5;
+      if (falta <= 0.4 || v.s >= seg.len - 0.6) { this.iniciaEntrada(v, q); return; }
     }
     if (!(v.nseg && v.nseg.inter && v.granted !== v.nseg.i)) v.why = '';
     // obstáculos: veículos à frente
@@ -705,7 +727,7 @@ export const Traffic = {
     // Ônibus no ponto (dwell), carro estacionando e veículo de serviço segurando a posição não contam.
     // Sinal vermelho conta: nenhum sinal fica fechado 30 s de verdade, então quem espera isso está num travamento.
     if (v.speed > 0.5) v.paradoReal = 0;
-    else if (!v.hold) v.paradoReal = (v.paradoReal || 0) + (v.waitRed ? Math.min(this.realDtPasso || 0, dt) : (this.realDtPasso || 0));
+    else if (!v.hold && !v.manobra) v.paradoReal = (v.paradoReal || 0) + (v.waitRed ? Math.min(this.realDtPasso || 0, dt) : (this.realDtPasso || 0));
     if (v.paradoReal > PARADO_MAX) { this.stats.despawnedStuck++; const mt = this.stats.motivos || (this.stats.motivos = {}); const k = (v.why || 'fila') + (v.blocker ? ':' + (v.blocker.why || 'x') : ''); mt[k] = (mt[k] || 0) + 1;
       // detalhe da retirada (para separar congestionamento de erro de navegação)
       const det = this.stats.retDet || (this.stats.retDet = []);
@@ -818,6 +840,74 @@ export const Traffic = {
     if (space < precisa && !(v.siren && space > precisa * 0.5)) { v.why = 'space'; return false; }
     return true;
   },
+  // ---------- manobras de estacionamento (curva suave, sem teletransporte) ----------
+  iniciaEntrada(v, q) {
+    const P0 = [v.px ?? v.x, v.pz ?? v.z], y0 = v.yaw ?? Math.atan2(v.hx, v.hz);
+    const h0 = [Math.sin(y0), Math.cos(y0)], h3 = [Math.sin(q.yaw), Math.cos(q.yaw)];
+    const L = Math.hypot(q.x - P0[0], q.z - P0[1]);
+    // vaga paralela: entra de frente numa curva em S; vaga de bico (prédio/estacionamento): entra de frente
+    const k1 = Math.max(1.5, L * 0.45), k2 = Math.max(1.5, L * (q.baia ? 0.35 : 0.45));
+    v.manobra = { fase: 'entrando', t: 0, dur: Math.max(2.4, L / 1.8), P: [P0, [P0[0] + h0[0] * k1, P0[1] + h0[1] * k1], [q.x - h3[0] * k2, q.z - h3[1] * k2], [q.x, q.z]], re: false, q };
+    v.speed = Math.min(v.speed, 2.5);
+    this.stats.manobras = (this.stats.manobras || 0) + 1;
+  },
+  iniciaSaida(v, q) {
+    const p = segAt(v.seg, v.s, [0, 0, 0, 0]);
+    const h3 = [p[2], p[3]], hq = [Math.sin(q.yaw), Math.cos(q.yaw)];
+    v.px = q.x; v.pz = q.z; v.yaw = q.yaw; v.x = q.x; v.z = q.z; v.hx = hq[0]; v.hz = hq[1];
+    v.speed = 0;
+    if (q.baia) {
+      // vaga de bico: primeiro sai de ré (luz de ré acesa), depois vai de frente para a faixa
+      const R = [q.x - hq[0] * 4.2 + h3[0] * -1.5, q.z - hq[1] * 4.2 + h3[1] * -1.5];
+      v.manobra = { fase: 're', t: 0, dur: 3.0, P: [[q.x, q.z], [q.x - hq[0] * 2, q.z - hq[1] * 2], [R[0] + h3[0] * 1.5, R[1] + h3[1] * 1.5], R], re: true, q, alvo: [p[0], p[1]], h3, espera: true };
+    } else {
+      const L = Math.hypot(p[0] - q.x, p[1] - q.z);
+      v.manobra = { fase: 'saindo', t: 0, dur: Math.max(2.4, L / 1.8), P: [[q.x, q.z], [q.x + hq[0] * L * 0.4, q.z + hq[1] * L * 0.4], [p[0] - h3[0] * L * 0.4, p[1] - h3[1] * L * 0.4], [p[0], p[1]]], re: false, q, espera: true };
+    }
+    v.sigSide = -1; v.sigUntil = (this.clock || 0) + 4;
+  },
+  // tem carro vindo na faixa de destino? (espera a brecha antes de sair da vaga)
+  faixaOcupada(v, x, z, hx, hz) {
+    for (const o of this.near(x, z)) {
+      if (o === v || o.dead || o.manobra) continue;
+      if (o.hx * hx + o.hz * hz < 0.5) continue;
+      const d = (x - o.x) * hx + (z - o.z) * hz, lat = Math.abs((x - o.x) * hz - (z - o.z) * hx);
+      if (lat < 2.2 && d > -6 && d < 10 + o.speed * 2.2) return true;
+    }
+    return false;
+  },
+  manobra(v, dt) {
+    const M = v.manobra;
+    if (M.espera) {
+      const a = M.fase === 're' ? M.alvo : M.P[3], h = M.fase === 're' ? M.h3 : [v.seg ? segAt(v.seg, v.s, _pp)[2] : v.hx, v.seg ? _pp[3] : v.hz];
+      if (this.faixaOcupada(v, a[0], a[1], h[0], h[1])) { M.esperou = (M.esperou || 0) + dt; v.speed = 0; v.sigUntil = (this.clock || 0) + 1; if (M.esperou < 40) return; }
+      M.espera = false;
+    }
+    M.t = Math.min(1, M.t + dt / M.dur);
+    const t = M.t * M.t * (3 - 2 * M.t);       // acelera e freia suave
+    const [P0, P1, P2, P3] = M.P, u = 1 - t;
+    const bx = u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0];
+    const bz = u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1];
+    const tx = 3 * u * u * (P1[0] - P0[0]) + 6 * u * t * (P2[0] - P1[0]) + 3 * t * t * (P3[0] - P2[0]);
+    const tz = 3 * u * u * (P1[1] - P0[1]) + 6 * u * t * (P2[1] - P1[1]) + 3 * t * t * (P3[1] - P2[1]);
+    const ox = v.px ?? bx, oz = v.pz ?? bz;
+    v.speed = Math.hypot(bx - ox, bz - oz) / Math.max(1e-3, dt);
+    v.odo += v.speed * dt * (M.re ? -1 : 1);
+    v.px = bx; v.pz = bz; v.x = bx; v.z = bz;
+    if (Math.hypot(tx, tz) > 1e-3) { let yw = Math.atan2(tx, tz); if (M.re) yw += Math.PI; v.yaw = yw; v.hx = Math.sin(yw); v.hz = Math.cos(yw); }
+    v.re = M.re; v.brake = M.t > 0.85 ? 0.6 : 0; v.roll = 0; v.steer = 0;
+    if (M.t < 1) return;
+    if (M.fase === 'entrando') { v.yaw = M.q.yaw; v.re = false; v.manobra = null; v.estacionado = true; this.finish(v); return; }
+    if (M.fase === 're') {
+      // agora de frente até a faixa
+      const p = segAt(v.seg, v.s, [0, 0, 0, 0]);
+      const L = Math.hypot(p[0] - bx, p[1] - bz), hh = [v.hx, v.hz];
+      v.manobra = { fase: 'saindo', t: 0, dur: Math.max(2.2, L / 1.8), P: [[bx, bz], [bx + hh[0] * L * 0.4, bz + hh[1] * L * 0.4], [p[0] - p[2] * L * 0.4, p[1] - p[3] * L * 0.4], [p[0], p[1]]], re: false, q: M.q, espera: false };
+      return;
+    }
+    // saiu: segue a viagem pela faixa
+    v.manobra = null; v.re = false; v.speed = 2; this.place(v);
+  },
   reroute(v, hard) {
     const cur = v.seg.i;
     const dest = v.path[v.path.length - 1];
@@ -843,6 +933,7 @@ export const Traffic = {
   },
   // desenha
   render(camPos) {
+    this.camPos = camPos;
     const counts = {};
     for (const r of Object.values(this.rebMeshes || {})) r.n = 0;
     for (const t in this.meshes) counts[t] = 0;
@@ -986,6 +1077,8 @@ export const Traffic = {
         }
         // giroflex só em atendimento de emergência: polícia vermelho/azul, ambulância vermelho/branco,
         // bombeiros vermelho; alterna esquerda e direita
+        // luz de ré (manobra saindo da vaga de bico)
+        if (v.re) for (const sd of [-1, 1]) luzT(sd * WT * 0.55, LZ.ty - 0.05, -LT - 0.03, 0.4, 1.0, 1.0, 0.95);
         if (v.siren) {
           const fase = (agora / 160 | 0) % 4, esq = fase === 0 || fase === 1, hy = LZ.giro || 2.0;
           const C2 = v.type === 'policia' ? [0.15, 0.3, 1] : v.type === 'ambulancia' ? [1, 1, 1] : [1, 0.25, 0.05];
@@ -994,26 +1087,23 @@ export const Traffic = {
         }
       }
     }
-    // carros parados nos estacionamentos
-    if (this.lots) for (const lot of this.lots) {
-      const n = Math.min(10, lot.occ || 0);
-      if (!n) continue;
-      const dx = lot.wx - camPos.x, dz = lot.wz - camPos.z;
-      if (dx * dx + dz * dz > drawD2) continue;
-      const rot = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][lot.face];
-      const cs = Math.cos(rot), sn = Math.sin(rot);
-      for (let k = 0; k < n; k++) {
-        const tp = (lot.id * 7 + k) % 3 === 0 ? 'sedan' : 'popular';
-        const t = this.modelKey(tp, lot.id * 13 + k);
-        const m = this.meshes[t]; const c = counts[t];
-        if (c >= m.instanceMatrix.count) continue;
-        const lx = -7 + 1 + 1.3 + (k % 5) * 2.6, lz = -7 + 1 + 2.25 + Math.floor(k / 5) * 7;
-        _o.position.set(lot.wx + lx * cs + lz * sn, lot.y + 0.05, lot.wz - lx * sn + lz * cs);
-        _o.rotation.set(0, rot, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
+    // carros da cidade estacionados (frota persistente): ficam no mapa até o dono voltar
+    if (G.frota) {
+      const lim2 = Math.min(drawD2, (vq === 'baixa' ? 450 : vq === 'media' ? 750 : 1100) ** 2);
+      for (const id in G.frota.carros) {
+        const car = G.frota.carros[id];
+        if (car.estado !== 'estacionado') continue;
+        const dx = car.x - camPos.x, dz = car.z - camPos.z;
+        if (dx * dx + dz * dz > lim2) continue;
+        if (!car.mk || !this.meshes[car.mk]) car.mk = this.modelKey(car.tipo, car.id);
+        const m = this.meshes[car.mk]; const c = counts[car.mk];
+        if (!m || c >= m.instanceMatrix.count) continue;
+        const yy = car.y ?? (car.y = roadSurfaceH(car.x, car.z) + 0.02);
+        _o.position.set(car.x, yy, car.z); _o.rotation.set(0, car.yaw || 0, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
         m.setMatrixAt(c, _o.matrix);
-        m.setColorAt(c, PARK_COL[(lot.id + k) % PARK_COL.length]);
-        if (this.glassMeshes[t]) this.glassMeshes[t].setMatrixAt(c, _o.matrix);
-        counts[t] = c + 1;
+        m.setColorAt(c, Frota.cor(car));
+        if (this.glassMeshes[car.mk]) this.glassMeshes[car.mk].setMatrixAt(c, _o.matrix);
+        counts[car.mk] = c + 1;
       }
     }
     for (const t in this.meshes) {
@@ -1119,5 +1209,11 @@ function turnSide(seg) {
   if (seg.outSide === (dIn + 3) % 4 || seg.outSide === seg.inSide) return -1;
   return 0;
 }
-export { laneOffsets, segAt, buildSeg };
+// posição ao longo do trecho mais perto de um ponto (amostrado)
+function sProj(seg, x, z) {
+  let best = 0, bd = 1e9; const p = [0, 0, 0, 0];
+  for (let k = 0; k <= 24; k++) { const s = seg.len * k / 24; segAt(seg, s, p); const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+export { laneOffsets, segAt, buildSeg, sProj };
 const _w = new THREE.Object3D(), _m2 = new THREE.Matrix4();

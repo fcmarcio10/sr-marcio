@@ -8,6 +8,8 @@ import { buildModelGeometry, buildLodGeometry } from './procgen.js';
 import { makeBuildingMaterial } from '../engine/materials.js';
 import { roadAccessDir, accessTile } from '../roads/roads.js';
 import { Bus, hash1 } from '../core/util.js';
+import { caminhoCano, Captacao } from '../env/captacao.js';
+Captacao._MB = MODEL_BY_ID;
 // (os prédios prontos do Kenney saíram: as fachadas agora são modeladas em arq.js)
 export function glbOf() { return null; }
 
@@ -44,6 +46,8 @@ export function canPlace(model, x, z, opts = {}) {
     const [tw2, td2] = footprint(model, f);
     if (!frontHasRoad(x, z, tw2, td2, f)) { motivo = 'A frente precisa encostar numa via'; continue; }
     if (model.svc && model.svc.perto_agua && !nearWater(x, z, tw2, td2, 3)) { motivo = 'Precisa ficar perto de rio, lagoa ou mar'; continue; }
+    // captação: o cano precisa de um caminho livre até a água (sem atravessar rua nem outra construção)
+    if (model.svc && model.svc.tipo === 'captacao' && model.svc.perto_agua && !caminhoCano(x, z, tw2, td2).ok) { motivo = 'O cano não tem caminho livre até a água (rua ou construção no caminho)'; continue; }
     return { ok: true, face: f };
   }
   return { ok: false, motivo };

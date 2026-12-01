@@ -1,3 +1,4 @@
+import { TILE } from '../core/config.js';
 // Transporte público: pontos de ônibus, linhas criadas pelo jogador, ônibus que param em cada ponto,
 // passageiros que esperam, embarcam e desembarcam.
 import { GRID } from '../core/config.js';
@@ -170,7 +171,7 @@ export const Transit = {
     if (l._cyc && l._cyc.key === key) return l._cyc.v;
     let tiles = 0;
     for (let k = 0; k < l.stops.length; k++) { const p = findPath(l.stops[k], l.stops[(k + 1) % l.stops.length]); tiles += p ? p.length : 0; }
-    const sec = tiles * 14 / 7.5 + l.stops.length * 6;
+    const sec = tiles * TILE / 7.5 + l.stops.length * 6;
     const v = sec;
     l._cyc = { key, v };
     return v;

@@ -1,3 +1,4 @@
+import { Frota } from './frota.js';
 // Relógio e ordem da simulação: o que roda a cada minuto, 10 minutos, meia hora, hora e dia.
 import { SEC_PER_GAME_MIN, MIN_PER_DAY } from '../core/config.js';
 import { G } from '../core/state.js';
@@ -32,6 +33,7 @@ export const Sim = {
     Rec.init();
     ligaCongestao(() => Econ.congestion);
     Mob.init();
+    Frota.init();
     Trips.day = -1; Trips.placesVer = -1; Trips.popAt = 0;
     Transit.ver = -1;
   },
@@ -59,6 +61,8 @@ export const Sim = {
     const m = G.minute;
     constructionStep(1);
     Mob.minuto();
+    Frota.passo();
+    if (m % 5 === 0) for (const b of G.buildings.values()) if (b.st === 1 && b.acc >= 0 && !b._vagasIdx) { b._vagasIdx = true; Frota.indexa(b); }
     Incidents.update(1);
     Weather.update(1);
     if (m % 10 === 0) {

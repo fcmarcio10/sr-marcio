@@ -156,6 +156,15 @@ function arvoreQuintal(B, x, z, s = 1, col = '#3f7a33') {
   B.beam([x, 0, z], [x, 2.2 * s, z], 0.16 * s, '#6b4a30', 5);
   B.blob(x, 3.0 * s, z, 1.8 * s, 1.3 * s, 1.8 * s, col, 6, 4);
 }
+// vaga de estacionamento de verdade (o carro que aparece nela é um carro da cidade, não um desenho):
+// guarda posição e direção no modelo; vira vaga do mapa quando o prédio é construído (roads/vagas.js)
+let VAGAS = null;
+function vaga(B, x, z, rot, o = {}) {
+  if (!VAGAS) return;
+  const s = [B.ox || 0, B.oy || 0, B.oz || 0, B.rot || 0];
+  const cs = B.cs ?? 1, sn = B.sn ?? 0;
+  VAGAS.push({ x: s[0] + x * cs + z * sn, z: s[2] - x * sn + z * cs, yaw: s[3] + rot, ...o });
+}
 function carParado(B, x, z, rot, col) {
   const s = [B.ox, B.oy, B.oz, B.rot];
   const wx = s[0] + x * B.cs + z * B.sn, wz = s[2] - x * B.sn + z * B.cs;
@@ -282,7 +291,8 @@ function genCasa(B, m, P, W, D) {
       bars(B, gx - 1.5, gx + 1.5, 2.75, 3.5, gz + 3.38);
       portaEnrolar(B, gx, gz + 3.36, 2.6, 2.3, '#8a9096');
     }
-    if (g.carro) carParado(B, gx, gz, 0, P.accent);
+    // vaga da garagem (coberta e aberta: o carro aparece; fechada com porta: fica guardado)
+    vaga(B, gx, gz, 0, { sub: 'garagem', oculta: g.garagem !== 'lado' });
   }
   // extras do quintal
   if (g.puxadinho) { B.box(bx - bw / 4, 0, bz - bd / 2 - 1.6, bw / 2, 2.5, 3.2, K.brick2, {}); B.shed(bx - bw / 4, 2.5, bz - bd / 2 - 1.6, bw / 2, 3.2, 0.3, K.roofTin, K.brick2, -1, 0.2); }
@@ -333,9 +343,12 @@ function genGeminada(B, m, P, W, D) {
     else B.gable(ux, top, bz, uw, bd, 1.3 * (reg.steep || 1), k % 2 && g.roofAlt ? shade(P.roof, 0.85) : P.roof, col, 'x', 0.35);
     // murinho da frente de cada unidade
     if (g.muro) {
-      B.box(ux - uw / 2 + 0.1, 0, D / 2 - 0.2, 0.15, 1.0, D - 1, shade(col, 0.9));
+      // murinho lateral do jardim da frente: da fachada até a frente do lote (antes passava 6 m para fora do lote)
+      const zf0 = bz + bd / 2, zf1 = D / 2 - 0.2;
+      B.box(ux - uw / 2 + 0.1, 0, (zf0 + zf1) / 2, 0.15, 1.0, zf1 - zf0, shade(col, 0.9));
       bars(B, ux - uw / 2 + 0.2, ux + uw / 2 - 0.2, 0.0, 1.5, D / 2 - 0.15);
     }
+    if (g.vaga) vaga(B, ux, (bz + bd / 2 + D / 2) / 2, 0, { sub: 'garagem', comp: 4.2 });
     if (g.vaga) B.quad([ux - uw / 2 + 0.3, 0.03, D / 2 - 0.3], [ux + uw / 2 - 0.3, 0.03, D / 2 - 0.3], [ux + uw / 2 - 0.3, 0.03, bz + bd / 2 + 0.2], [ux - uw / 2 + 0.3, 0.03, bz + bd / 2 + 0.2], '#a9a39a');
   }
   B.box(W / 2 - 0.1, 0, 0, 0.15, 1.8, D - 0.4, shade(P.wall2, 0.9));
@@ -390,7 +403,7 @@ function genSobrado(B, m, P, W, D) {
   else if (g.roof === 'gable-z') B.gable(0, top, bz, bw, bd, 1.8 * (P.reg.steep || 1), P.roof, wall, 'z', 0.5);
   else B.gable(0, top, bz, bw, bd, 1.6 * (P.reg.steep || 1), P.roof, wall, 'x', 0.5);
   if (g.roof !== 'laje' && g.roof !== 'gable-z') calhas(B, 0, top, bz, bw, bd, 0.5);
-  if (g.garagem) { portaEnrolar(B, W / 2 - 2.3, D / 2 - 0.1, 2.9, 2.2, '#9aa0a6'); }
+  if (g.garagem) { portaEnrolar(B, W / 2 - 2.3, D / 2 - 0.1, 2.9, 2.2, '#9aa0a6'); vaga(B, W / 2 - 2.3, D / 2 - 3, 0, { sub: 'garagem', oculta: true }); }
   if (g.piscina) piscina(B, 0, -D / 2 + 2.4, W - 4, 3.0);
   if (g.ar) { arCondicionado(B, bw / 2 - 1.0, fh + 2.2, bz + bd / 2); }
   if (g.solar) solarHeater(B, 0, top + 0.8, bz - bd / 4, 2.4);
@@ -631,6 +644,7 @@ function genLoja(B, m, P, W, D) {
   if (g.telhado) B.gable(0, top + 0.4, bz - 0.5, bw - 0.4, bd - 1.5, 1.3, P.roof, wall, 'x', 0.2);
   if (g.caixa !== false) caixaDagua(B, -bw / 2 + 1.0, top + 0.4, bz - bd / 2 + 1.0, 0.65);
   if (g.ar) arCondicionado(B, bw / 2 - 0.8, 2.4, bz - bd / 2 - 0.3, 'f');
+  if (g.vagas) for (let k = 0; k < 2; k++) vaga(B, -bw / 2 + 1.5 + k * 3, (D / 2 - 0.2 + bz + bd / 2 + 0.3) / 2, Math.PI, { comp: 4.6, larg: 2.6 });
   if (g.vagas) for (let k = 0; k < 3; k++) B.quad([-bw / 2 + k * 3, 0.03, D / 2 - 0.2], [-bw / 2 + k * 3 + 0.12, 0.03, D / 2 - 0.2], [-bw / 2 + k * 3 + 0.12, 0.03, bz + bd / 2 + 0.3], [-bw / 2 + k * 3, 0.03, bz + bd / 2 + 0.3], K.white);
   if (g.cruz) { // farmácia: placa com cruz verde
     const sx = bw / 2 - 0.6, sy = top + 1.6, sz = fz + 0.4;
@@ -655,7 +669,7 @@ function genGrande(B, m, P, W, D) {
   const pz0 = bz + bd / 2 + 1, pz1 = D / 2 - 1;
   if (pz1 - pz0 > 4) {
     for (let x = -W / 2 + 2; x < W / 2 - 2; x += 2.6) B.quad([x, 0.04, pz1 - 0.2], [x + 0.12, 0.04, pz1 - 0.2], [x + 0.12, 0.04, pz1 - 5], [x, 0.04, pz1 - 5], K.white);
-    if (g.carros) for (let k = 0; k < g.carros; k++) { const x = -W / 2 + 3.3 + ((k * 7) % Math.floor((W - 6) / 2.6)) * 2.6; carParado(B, x, pz1 - 2.6, 0, ['#c0392b', '#e8e8e8', '#2c3e50', '#7f8c8d', '#2e86c1', '#f1c40f'][k % 6]); }
+    for (let x = -W / 2 + 2; x + 2.6 < W / 2 - 2; x += 2.6) vaga(B, x + 1.3, pz1 - 2.6, Math.PI, { comp: 4.8, larg: 2.5 });
   }
   const wall = g.wall || P.wall;
   for (let f = 0; f < fl; f++) {
@@ -902,7 +916,7 @@ function genPublico(B, m, P, W, D) {
     B.box(0, (big ? 3 : 2) * fh, -2, W * 0.82, 0.6, D * 0.52, '#24426b', { top: true });
     B.box(0, 0, -2 + D * 0.25 + 0.05, W * 0.8 + 0.05, 1.0, 0.1, '#24426b', {});
     letreiro(B, 0, (big ? 3 : 2) * fh - 1.2, -2 + D * 0.25 + 0.15, W * 0.4, 0.8, '#24426b');
-    for (let k = 0; k < (big ? 4 : 2); k++) carParado(B, -W * 0.3 + k * 3.2, D / 2 - 3.2, 0, '#e8e8e8');
+    for (let k = 0; k < (big ? 4 : 2); k++) { B.quad([-W * 0.3 + k * 3.2 - 1.3, 0.04, D / 2 - 0.8], [-W * 0.3 + k * 3.2 - 1.18, 0.04, D / 2 - 0.8], [-W * 0.3 + k * 3.2 - 1.18, 0.04, D / 2 - 5.6], [-W * 0.3 + k * 3.2 - 1.3, 0.04, D / 2 - 5.6], K.white); vaga(B, -W * 0.3 + k * 3.2, D / 2 - 3.2, 0, { sub: 'servico' }); }
     muro(B, W, D, 'grade', '#9a9a96', 4, W * 0.3);
     B.beam([W * 0.38, 0, D / 2 - 2], [W * 0.38, 9, D / 2 - 2], 0.06, K.metal, 4);
     B.quad([W * 0.38, 7.6, D / 2 - 2], [W * 0.38 + 1.6, 7.6, D / 2 - 2], [W * 0.38 + 1.6, 9, D / 2 - 2], [W * 0.38, 9, D / 2 - 2], '#1f9e4a');
@@ -1001,7 +1015,9 @@ function genUtilidade(B, m, P, W, D) {
   } else if (t === 'captacao') {
     B.box(0, 0, 0, W * 0.5, 5, D * 0.5, '#d8d4c8', { win: { f: [1, 2.5, 3, 0] } });
     B.box(0, 5, 0, W * 0.52, 0.5, D * 0.52, '#2a6fb0', { top: true });
-    for (let k = 0; k < 3; k++) B.beam([-3 + k * 3, 0.6, D * 0.25], [-3 + k * 3, 0.6, D / 2 + 3], 0.4, '#2a6fb0', 6);
+    // bombas e quadro elétrico ao lado (o cano até a água é desenhado à parte, em env/captacao.js)
+    for (let k = 0; k < 2; k++) { B.cyl(W * 0.32, 0, -D * 0.12 + k * 1.6, 0.55, 1.1, '#2a6fb0', 10); B.box(W * 0.32, 1.1, -D * 0.12 + k * 1.6, 0.5, 0.5, 0.7, '#5c6066'); }
+    B.box(-W * 0.32, 0, -D * 0.2, 1.2, 1.8, 0.5, '#c9ccd0');
   } else if (t === 'poco') {
     B.box(-2, 0, 2, 3.2, 2.6, 2.8, '#e0dcd0', { win: { f: [1, 1.6, 2.6, 0] } });
     B.box(-2, 2.6, 2, 3.4, 0.2, 3.0, '#2a6fb0');
@@ -1093,9 +1109,57 @@ function genLazer(B, m, P, W, D) {
     B.quad([-W / 2 + 2, 0.05, D / 2 - 2], [W / 2 - 2, 0.05, D / 2 - 2], [W / 2 - 2, 0.05, -D / 2 + 2], [-W / 2 + 2, 0.05, -D / 2 + 2], '#c8b890');
     for (let k = 0; k < 6; k++) { const x = -W * 0.3 + (k % 3) * W * 0.3, z = -D * 0.2 + Math.floor(k / 3) * D * 0.4; B.beam([x, 0, z], [x, 1.8, z], 0.08, '#2e86c1', 4); B.beam([x - 0.6, 1.4, z], [x + 0.6, 1.4, z], 0.05, K.yellow, 4); }
     arvoreQuintal(B, W * 0.35, D * 0.35, 1.0);
+  } else if (t === 'estacionamento2') {
+    estacionamentoPublico(B, m, W, D);
   } else if (t === 'estacionamento') {
+    for (let r = 0; r < 2; r++) for (let x = -W / 2 + 1; x + 2.6 < W / 2 - 1; x += 2.6) vaga(B, x + 1.36, -D / 2 + 1 + r * (D / 2) + 2.25, Math.PI, { publico: true, comp: 4.5, larg: 2.4 });
     for (let r = 0; r < 2; r++) for (let x = -W / 2 + 1; x < W / 2 - 1; x += 2.6) B.quad([x, 0.05, -D / 2 + 1 + r * (D / 2)], [x + 0.12, 0.05, -D / 2 + 1 + r * (D / 2)], [x + 0.12, 0.05, -D / 2 + 5.5 + r * (D / 2)], [x, 0.05, -D / 2 + 5.5 + r * (D / 2)], K.white);
     B.box(W / 2 - 1.5, 0, D / 2 - 1.5, 1.6, 2.4, 1.6, '#e8e4d8', { win: { f: [3, 1.6, 2.4, 0] } });
+  }
+}
+
+// Estacionamento público: o desenho é calculado pelo tamanho do lote e cada vaga desenhada vira vaga de
+// verdade (a vaga só existe onde está pintada). Entrada e cabine na frente (lado da rua).
+function estacionamentoPublico(B, m, W, D) {
+  const g = m.g, L = g.layout;
+  const ln = (x0, z0, x1, z1, c = K.white) => B.quad([x0, 0.05, z1], [x1, 0.05, z1], [x1, 0.05, z0], [x0, 0.05, z0], c);
+  if (L === 'predio') {
+    // edifício-garagem: lajes em vários andares, pilares, guarda-corpo, rampa e letreiro; vagas guardadas lá dentro
+    const n = g.andares || 5, h = 3.0, bw = W - 2, bd = D - 2;
+    for (let k = 0; k <= n; k++) {
+      B.box(0, k * h, 0, bw, 0.35, bd, '#b9b7b0', { top: true });
+      if (k > 0) { for (const sx of [-1, 1]) B.box(sx * (bw / 2 - 0.1), k * h + 0.35, 0, 0.2, 1.0, bd, '#9fa2a6'); B.box(0, k * h + 0.35, -bd / 2 + 0.1, bw, 1.0, 0.2, '#9fa2a6'); B.box(0, k * h + 0.35, bd / 2 - 0.1, bw, 1.0, 0.2, '#9fa2a6'); }
+    }
+    for (let a = 0; a < 4; a++) for (let c = 0; c < 3; c++) B.box(-bw / 2 + 1 + a * (bw - 2) / 3, 0, -bd / 2 + 1 + c * (bd - 2) / 2, 0.6, n * h, 0.6, '#a8a7a2');
+    B.quad([bw / 2 - 4, 0.05, bd / 2], [bw / 2 - 1, 0.05, bd / 2], [bw / 2 - 1, h, bd / 2 - 10], [bw / 2 - 4, h, bd / 2 - 10], '#8c8a84');
+    B.box(0, n * h + 0.35, bd / 2 - 0.2, bw * 0.5, 1.4, 0.2, '#1f6fb5');
+    letreiro(B, 0, n * h + 0.45, bd / 2 - 0.05, bw * 0.45, 1.2, '#1f6fb5');
+    const porAndar = Math.floor((bw - 2) / 2.5) * 2;
+    for (let k = 0; k < n * porAndar; k++) vaga(B, 0, bd / 2 - 3, 0, { publico: true, oculta: true, comp: 5, larg: 2.5 });
+    return;
+  }
+  // chão de asfalto já vem do lazer; faixa de entrada e cabine
+  B.box(W / 2 - 1.6, 0, D / 2 - 1.4, 1.6, 2.3, 1.4, '#e8e4d8', { win: { f: [3, 1.6, 2.3, 0] } });
+  B.box(W / 2 - 1.6, 2.3, D / 2 - 1.4, 1.9, 0.12, 1.7, '#1f6fb5');
+  B.beam([W / 2 - 3.2, 1.0, D / 2 - 0.6], [W / 2 - 6.4, 1.0, D / 2 - 0.6], 0.05, K.red, 4);
+  if (L === 'motos') {
+    for (let r = 0; r < 3; r++) { const z0 = -D / 2 + 1 + r * 4.2; for (let x = -W / 2 + 1; x + 1.1 < W / 2 - 3.6; x += 1.1) { ln(x, z0, x + 0.08, z0 + 2.2); vaga(B, x + 0.55, z0 + 1.1, Math.PI, { publico: true, sub: 'moto', comp: 2.2, larg: 1.0 }); } }
+    return;
+  }
+  if (L === 'caminhoes') {
+    // vagas largas e compridas em diagonal pouco inclinada, pátio de manobra
+    for (let x = -W / 2 + 2; x + 4.2 < W / 2 - 2; x += 4.2) { ln(x, -D / 2 + 1, x + 0.12, -D / 2 + 17); vaga(B, x + 2.1, -D / 2 + 9, Math.PI, { publico: true, sub: 'carga', comp: 16, larg: 4 }); }
+    return;
+  }
+  // pátio: fileiras de vagas de bico (5 m) com corredor de 6 m; árvores entre as fileiras nos maiores
+  const filas = Math.max(1, Math.floor((D - 0.8) / 15.4));
+  for (let f = 0; f < filas; f++) {
+    const zc = -D / 2 + 0.4 + 7.6 + f * 15.4;
+    for (const lado of [-1, 1]) {
+      const z0 = zc + lado * 2.8, z1 = zc + lado * 7.6;
+      for (let x = -W / 2 + 1; x + 2.5 < W / 2 - (f === filas - 1 && lado > 0 ? 4 : 1); x += 2.5) { ln(x, Math.min(z0, z1), x + 0.1, Math.max(z0, z1)); vaga(B, x + 1.25, (z0 + z1) / 2, lado > 0 ? Math.PI : 0, { publico: true, comp: 5, larg: 2.5 }); }
+    }
+    if (g.arvores && f < filas - 1) for (let x = -W / 2 + 6; x < W / 2 - 6; x += 10) arvoreQuintal(B, x, zc + 7.7, 0.7);
   }
 }
 
@@ -1269,12 +1333,42 @@ export function buildModelGeometry(model, variant, region) {
   const P = pal(model, variant, region);
   if (!model.g.semFundacao) foundation(B, W - 0.2, D - 0.2);
   const fn = GENS[model.g.t];
+  VAGAS = [];
+  if (model.g.garagens || model.g.pilotis) { const n = ((model.g.garagens || 0) + (model.g.pilotis ? 1 : 0)) * 6; for (let k = 0; k < n; k++) VAGAS.push({ x: 0, z: D / 2 - 3, yaw: 0, sub: 'interna', oculta: true }); }
   PLACAS = []; TEXTO = model.cat === 'casa' || model.cat === 'res' ? '' : textoDe(model, variant);
   fn(B, model, P, W, D);
   const geo = B.build();
+  cabeNoLote(geo, W, D, PLACAS, VAGAS);
   geo.userData.height = geo.boundingBox.max.y;
+  geo.userData.vagas = VAGAS; VAGAS = null;
   geo.userData.letreiros = PLACAS; PLACAS = null;
   return geo;
+}
+// Garante que nada da construção (muro, marquise, toldo, letreiro, sacada, fundação) sai do próprio lote:
+// primeiro empurra para dentro pelo lado que sobra (se do outro lado há folga), e só se ainda sobrar
+// diminui um pouco o desenho em planta (x/z). Margem de 0,1 m da divisa.
+const MARGEM_LOTE = 0.1;
+function cabeNoLote(geo, W, D, placas, vagas) {
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, hx = W / 2 - MARGEM_LOTE, hz = D / 2 - MARGEM_LOTE;
+  let dx = 0, dz = 0, sx = 1, sz = 1;
+  const ajusta = (min, max, h) => {
+    let d = 0, s = 1;
+    if (max > h && min - (max - h) >= -h) d = -(max - h);
+    else if (min < -h && max + (-h - min) <= h) d = -h - min;
+    const a = min + d, b = max + d;
+    if (a < -h || b > h) { s = (2 * h) / (b - a); d = d - (a + b) / 2; }
+    return [d, s];
+  };
+  [dx, sx] = ajusta(bb.min.x, bb.max.x, hx);
+  [dz, sz] = ajusta(bb.min.z, bb.max.z, hz);
+  if (!dx && !dz && sx === 1 && sz === 1) return;
+  const pos = geo.attributes.position.array;
+  for (let i = 0; i < pos.length; i += 3) { pos[i] = (pos[i] + dx) * sx; pos[i + 2] = (pos[i + 2] + dz) * sz; }
+  geo.attributes.position.needsUpdate = true;
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  if (placas) for (const L of placas) { L.x = (L.x + dx) * sx; L.z = (L.z + dz) * sz; L.w *= sx; }
+  if (vagas) for (const q of vagas) { q.x = (q.x + dx) * sx; q.z = (q.z + dz) * sz; }
 }
 // Caixa simples para quando a construção está longe (nível de detalhe)
 export function buildLodGeometry(model, variant, region) {
@@ -1287,13 +1381,13 @@ export function buildLodGeometry(model, variant, region) {
     const solo = model.g.t === 'fazenda' ? '#7a5636' : '#9d988c';
     B.quad([-W / 2 + 0.3, 0.03, D / 2 - 0.3], [W / 2 - 0.3, 0.03, D / 2 - 0.3], [W / 2 - 0.3, 0.03, -D / 2 + 0.3], [-W / 2 + 0.3, 0.03, -D / 2 + 0.3], solo);
     B.box(-W / 2 + 9, 0, D / 2 - 8.5, 10, 5, 7, '#e8e0cc', { top: '#a5532f' });
-    return B.build();
+    { const g = B.build(); cabeNoLote(g, W, D); return g; }
   }
   const c = ['casa', 'geminada', 'sobrado'].includes(model.g.t) ? P.wall : model.g.t === 'escritorio' ? (model.g.fachada === 'pele' ? K.glassG : (model.g.cor || P.wall)) : model.g.t === 'industria' ? '#c8c4ba' : model.g.t === 'lazer' ? '#5e8f40' : P.wall;
   const k = model.g.t === 'lazer' ? 0.2 : ['casa', 'geminada', 'sobrado'].includes(model.g.t) ? 0.6 : 0.82;
   const wc = model.g.t === 'lazer' || model.g.t === 'utilidade' ? null : [model.g.t === 'escritorio' && model.g.fachada === 'pele' ? 2 : 1, 2.6, 3.0, 0];
   B.box(0, 0, 0, W * k, model.g.t === 'lazer' ? 0.3 : h, D * k, c, { win: wc ? { f: wc, b: wc, l: wc, r: wc } : undefined, top: mix(c, '#888888', 0.5) });
-  return B.build();
+  { const g = B.build(); cabeNoLote(g, W, D); return g; }
 }
 export { K as BUILD_COLORS };
 void C;

@@ -215,6 +215,15 @@ PR('fab_produtos', 'Fábrica de produtos industrializados', 2, 2, { t: 'industri
 PR('centro_distribuicao', 'Centro de distribuição', 3, 2, { t: 'industriaProd', telhado: 'plano', h: 11, docas: 6, caminhoes: 3, bwk: 0.85, bdk: 0.5, bz: -4, cor: '#e2e0da', logo: '#e67e22', escritorio: true }, { tipo: 'armazem', aceita: ['alimentos', 'industrializados', 'materiais', 'combustiveis', 'aco'], cap: 1200, kw: 160, agua: 10, func: 30, distribui: true }, { custo: 180000, manut: 900, grupo: 'Logística' });
 PR('galpao_logistico', 'Galpão logístico', 2, 2, { t: 'industriaProd', telhado: 'arco', h: 9, docas: 4, cor: '#d4d0c6' }, { tipo: 'armazem', aceita: ['trigo', 'milho', 'soja', 'cana', 'madeira', 'pedra', 'areia', 'ferro', 'carvao', 'petroleo', 'alimentos', 'materiais', 'industrializados', 'combustiveis', 'aco'], cap: 800, kw: 90, agua: 5, func: 16, distribui: true }, { custo: 120000, manut: 600, grupo: 'Logística' });
 
+// ---------- estacionamentos públicos (dez/2026; sempre no fim do catálogo: o número do modelo fica salvo) ----------
+// layout: 'patio' (vagas de bico com corredor), 'motos', 'caminhoes', 'predio' (edifício-garagem, vagas internas)
+LZ('estac_bairro', 'Estacionamento de bairro', 2, 1, { t: 'lazer', tipo: 'estacionamento2', layout: 'patio', semFundacao: true }, { tipo: 'estacionamento', vagas: 0, tarifa: 4, custo: 32000, manut: 90, grupo: 'Transporte' }, []);
+LZ('estac_comercial', 'Estacionamento comercial médio', 2, 2, { t: 'lazer', tipo: 'estacionamento2', layout: 'patio', arvores: true, semFundacao: true }, { tipo: 'estacionamento', vagas: 0, tarifa: 6, custo: 60000, manut: 160, grupo: 'Transporte' }, []);
+LZ('estac_grande', 'Grande estacionamento público', 3, 3, { t: 'lazer', tipo: 'estacionamento2', layout: 'patio', arvores: true, semFundacao: true }, { tipo: 'estacionamento', vagas: 0, tarifa: 6, custo: 120000, manut: 320, grupo: 'Transporte' }, []);
+LZ('edificio_garagem', 'Edifício-garagem', 2, 2, { t: 'lazer', tipo: 'estacionamento2', layout: 'predio', andares: 5 }, { tipo: 'estacionamento', vagas: 0, tarifa: 8, custo: 240000, manut: 520, grupo: 'Transporte' }, []);
+LZ('estac_motos', 'Estacionamento de motos', 1, 1, { t: 'lazer', tipo: 'estacionamento2', layout: 'motos', semFundacao: true }, { tipo: 'estacionamento', vagas: 0, tarifa: 2, custo: 12000, manut: 30, grupo: 'Transporte' }, []);
+LZ('patio_caminhoes', 'Pátio de caminhões', 3, 2, { t: 'lazer', tipo: 'estacionamento2', layout: 'caminhoes', semFundacao: true }, { tipo: 'estacionamento', vagas: 0, tarifa: 15, custo: 90000, manut: 240, grupo: 'Transporte' }, []);
+
 // ---------- capacidades derivadas ----------
 for (const m of MODELS) {
   const g = m.g;

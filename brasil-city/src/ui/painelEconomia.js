@@ -1,3 +1,4 @@
+import { TILE as TILE } from '../core/config.js';
 // Janelas da Administração: Recursos, Agricultura, Indústria, Energia, Água e Transporte/trânsito.
 // Só abrem quando escolhidas no menu (nada fica fixo na tela).
 import { GRID, ROAD_TYPES } from '../core/config.js';
@@ -204,7 +205,7 @@ export const PainelEco = {
         pontes.push({ i, n, cong, flow: flow / n, tipo: ROAD_TYPES[G.road[i]].nome, comp: Net.comp[i] });
       }
       const redeOk = (c) => { const r = S.redes && S.redes.get(c); return r ? `${r.mw > 0 ? 'energia' : 'sem energia'} · ${r.agua > 0 || r.guardado > 0 ? 'água' : 'sem água'}` : '—'; };
-      h += tabela(['Ponte', 'Tamanho', 'Tipo', 'Movimento', 'Passa pela ponte'], pontes.map((p, k) => [`<button class="lnk" data-act="goto" data-x="${cx(p.i % GRID)}" data-z="${cz((p.i / GRID) | 0)}">Ponte ${k + 1}</button>`, `${p.n * 14} m`, p.tipo, pct(p.cong), redeOk(p.comp)]), 'Nenhuma ponte. Para fazer uma, desenhe a via atravessando a água em linha reta.');
+      h += tabela(['Ponte', 'Tamanho', 'Tipo', 'Movimento', 'Passa pela ponte'], pontes.map((p, k) => [`<button class="lnk" data-act="goto" data-x="${cx(p.i % GRID)}" data-z="${cz((p.i / GRID) | 0)}">Ponte ${k + 1}</button>`, `${p.n * TILE} m`, p.tipo, pct(p.cong), redeOk(p.comp)]), 'Nenhuma ponte. Para fazer uma, desenhe a via atravessando a água em linha reta.');
     }
     return [h, 'wide'];
   }

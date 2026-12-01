@@ -23,7 +23,7 @@ function tx(mode, fn) {
   }));
 }
 
-const SKIP = new Set(['_res', '_wrk', '_stu', 'acc', 'busNear', 'prevSt']);
+const SKIP = new Set(['_res', '_wrk', '_stu', 'acc', 'busNear', 'prevSt', '_vagasIdx']);
 export function serialize() {
   const blds = [];
   for (const b of G.buildings.values()) {
@@ -53,6 +53,7 @@ export function deserialize(data) {
     // ocorrências e vagas não são salvas: começa sem incêndio em andamento e com estacionamentos vazios
     if (b.st === 3) b.st = 1;
     b.occ = 0; b.vehOut = 0;
+    // carros estacionados ficam salvos em G.frota (não somem ao carregar)
     G.buildings.set(b.id, b);
   }
   G.stops = new Map();

@@ -1,5 +1,5 @@
 // Constantes gerais do Brasil City.
-export const TILE = 14;            // tamanho de um lote/quadradinho da grade, em metros
+export const TILE = 16;            // tamanho de um lote/quadradinho da grade, em metros
 export const GRID = 128;           // grade de 128 x 128 lotes (1,8 km de lado)
 export const SECTOR = 16;          // setores de 16 x 16 lotes (para expandir a cidade)
 export const SECTORS = GRID / SECTOR;
@@ -17,13 +17,23 @@ export const DZ = [-1, 0, 1, 0];
 export const OPP = [2, 3, 0, 1];
 
 // Tipos de via. lanes = deslocamento de cada faixa a partir do centro (mão dupla: dos dois lados).
+// Larguras na escala do jogo (lote de 16 m): faixas de ~3 m, vaga paralela de 2,2 m, calçada de ~2,5 m.
+// vagas: { lados: [+1/-1] (+1 = lado +x numa rua norte-sul, +z numa leste-oeste), d0: onde começa a faixa
+// de estacionamento (do meio da pista), larg: largura, tipo: 'paralela' | 'inclinada', carga: áreas de
+// carga e descarga, so: 'carga' (todas de carga) }
 export const ROAD_TYPES = {
-  1: { id: 1, key: 'rua', nome: 'Rua residencial', asphalt: 7.0, lanes: [1.75], speed: 30, cost: 120, upkeep: 0.8, cap: 1, cls: 1, sidewalk: true, color: '#7a7f86' },
-  2: { id: 2, key: 'coletora', nome: 'Rua coletora', asphalt: 8.4, lanes: [2.1], speed: 40, cost: 200, upkeep: 1.2, cap: 1.3, cls: 2, sidewalk: true, color: '#8b8f96' },
-  3: { id: 3, key: 'avenida', nome: 'Avenida', asphalt: 10.8, lanes: [1.35, 4.05], speed: 50, cost: 380, upkeep: 2.2, cap: 2.2, cls: 3, sidewalk: true, color: '#a3a7ad' },
-  4: { id: 4, key: 'grande', nome: 'Grande avenida', asphalt: 12.4, lanes: [1.95, 4.65], speed: 60, cost: 560, upkeep: 3.2, cap: 2.6, cls: 4, sidewalk: true, median: 1.2, color: '#c4c8cc' },
+  1: { id: 1, key: 'rua', nome: 'Rua residencial sem estacionamento', asphalt: 7.0, lanes: [1.75], speed: 30, cost: 120, upkeep: 0.8, cap: 1, cls: 1, sidewalk: true, color: '#7a7f86' },
+  2: { id: 2, key: 'coletora', nome: 'Rua coletora', asphalt: 9.0, lanes: [2.25], speed: 40, cost: 200, upkeep: 1.2, cap: 1.3, cls: 2, sidewalk: true, color: '#8b8f96' },
+  3: { id: 3, key: 'avenida', nome: 'Avenida sem estacionamento', asphalt: 12.0, lanes: [1.5, 4.5], speed: 50, cost: 380, upkeep: 2.2, cap: 2.2, cls: 3, sidewalk: true, color: '#a3a7ad' },
+  4: { id: 4, key: 'grande', nome: 'Grande avenida', asphalt: 13.6, lanes: [2.1, 5.1], speed: 60, cost: 560, upkeep: 3.2, cap: 2.6, cls: 4, sidewalk: true, median: 1.2, color: '#c4c8cc' },
   6: { id: 6, key: 'estrada', nome: 'Estrada rural', asphalt: 7.4, lanes: [1.85], speed: 60, cost: 150, upkeep: 0.7, cap: 1.1, cls: 2, sidewalk: false, rural: true, color: '#9a8f78' },
-  5: { id: 5, key: 'rodovia', nome: 'Rodovia', asphalt: 12.0, lanes: [1.5, 4.5], speed: 80, cost: 700, upkeep: 3.6, cap: 3, cls: 5, sidewalk: false, color: '#e0c060' }
+  5: { id: 5, key: 'rodovia', nome: 'Rodovia', asphalt: 13.0, lanes: [1.75, 5.0], speed: 80, cost: 700, upkeep: 3.6, cap: 3, cls: 5, sidewalk: false, color: '#e0c060' },
+  7: { id: 7, key: 'rua_v2', nome: 'Rua residencial com estacionamento dos dois lados', asphalt: 11.0, lanes: [1.6], speed: 30, cost: 150, upkeep: 0.9, cap: 1, cls: 1, sidewalk: true, color: '#7a7f86', vagas: { lados: [1, -1], d0: 3.2, larg: 2.2, tipo: 'paralela' } },
+  8: { id: 8, key: 'rua_v1', nome: 'Rua residencial com estacionamento de um lado', asphalt: 11.0, lanes: [1.6], speed: 30, cost: 140, upkeep: 0.9, cap: 1, cls: 1, sidewalk: true, color: '#7a7f86', vagas: { lados: [1], d0: 3.2, larg: 2.2, tipo: 'paralela' } },
+  9: { id: 9, key: 'comercial', nome: 'Rua comercial com estacionamento', asphalt: 11.4, lanes: [1.7], speed: 30, cost: 190, upkeep: 1.1, cap: 1.2, cls: 2, sidewalk: true, color: '#8b8f96', vagas: { lados: [1, -1], d0: 3.4, larg: 2.2, tipo: 'paralela', carga: true } },
+  10: { id: 10, key: 'rua_45', nome: 'Rua com vagas inclinadas', asphalt: 13.2, lanes: [1.5], speed: 30, cost: 200, upkeep: 1.1, cap: 1, cls: 2, sidewalk: true, color: '#8b8f96', vagas: { lados: [1, -1], d0: 3.0, larg: 3.6, tipo: 'inclinada' } },
+  11: { id: 11, key: 'av_v', nome: 'Avenida com estacionamento lateral', asphalt: 14.4, lanes: [1.3, 3.9], speed: 50, cost: 460, upkeep: 2.6, cap: 2.0, cls: 3, sidewalk: true, color: '#a3a7ad', vagas: { lados: [1, -1], d0: 5.2, larg: 2.0, tipo: 'paralela' } },
+  12: { id: 12, key: 'rua_carga', nome: 'Rua com áreas de carga e descarga', asphalt: 11.4, lanes: [1.7], speed: 30, cost: 170, upkeep: 1.0, cap: 1.1, cls: 2, sidewalk: true, color: '#8b8f96', vagas: { lados: [1, -1], d0: 3.4, larg: 2.4, tipo: 'paralela', so: 'carga' } }
 };
 export const BRIDGE_COST_MULT = 4;
 
