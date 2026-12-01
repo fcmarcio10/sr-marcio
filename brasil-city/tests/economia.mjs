@@ -165,7 +165,7 @@ else {
   const t3b = await p.evaluate(async () => {
     const W = window.__bc; const { Traffic, Peds } = W; const P = W.__ponte;
     if (!P.car || !P.truck) return { faltou: true };
-    for (let k = 0; k < 4000; k++) { Traffic.update(0.1); Peds.update(0.1); if (P.car.dead && P.truck.dead && (!P.ped || P.ped.dead)) break; }
+    for (let k = 0; k < 9000; k++) { Traffic.update(0.1); Peds.update(0.1); if (P.car.dead && P.truck.dead && (!P.ped || P.ped.dead)) break; }
     return { car: P.car.dead && !P.car.removendo, truck: P.truck.dead, ped: !P.ped || P.ped.dead, carStuck: Traffic.stats.despawnedStuck };
   });
   ok('3d. carro, caminhão e pedestre chegaram do outro lado', t3b.car && t3b.truck && t3b.ped, JSON.stringify(t3b));

@@ -533,6 +533,11 @@ export const Traffic = {
       return;
     }
     if (v.dwell > 0) { v.dwell -= dt; if (v.dwell <= 0 && v.onDwellEnd) v.onDwellEnd(v); return; }
+    // as ruas mudaram (rua nova virou cruzamento, sinal trocado): refaz o próximo trecho
+    if (v.segVer !== Roads.version) {
+      v.segVer = Roads.version;
+      if (v.nseg && v.granted !== v.nseg.i) { const I = v.reqI >= 0 ? Inter.get(v.reqI) : null; if (I) I.approach.delete(v); v.reqI = -1; v.nseg = this.makeSeg(v, v.pi + 1); }
+    }
     const seg = v.seg;
     const i = seg.i;
     const T = ROAD_TYPES[G.road[i]];
