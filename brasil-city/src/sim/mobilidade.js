@@ -91,9 +91,10 @@ export const Mob = {
       (para._pres ||= new Set()).add(rec.c); para.presentes = para._pres.size;
       para.chegHoje = (para.chegHoje || 0) + 1;
       if (rec.entrada !== undefined && agoraMin() % 1440 > rec.entrada + 20) { para.atrasosHoje = (para.atrasosHoje || 0) + 1; this.hoje.atrasos++; }
-    } else if ([4, 6, 8, 10, 9].includes(rec.tipo) && !forcado) {
+    } else if ([4, 6, 8, 10, 9].includes(rec.tipo)) {
+      // compra mesmo se a próxima viagem já começou (a pessoa passou na loja antes)
       const r = this.compra(rec, para);
-      if (r === 'semProduto' && rec.tent < 1) {
+      if (r === 'semProduto' && rec.tent < 1 && !forcado) {
         // sem mercadoria: procura outra loja do mesmo tipo
         const alt = this.escolheLoja(rec.c, rec.tipo, para, para.id);
         if (alt) { this.hoje.trocouLoja++; rec.tent++; rec.de = para.id; rec.para = alt.id; rec.estado = 'indo a outra loja'; rec.visual = false; const d = Math.abs(alt.x - para.x) + Math.abs(alt.z - para.z); rec.eta = agoraMin() + Math.max(3, Math.round(d * 1.25 * TILE / 6 / 60)); this.agendar(rec, rec.eta); return; }

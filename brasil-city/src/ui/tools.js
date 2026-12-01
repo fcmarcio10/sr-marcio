@@ -56,10 +56,11 @@ export const Tools = {
     });
   },
   set(tool) {
+    if (tool && tool.tipo === 'trator') this.tratorDesde = performance.now();
     if (this.tool && this.tool.tipo === 'line') this.clearLine();
     this.cancelDemo(true);
     this.tool = tool; this.down = null; this.face = undefined;
-    document.body.classList.toggle('demolindo', !!(tool && (tool.tipo === 'demolir' || tool.tipo === 'demolish' || tool.tipo === 'rmroad' || tool.tipo === 'rmtree')));
+    document.body.classList.toggle('demolindo', !!(tool && (tool.tipo === 'demolir' || tool.tipo === 'trator' || tool.tipo === 'demolish' || tool.tipo === 'rmroad' || tool.tipo === 'rmtree')));
     this.preview.count = 0;
     if (this.ghost) { R.scene.remove(this.ghost); this.ghost = null; this.ghostKey = ''; }
     U.uGridOn.value = tool ? 1 : 0;
@@ -133,6 +134,15 @@ export const Tools = {
         tipHtml = `<b>${tool.nome}</b><br>${n} construções · ${fmtMoney(n * 500)}`;
       } else if (ty === 'tree') tipHtml = `<b>Plantar árvores</b><br>${fmtMoney(this.countFree(x0, z0, x1, z1) * 30)}`;
       else tipHtml = `<b>${tool.nome}</b>`;
+    } else if (ty === 'trator') {
+      // só o objeto que está debaixo do cursor (ou, arrastando sobre ruas/árvores, os lotes do arrasto)
+      const sel = this.alvoTrator(t, e, this.down);
+      this.showDemo(sel);
+      if (sel.n && !sel.ids.length) { const xs = sel.tiles.map(([i]) => i % GRID), zs = sel.tiles.map(([i]) => (i / GRID) | 0); U.uHover.value.set(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)); }
+      else U.uHover.value.set(-1, -1, -1, -1);
+      U.uHoverColor.value.set('#ff4030');
+      tipHtml = sel.n ? `<b>Demolir ${this.demoDesc(sel)}</b><br>Custo: ${fmtMoney(sel.cost)}<br><span class="muted">Clique para demolir · botão direito ou Esc cancela</span>` : '<b>Trator</b><br><span class="muted">Aponte para uma construção, rua ou árvore</span>';
+      this.tratorSel = sel;
     } else if (ty === 'demolir') {
       if (this.pendingDemo && !this.down) { this.ui.tip(this.demoTip(this.pendingDemo) + '<br><span class="muted">Enter ou clique de novo para confirmar · Esc cancela</span>', e.clientX, e.clientY); return; }
       const a = this.down || t;
@@ -154,7 +164,7 @@ export const Tools = {
       const i = idx(t.x, t.z);
       U.uHover.value.set(t.x, t.z, t.x, t.z);
       U.uHoverColor.value.set(G.road[i] ? '#40c0ff' : '#ff4040');
-      if (ty === 'ctrl') tipHtml = isIntersection(i) ? `<b>Cruzamento</b><br>Atual: ${ctrlName(i)}<br>Clique para trocar` : 'Escolha um cruzamento';
+      if (ty === 'ctrl') tipHtml = isIntersection(i) ? `<b>${tool.nome}</b><br>Agora: ${ctrlName(i)}<br>Clique para aplicar` : '<span class="bad">Escolha um cruzamento</span>';
       else if (ty === 'stop') tipHtml = G.stops.has(i) ? '<b>Remover ponto</b>' : (G.road[i] && G.road[i] !== 5 ? '<b>Ponto de ônibus</b><br>R$ 2.500' : '<span class="bad">Escolha uma rua (não pode na rodovia)</span>');
       else tipHtml = G.road[i] ? (G.roadFlags[i] & F_BUMP ? '<b>Remover lombada</b>' : '<b>Lombada</b> · R$ 300') : 'Escolha uma via';
     } else if (ty === 'line') {
@@ -176,6 +186,16 @@ export const Tools = {
     const t = this.tileFromEvent(e) || this.hover;
     if (!t) return;
     const tool = this.tool, ty = tool.tipo;
+    if (ty === 'trator') {
+      // proteção: nada é demolido no primeiro instante depois de pegar a ferramenta
+      if (performance.now() - (this.tratorDesde || 0) < 250) return;
+      const sel = this.alvoTrator(t, e, a);
+      if (!sel.n) { Audio.ui('erro'); return; }
+      this.pendingDemo = sel;
+      this.confirmDemo();
+      this.tratorSel = null;
+      return;
+    }
     if (ty === 'demolir') {
       const x0 = Math.min(a.x, t.x), x1 = Math.max(a.x, t.x), z0 = Math.min(a.z, t.z), z1 = Math.max(a.z, t.z);
       const sel = this.demoSelect(x0, z0, x1, z1, tool.filtro);
@@ -290,7 +310,8 @@ export const Tools = {
         // automático -> semáforo -> semáforo inteligente -> PARE -> rotatória -> automático
         const mode = ctrlMode(i), smart = (G.roadFlags[i] & F_B7) !== 0;
         let nm, ns = false;
-        if (mode === 0) nm = 1; else if (mode === 1 && !smart) { nm = 1; ns = true; } else if (mode === 1) nm = 2; else if (mode === 2) nm = 3; else nm = 0;
+        if (tool.modo !== undefined) { nm = tool.modo === 4 ? 1 : tool.modo; ns = tool.modo === 4; } // ferramenta de um tipo só (rotatória, semáforo, PARE...)
+        else if (mode === 0) nm = 1; else if (mode === 1 && !smart) { nm = 1; ns = true; } else if (mode === 1) nm = 2; else if (mode === 2) nm = 3; else nm = 0;
         G.roadFlags[i] = (G.roadFlags[i] & ~(F_CTRL | F_B7)) | (nm << 4) | (ns ? F_B7 : 0);
         markDirty(i); Roads.version++; Bus.emit('roads-changed');
         this.ui.notice('Cruzamento: ' + ctrlName(i), 'info');
@@ -302,6 +323,39 @@ export const Tools = {
         else if (!this.lineStops.includes(i)) { this.lineStops.push(i); this.drawLine(); }
       }
     }
+  },
+  // alvo do trator: a construção sob o cursor (pelo raio, então pega o prédio alto certo), senão a via,
+  // o ponto de ônibus ou as árvores do lote. Arrastando, só ruas ou árvores (do mesmo tipo do primeiro lote).
+  alvoTrator(t, e, ini) {
+    const vazio = { ids: [], tiles: [], cost: 0, n: 0, has: () => false };
+    const hw = new Set(G.highwayTiles || []);
+    if (ini && (ini.x !== t.x || ini.z !== t.z) && !this.alvoTrator(ini, null).ids.length) {
+      const i0 = idx(ini.x, ini.z);
+      const x0 = Math.min(ini.x, t.x), x1 = Math.max(ini.x, t.x), z0 = Math.min(ini.z, t.z), z1 = Math.max(ini.z, t.z);
+      const tipo = G.road[i0] ? 'via' : G.tree[i0] ? 'arvore' : null;
+      if (!tipo) return vazio;
+      const tiles = []; let cost = 0;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const i = idx(x, z);
+        if (tipo === 'via' && G.road[i] && !hw.has(i)) { tiles.push([i, 'via']); cost += Math.round(ROAD_TYPES[G.road[i]].cost * 0.25); }
+        if (tipo === 'arvore' && G.tree[i] && G.bld[i] < 0 && G.misc[i] !== 2) { tiles.push([i, 'arvore']); cost += 10; }
+      }
+      const set = new Set(tiles.map((q) => q[0]));
+      return { ids: [], tiles, cost, n: tiles.length, has: (i) => set.has(i) };
+    }
+    let b = null;
+    if (e) { const hit = BRender.pick(getRay(e.clientX, e.clientY)); if (hit && hit.b) b = hit.b; }
+    const i = idx(t.x, t.z);
+    if (!b && G.bld[i] >= 0) b = G.buildings.get(G.bld[i]);
+    if (b) {
+      const m = MODEL_BY_ID(b.m);
+      const set = new Set(); for (let a = 0; a < b.w; a++) for (let c = 0; c < b.d; c++) set.add(idx(b.x + a, b.z + c));
+      return { ids: [b.id], tiles: [], cost: Math.max(500, Math.round((m.custo || m.valor || 0) * 0.06), Math.round(m.height * 40)), n: 1, has: (j) => set.has(j) };
+    }
+    if (G.road[i] && !hw.has(i)) return { ids: [], tiles: [[i, 'via']], cost: Math.round(ROAD_TYPES[G.road[i]].cost * 0.25), n: 1, has: (j) => j === i };
+    if (G.stops.has(i)) return { ids: [], tiles: [[i, 'ponto']], cost: 0, n: 1, has: (j) => j === i };
+    if (G.tree[i] && G.misc[i] !== 2) return { ids: [], tiles: [[i, 'arvore']], cost: 10, n: 1, has: (j) => j === i };
+    return vazio;
   },
   // o que a demolição de cada categoria pode remover
   demoSelect(x0, z0, x1, z1, f) {

@@ -22,6 +22,7 @@ export const ROAD_TYPES = {
   2: { id: 2, key: 'coletora', nome: 'Rua coletora', asphalt: 8.4, lanes: [2.1], speed: 40, cost: 200, upkeep: 1.2, cap: 1.3, cls: 2, sidewalk: true, color: '#8b8f96' },
   3: { id: 3, key: 'avenida', nome: 'Avenida', asphalt: 10.8, lanes: [1.35, 4.05], speed: 50, cost: 380, upkeep: 2.2, cap: 2.2, cls: 3, sidewalk: true, color: '#a3a7ad' },
   4: { id: 4, key: 'grande', nome: 'Grande avenida', asphalt: 12.4, lanes: [1.95, 4.65], speed: 60, cost: 560, upkeep: 3.2, cap: 2.6, cls: 4, sidewalk: true, median: 1.2, color: '#c4c8cc' },
+  6: { id: 6, key: 'estrada', nome: 'Estrada rural', asphalt: 7.4, lanes: [1.85], speed: 60, cost: 150, upkeep: 0.7, cap: 1.1, cls: 2, sidewalk: false, rural: true, color: '#9a8f78' },
   5: { id: 5, key: 'rodovia', nome: 'Rodovia', asphalt: 12.0, lanes: [1.5, 4.5], speed: 80, cost: 700, upkeep: 3.6, cap: 3, cls: 5, sidewalk: false, color: '#e0c060' }
 };
 export const BRIDGE_COST_MULT = 4;

@@ -1,6 +1,12 @@
 // Ícones desenhados em SVG (sem imagens externas e sem emojis).
 const s = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
 export const ICON = {
+  // trator de demolição (lâmina na frente, cabine, esteira)
+  trator: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M2 9.5h3.2l1 6.5H2.6z" fill="currentColor" opacity=".9"/><path d="M5.6 12.5h3"/><rect x="8.2" y="9.5" width="9.6" height="4.6" rx="1" fill="#f2c230" stroke="#3a2c06"/><path d="M11 9.5V5.6h4.6l1.4 3.9" fill="#f2c230" stroke="#3a2c06"/><path d="M12.2 6.6h2.6l.8 2.4h-3.4z" fill="#9fd0e8" stroke="none"/><rect x="7.6" y="14.6" width="12.6" height="4.4" rx="2.2" fill="#2a2d31" stroke="#2a2d31"/><circle cx="9.9" cy="16.8" r="1" fill="#8a8f96" stroke="none"/><circle cx="13.9" cy="16.8" r="1" fill="#8a8f96" stroke="none"/><circle cx="17.9" cy="16.8" r="1" fill="#8a8f96" stroke="none"/></svg>',
+  rotatoria: s('<circle cx="12" cy="12" r="3.5"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><path d="M15.5 8.5l1.5-1.5"/>'),
+  ponte: s('<path d="M2 14h20M4 14v5M20 14v5M9 14v5M15 14v5"/><path d="M2 10c4-4 16-4 20 0"/>'),
+  trigo: s('<path d="M12 21V8"/><path d="M12 12c-3 0-4-2-4-4 2 0 4 1 4 4ZM12 12c3 0 4-2 4-4-2 0-4 1-4 4ZM12 8c-2.5 0-3.5-2-3.5-3.5C10.5 4.5 12 6 12 8ZM12 8c2.5 0 3.5-2 3.5-3.5C13.5 4.5 12 6 12 8Z"/>'),
+  estrada: s('<path d="M8 21c0-6 8-10 8-18"/><path d="M4 21c0-6 8-10 8-18M12 21c0-6 8-10 8-18" opacity=".5"/>'),
   vias: s('<path d="M7 21 10 3M17 21 14 3"/><path d="M12 6v2M12 11v2M12 16v2"/>'),
   zonas: s('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1" fill="currentColor" opacity=".35"/>'),
   servicos: s('<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>'),

@@ -264,3 +264,40 @@ table.tb td { padding: 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); v
 table.tb td .bar { margin: 0; min-width: 60px; }
 .lnk { color: var(--tx); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .25); text-underline-offset: 3px; text-align: left; padding: 0; }
 .lnk:hover { color: var(--ac); }
+
+/* ===== barra de construção no estilo Cities: cores por categoria e 15% menor ===== */
+#toolbar { gap: 7px; bottom: 8px; }
+#cats { gap: 2px; padding: 4px; }
+#cats .cat, .cat { width: 88px; padding: 7px 3px 5px; gap: 2px; font-size: 11px; border-radius: 9px; position: relative; }
+.cat svg { width: 20px; height: 20px; color: var(--c, var(--tx2)); }
+.cat:hover { background: color-mix(in srgb, var(--c, #fff) 12%, transparent); color: var(--tx); }
+.cat.on { background: color-mix(in srgb, var(--c, #2fbf71) 22%, rgba(255, 255, 255, .04)); color: var(--tx); box-shadow: inset 0 -2px 0 var(--c, var(--ac)); }
+.cat.on svg { color: var(--c); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
+.cat.painel { margin-left: 4px; }
+.cat-sep { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--line); }
+.cat.trator svg { width: 30px; height: 26px; margin: -3px 0 -3px; }
+.cat.trator { color: #f2d67a; }
+.cat.trator.on { background: rgba(232, 185, 35, .2); box-shadow: inset 0 0 0 1.5px #e8b923; color: #fff; }
+#drawer { padding: 7px; border-radius: 12px; border-top: 2px solid var(--c, var(--line)); }
+.dr-groups { gap: 3px; margin-bottom: 6px; }
+.dr-groups button { padding: 4px 8px; font-size: 11px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; }
+.dr-groups button i { width: 7px; height: 7px; border-radius: 2px; background: var(--c); opacity: .7; }
+.dr-groups button.on { background: color-mix(in srgb, var(--c) 18%, rgba(255, 255, 255, .04)); box-shadow: inset 0 -2px 0 var(--c); color: var(--tx); }
+.dr-groups button.on i { opacity: 1; }
+.dr-filtros { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; }
+.dr-filtros button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; color: var(--tx2); background: rgba(255, 255, 255, .05); border: 1px solid transparent; }
+.dr-filtros button svg { width: 15px; height: 15px; color: var(--c); }
+.dr-filtros button:hover { color: var(--tx); }
+.dr-filtros button.on { color: var(--tx); border-color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); }
+.dr-filtros .muted { font-size: 10.5px; margin-left: 4px; }
+.dr-items { gap: 5px; }
+.tool { width: 100px; padding: 6px; gap: 3px; border-radius: 8px; }
+.tool .sw { height: 29px; border-radius: 6px; background: color-mix(in srgb, var(--c, #557) 16%, rgba(0, 0, 0, .25)) !important; color: var(--c, #fff); box-shadow: inset 3px 0 0 var(--c, #557); }
+.tool .sw svg { width: 19px; height: 19px; }
+.tool .nm { font-size: 11px; min-height: 25px; line-height: 1.15; }
+.tool .pr { font-size: 10.5px; }
+.tool .lk { font-size: 10px; }
+.tool:hover { background: color-mix(in srgb, var(--c, #fff) 9%, rgba(255, 255, 255, .04)); }
+.tool.on { border-color: var(--c, var(--ac)); background: color-mix(in srgb, var(--c, #2fbf71) 15%, transparent); }
+@media (max-width: 1250px) { #cats .cat, .cat { width: 74px; font-size: 10.5px; } }
+@media (max-width: 900px) { #cats .cat, .cat { width: 56px; font-size: 10px; padding: 5px 2px; } .cat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .tool { width: 88px; } }

@@ -145,6 +145,10 @@ export const Transit = {
         for (const p of vp) { Peds.remove(p); bus.visual.push({ to: di, onAlight: p.onAlight }); }
         s.peds = s.peds.filter((p) => !vp.includes(p) && !p.dead);
       }
+      // quem está visível no ponto e vai para esta linha embarca também (mesmo se a fila contada já esvaziou)
+      const resto = s.peds.filter((p) => !p.dead && p.destStop !== undefined && l.stops.includes(p.destStop) && p.destStop !== stop);
+      for (const p of resto) { if (on >= cap) break; Peds.remove(p); bus.visual.push({ to: p.destStop, onAlight: p.onAlight }); bus.riders[p.destStop] = (bus.riders[p.destStop] || 0) + 1; on++; }
+      s.peds = s.peds.filter((p) => !p.dead);
       bus.load += on;
       s.served += on;
       l.stats.hoje += on; l.stats.total += on;

@@ -139,8 +139,9 @@ function buildTile(acc, i) {
   const deg = n.filter(Boolean).length;
   const bridge = isBridge(i);
   const hw = T.key === 'rodovia';
-  const [smat, scol] = hw ? [7, COL.shoulder] : sideMat(i);
-  const baseCol = hw ? COL.grass : scol, baseMat = hw ? 5 : smat;
+  // rodovia e estrada rural: acostamento de cascalho e capim (sem calçada nem meio-fio)
+  const [smat, scol] = hw || T.rural ? [7, COL.shoulder] : sideMat(i);
+  const baseCol = hw || T.rural ? COL.grass : scol, baseMat = hw || T.rural ? 5 : smat;
   const asf = hw ? COL.asfHw : COL.asf;
   // largura de cada braço: a maior entre a via e a vizinha
   const armW = [0, 1, 2, 3].map((d) => n[d] ? Math.max(T.asphalt, ROAD_TYPES[G.road[neighbor(i, d)]].asphalt) : 0);
@@ -152,13 +153,13 @@ function buildTile(acc, i) {
   const straightEW = deg === 2 && n[1] && n[3];
   if (straightNS || straightEW || deg <= 1) {
     const ns = straightNS || (deg === 1 && (n[0] || n[2])) || deg === 0;
-    const sy0 = hw ? Y_ASF : Y_SIDE;
+    const sy0 = hw || T.rural ? Y_ASF : Y_SIDE;
     if (deg === 2) {
       if (ns) rect(acc, ox - a, oz - h, ox + a, oz + h, Y_ASF, asf, 0);
       else rect(acc, ox - h, oz - a, ox + h, oz + a, Y_ASF, asf, 0);
       if (ns) { rect(acc, ox - h, oz - h, ox - a, oz + h, sy0, baseCol, baseMat); rect(acc, ox + a, oz - h, ox + h, oz + h, sy0, baseCol, baseMat); }
       else { rect(acc, ox - h, oz - h, ox + h, oz - a, sy0, baseCol, baseMat); rect(acc, ox - h, oz + a, ox + h, oz + h, sy0, baseCol, baseMat); }
-      if (!hw) {
+      if (!hw && !T.rural) {
         if (ns) { wall(acc, ox - a, oz + h, ox - a, oz - h, Y_ASF, Y_SIDE, COL.curb, 6); wall(acc, ox + a, oz - h, ox + a, oz + h, Y_ASF, Y_SIDE, COL.curb, 6); }
         else { wall(acc, ox - h, oz - a, ox + h, oz - a, Y_ASF, Y_SIDE, COL.curb, 6); wall(acc, ox + h, oz + a, ox - h, oz + a, Y_ASF, Y_SIDE, COL.curb, 6); }
       }

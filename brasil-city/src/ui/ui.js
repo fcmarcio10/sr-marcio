@@ -3,7 +3,7 @@ import { GRID, ZONES, REGIONS, SCENARIOS, TILE, HALF, SECTORS, SECTOR } from '..
 import { G } from '../core/state.js';
 import { Bus, fmtMoney, fmtInt, fmtPct } from '../core/util.js';
 import { ICON } from './icons.js';
-import { buildCategories } from './toolsdef.js';
+import { buildCategories, TRATOR } from './toolsdef.js';
 import { Tools } from './tools.js';
 import { Info, Windows } from './panels.js';
 import { Overlay, LAYERS } from './overlays.js';
@@ -137,12 +137,20 @@ export const UI = {
   },
   buildCats() {
     const nav = document.getElementById('cats');
-    nav.innerHTML = this.cats.map((c) => `<button class="cat" data-c="${c.id}">${c.icon}<span>${c.nome}</span></button>`).join('');
-    nav.onclick = (e) => { const b = e.target.closest('.cat'); if (!b) return; Audio.ui(this.catOpen === b.dataset.c ? 'close' : 'open'); this.openCat(this.catOpen === b.dataset.c ? null : b.dataset.c); };
+    // categorias com a cor de cada uma; o trator fica sempre no fim da barra
+    nav.innerHTML = this.cats.map((c) => `<button class="cat${c.painel ? ' painel' : ''}" data-c="${c.id}" style="--c:${c.cor}">${c.icon}<span>${c.nome}</span></button>`).join('')
+      + `<span class="cat-sep"></span><button class="cat trator" data-c="trator" title="Trator de demolição (clique, aponte e clique no que quer demolir)" style="--c:#e8b923">${TRATOR.icon}<span>Demolir</span></button>`;
+    nav.onclick = (e) => {
+      const b = e.target.closest('.cat'); if (!b) return;
+      if (b.dataset.c === 'trator') { const on = Tools.tool && Tools.tool.tipo === 'trator'; Audio.ui(on ? 'close' : 'alerta'); Tools.set(on ? null : TRATOR); this.renderDrawer(); return; }
+      Audio.ui(this.catOpen === b.dataset.c ? 'close' : 'open'); this.openCat(this.catOpen === b.dataset.c ? null : b.dataset.c);
+    };
     const dr = document.getElementById('drawer');
     dr.onclick = (e) => {
       const g = e.target.closest('[data-g]');
       if (g) { Audio.ui('click'); this.group[this.catOpen] = +g.dataset.g; this.renderDrawer(); return; }
+      const fb = e.target.closest('[data-f]');
+      if (fb) { Audio.ui('click'); const k = this.catOpen + ':' + (this.group[this.catOpen] || 0); this.filtro[k] = this.filtro[k] === fb.dataset.f ? null : fb.dataset.f; this.renderDrawer(); return; }
       const t = e.target.closest('.tool');
       if (!t) return;
       const tool = this.findTool(t.dataset.t);
@@ -158,7 +166,8 @@ export const UI = {
       Tools.set(Tools.tool && Tools.tool.id === tool.id ? null : tool);
     };
   },
-  findTool(id) { for (const c of this.cats) for (const g of c.groups) for (const t of g.items) if (t.id === id) return t; return null; },
+  filtro: {},
+  findTool(id) { if (id === 'trator') return TRATOR; for (const c of this.cats) for (const g of c.groups) for (const t of g.items) if (t.id === id) return t; return null; },
   selectTool(id) {
     const tool = this.findTool(id);
     for (const c of this.cats) c.groups.forEach((g, k) => { if (g.items.includes(tool)) { this.catOpen = c.id; this.group[c.id] = k; } });
@@ -167,25 +176,36 @@ export const UI = {
   },
   openCat(id) {
     this.catOpen = id;
-    if (!id) { Tools.set(null); }
+    // abrir uma categoria fecha a ferramenta da outra (o trator também)
+    if (!id || (Tools.tool && !this.toolInCat(Tools.tool, id))) Tools.set(null);
     this.renderDrawer();
   },
+  toolInCat(tool, id) { const c = this.cats.find((q) => q.id === id); return !!c && c.groups.some((g) => g.items.includes(tool)); },
   renderDrawer() {
     const dr = document.getElementById('drawer');
-    for (const b of document.querySelectorAll('#cats .cat')) b.classList.toggle('on', b.dataset.c === this.catOpen);
+    for (const b of document.querySelectorAll('#cats .cat')) b.classList.toggle('on', b.dataset.c === 'trator' ? !!(Tools.tool && Tools.tool.tipo === 'trator') : b.dataset.c === this.catOpen);
     if (!this.catOpen) { dr.classList.add('hidden'); return; }
     const cat = this.cats.find((c) => c.id === this.catOpen);
     const gi = Math.min(this.group[cat.id] || 0, cat.groups.length - 1);
+    const grp = cat.groups[gi];
+    dr.style.setProperty('--c', grp.cor || cat.cor);
     let h = '';
-    if (cat.groups.length > 1) h += '<div class="dr-groups">' + cat.groups.map((g, k) => `<button data-g="${k}" class="${k === gi ? 'on' : ''}">${g.nome}</button>`).join('') + '</div>';
-    h += '<div class="dr-items">' + cat.groups[gi].items.map((t) => {
+    if (cat.groups.length > 1) h += '<div class="dr-groups">' + cat.groups.map((g, k) => `<button data-g="${k}" class="${k === gi ? 'on' : ''}" style="--c:${g.cor || cat.cor}"><i></i>${g.nome}</button>`).join('') + '</div>';
+    // filtros (ex.: Energia | Água): um de cada vez; clicar de novo mostra tudo
+    let itens = grp.items;
+    if (grp.filtros) {
+      const f = this.filtro[cat.id + ':' + gi] || null;
+      h += '<div class="dr-filtros">' + grp.filtros.map(([k, n, ic, cor]) => `<button data-f="${k}" class="${f === k ? 'on' : ''}" style="--c:${cor}">${ic}<span>${n}</span></button>`).join('') + `<span class="muted">${f ? 'Só ' + grp.filtros.find((q) => q[0] === f)[1].toLowerCase() : 'Água e energia: todos'}</span></div>`;
+      if (f) itens = itens.filter((t) => t.filtro === f);
+    }
+    h += '<div class="dr-items">' + itens.map((t) => {
       const sep = t.sec ? `<div class="dr-sep"><span>${t.sec}</span></div>` : '';
       let lock = '';
       if (t.tipo === 'zone') lock = Objectives.zoneLocked(t.zone) || '';
       if (t.model) { const r = Objectives.popReq(t.model); if (r > Pop.count) lock = `Precisa de ${fmtInt(r)} habitantes`; }
       const on = Tools.tool && Tools.tool.id === t.id;
-      const pr = t.tipo === 'demolir' ? 'Custo por item' : t.tipo === 'janela' ? 'Abrir' : t.preco ? fmtMoney(t.preco) + (t.unidade || '') : t.tipo === 'zone' ? 'Grátis' : '';
-      return sep + `<button class="tool ${on ? 'on' : ''} ${lock ? 'locked' : ''} ${t.tipo === 'demolir' ? 'demo' : ''}" data-t="${t.id}" data-tip="${(t.desc || '').replace(/"/g, '&quot;')}"><div class="sw" style="background:${t.cor}">${t.icon}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${pr}</div>`}</button>`;
+      const pr = t.tipo === 'janela' ? 'Abrir' : t.preco ? fmtMoney(t.preco) + (t.unidade || '') : t.tipo === 'zone' ? 'Grátis' : '';
+      return sep + `<button class="tool ${on ? 'on' : ''} ${lock ? 'locked' : ''}" data-t="${t.id}" data-tip="${(t.desc || '').replace(/"/g, '&quot;')}" style="--c:${t.cor}"><div class="sw">${t.icon}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${pr}</div>`}</button>`;
     }).join('') + '</div>';
     dr.innerHTML = h;
     dr.classList.remove('hidden');

@@ -8,7 +8,7 @@ await p.addInitScript(() => { localStorage.setItem('brasil-city-config-v2', JSON
 const errs = [];
 p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
 p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
-await p.goto('http://localhost:5173/');
+await p.goto(process.env.URL || 'http://localhost:5173/');
 await p.waitForFunction(() => (window.__frames || 0) > 5, null, { timeout: 60000 });
 await p.click('[data-act=nova]');
 await p.click('[data-act=set][data-v=livre]');

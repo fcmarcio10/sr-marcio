@@ -55,7 +55,7 @@ import { findPath } from './roads/pathfinding.js';
 import { Mob } from './sim/mobilidade.js';
 import { Rotas } from './env/rotas.js';
 import { Windows } from './ui/panels.js';
-window.__bc.Mob = Mob; window.__bc.Rotas = Rotas; window.__bc.Windows = Windows;
+window.__bc.updateSignals = updateSignals; window.__bc.Mob = Mob; window.__bc.Rotas = Rotas; window.__bc.Windows = Windows;
 Object.assign(window.__bc, { Rec, RES, Lavouras, servicos, buildWalk, findPath });
 // posição na tela de um lote (para testes com o mouse)
 window.__bc.screenOf = (x, z) => { const v = new THREE.Vector3((x + 0.5) * 14 - 896, 0, (z + 0.5) * 14 - 896); v.y = window.__bc.roadH ? window.__bc.roadH(v.x, v.z) : 0; v.project(R.camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; };

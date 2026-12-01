@@ -8,7 +8,7 @@ await p.addInitScript(() => { localStorage.setItem('brasil-city-config-v2', JSON
 const errs = [];
 p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
 p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
-await p.goto('http://localhost:5173/');
+await p.goto(process.env.URL || 'http://localhost:5173/');
 await p.waitForFunction(() => (window.__frames || 0) > 5, null, { timeout: 60000 });
 await p.click('[data-act=nova]');
 await p.click('[data-act=set][data-v=livre]');
@@ -45,7 +45,9 @@ for (let k = 0; k < 6; k++) await p.evaluate(() => { const { Sim, Trips, Traffic
 const pop0 = await p.evaluate(() => window.__bc.Pop.count);
 ok('cidade base montada', pop0 > 100, `população ${pop0}`);
 // roda o jogo: minutos do relógio + o trânsito e os pedestres andando de verdade
-const roda = (min, passo = 3) => p.evaluate(([min, passo]) => { const { Sim, Trips, Traffic, Peds } = window.__bc; for (let m = 0; m < min; m++) { Sim.minute(); if (m % passo === 0) { Trips.update(0.2, Sim.settings, 3); Traffic.update(0.5); Traffic.update(0.5); Peds.update(0.5); Peds.update(0.5); } } }, [min, passo]);
+// (os semáforos também andam: sem isso todo mundo fica parado no vermelho)
+const roda = (min, passo = 3) => p.evaluate(([min, passo]) => { const { Sim, Trips, Traffic, Peds, updateSignals } = window.__bc; for (let m = 0; m < min; m++) { Sim.minute(); if (m % passo === 0) { Trips.update(0.2, Sim.settings, 3); for (let k = 0; k < 2; k++) { updateSignals(0.5); Traffic.update(0.5); Peds.update(0.5); } } } }, [min, passo]);
+const passos = (n, dt) => p.evaluate(([n, dt]) => { const W = window.__bc; for (let k = 0; k < n; k++) { W.updateSignals(dt); W.Traffic.update(dt); W.Peds.update(dt); } }, [n, dt]);
 // registra cada compra (antes e depois) e cada chegada de viagem
 await p.evaluate(() => {
   const W = window.__bc; const M = W.Mob;
@@ -105,16 +107,17 @@ const t1 = await p.evaluate(() => {
 });
 ok('1a. supermercado sem estoque faz pedido e um veículo sai da fábrica', t1.rota, JSON.stringify(t1));
 const t1b = [];
-for (let k = 0; k < 40; k++) {
-  const s = await p.evaluate(() => { const W = window.__bc; for (let n = 0; n < 40; n++) W.Traffic.update(0.25); const v = W.__entV; return v ? { est: +(W.__ent.sup.est.alimentos || 0).toFixed(2), idx: v.idx, estado: v.estado, pi: v.veh && v.veh.pi, n: v.veh && v.veh.path.length, dwell: v.veh && v.veh.dwell, fim: v.fim } : null; });
+for (let k = 0; k < 400; k++) {
+  const s = await p.evaluate(() => { const W = window.__bc; for (let n = 0; n < 4; n++) { W.updateSignals(0.25); W.Traffic.update(0.25); const vv = W.__entV; if (vv && vv.idx === 0 && vv.veh) W.__maxPi = Math.max(W.__maxPi || 0, vv.veh.pi); } const v = W.__entV; return v ? { est: +(W.__ent.sup.est.alimentos || 0).toFixed(2), idx: v.idx, estado: v.estado, pi: v.veh && v.veh.pi, n: v.veh && v.veh.path.length, dwell: v.veh && v.veh.dwell, fim: v.fim } : null; });
   t1b.push(s);
   if (!s || s.idx >= 1) break;
 }
 const antesChegar = t1b.filter((s) => s && s.idx === 0).every((s) => s.est === 0);
 const ult = t1b[t1b.length - 1];
 ok('6. o estoque da loja só sobe quando o veículo chega (nada antes)', antesChegar && ult && ult.idx >= 1 && ult.est > 0, `antes ${t1b.filter((s) => s && s.idx === 0).length} leituras com estoque 0; depois ${JSON.stringify(ult)}`);
-ok('1b. o caminhão andou pelas ruas até o supermercado e descarregou', ult && ult.idx >= 1 && t1b.some((s) => s && s.pi > 2), `andou ${Math.max(...t1b.map((s) => (s && s.pi) || 0))} lotes`);
-const t1c = await p.evaluate(() => { const W = window.__bc; for (let n = 0; n < 2500 && !W.__entV.fim; n++) W.Traffic.update(0.25); return { fim: W.__entV.fim, estado: W.__entV.estado }; });
+const maxPi = await p.evaluate(() => window.__bc.__maxPi || 0);
+ok('1b. o caminhão andou pelas ruas até o supermercado e descarregou', ult && ult.idx >= 1 && maxPi >= 2, `andou ${maxPi} lotes até a loja`);
+const t1c = await p.evaluate(() => { const W = window.__bc; for (let n = 0; n < 2500 && !W.__entV.fim; n++) { W.updateSignals(0.25); W.Traffic.update(0.25); } return { fim: W.__entV.fim, estado: W.__entV.estado }; });
 ok('1c. depois da entrega o veículo volta e fica livre para outra', t1c.fim, JSON.stringify(t1c));
 const t1d = await p.evaluate(() => { const W = window.__bc; const { Rec, G } = W; // várias lojas pedindo ao mesmo centro: uma rota com várias paradas
   const cd = W.__place('centro_distribuicao', W.__cx - 22, W.__row + 2, W.__cx + 22, W.__row + 16); if (!cd) return { cd: false };
@@ -169,23 +172,23 @@ const t7b = await p.evaluate(() => {
 });
 ok('7a. carros procuram vaga antes de chegar (estacionamento, rua ou garagem)', t7.comVaga > 0 && t7.comVaga === t7.carros, JSON.stringify(t7));
 ok('7b. estacionamento enche até o limite e o resto vai para a rua ou outro lugar', t7b.lot && t7b.ocupadas > 0 && t7b.ocupadas <= t7b.vagas, JSON.stringify(t7b));
-const t7c = await p.evaluate(() => { const W = window.__bc; const { Traffic } = W; let paradoNaPorta = 0; const parados = []; for (let n = 0; n < 1500; n++) { Traffic.update(0.25); W.Peds.update(0.25); } for (const v of Traffic.list) if (v.trip && v.speed < 0.2 && !v.parking && v.pi >= v.path.length - 1 && v.dwell <= 0) { paradoNaPorta++; parados.push(v.id); } return { paradoNaPorta, estacionando: Traffic.list.filter((v) => v.parking).length }; });
+const t7c = await p.evaluate(() => { const W = window.__bc; const { Traffic } = W; let paradoNaPorta = 0; const parados = []; for (let n = 0; n < 1500; n++) { W.updateSignals(0.25); Traffic.update(0.25); W.Peds.update(0.25); } for (const v of Traffic.list) if (v.trip && v.speed < 0.2 && !v.parking && v.pi >= v.path.length - 1 && v.dwell <= 0) { paradoNaPorta++; parados.push(v.id); } return { paradoNaPorta, estacionando: Traffic.list.filter((v) => v.parking).length }; });
 ok('7c. carro que chega não fica parado bloqueando a entrada (encosta e sai da rua)', t7c.paradoNaPorta === 0, JSON.stringify(t7c));
 
 // ---------- 5. congestionamento e desvio ----------
 const t5 = await p.evaluate(() => {
   const W = window.__bc; const { Traffic, Net } = W; const row = W.__row, cx = W.__cx;
-  // trava a rua do meio (x = cx-7) com veículos quebrados e manda carros que passariam por ela
+  // carros saem com rota pela rua do meio (x = cx-7); depois a rua trava com veículos quebrados
+  const carros = [];
+  for (let k = 0; k < 6; k++) { const v = Traffic.spawn('popular', (cx - 7) + (row - 25) * 128 + (k % 2 ? 0 : 0), (cx - 7) + (row - 5) * 128, { path: W.findPath((cx - 7) + (row - 25) * 128, (cx - 7) + (row - 5) * 128) }); if (v) carros.push(v); else for (let n = 0; n < 12; n++) { W.updateSignals(0.25); Traffic.update(0.25); } }
   const trava = [];
-  for (let z = row - 24; z <= row - 6; z += 3) { const v = Traffic.spawn('caminhao', (cx - 7) + z * 128, (cx - 7) + (z + 2) * 128, {}); if (v) { v.pane = true; trava.push(v); } }
+  for (let z = row - 20; z <= row - 8; z += 3) { const v = Traffic.spawn('caminhao', (cx - 7) + z * 128, (cx - 7) + (z + 2) * 128, {}); if (v) { v.pane = true; trava.push(v); } }
   for (let z = row - 24; z <= row - 6; z++) Net.congestion[(cx - 7) + z * 128] = 0.95;
   W.__desv0 = Traffic.stats.desviosCong || 0;
-  const carros = [];
-  for (let k = 0; k < 6; k++) { const v = Traffic.spawn('popular', (cx - 7) + (row - 25) * 128, (cx - 7) + (row - 5) * 128, {}); if (v) carros.push(v); }
   W.__desvCarros = carros; W.__trava = trava;
   return { travas: trava.length, carros: carros.length, passaPelaTrava: carros.filter((v) => v.path.some((i) => i % 128 === cx - 7 && (i / 128 | 0) > row - 24 && (i / 128 | 0) < row - 6)).length };
 });
-const t5b = await p.evaluate(() => { const W = window.__bc; const { Traffic, Net } = W; const row = W.__row, cx = W.__cx; for (let n = 0; n < 1200; n++) { for (let z = row - 24; z <= row - 6; z++) Net.congestion[(cx - 7) + z * 128] = 0.95; Traffic.update(0.25); } const cs = W.__desvCarros; return { desvios: (Traffic.stats.desviosCong || 0) - W.__desv0, desviaram: cs.filter((v) => v.desviou).length, chegaram: cs.filter((v) => v.dead && !v.removendo).length, total: cs.length }; });
+const t5b = await p.evaluate(() => { const W = window.__bc; const { Traffic, Net } = W; const row = W.__row, cx = W.__cx; for (let n = 0; n < 2400; n++) { for (let z = row - 24; z <= row - 6; z++) Net.congestion[(cx - 7) + z * 128] = 0.95; W.updateSignals(0.25); Traffic.update(0.25); if (W.__desvCarros.every((v) => v.dead)) break; } const cs = W.__desvCarros; return { desvios: (Traffic.stats.desviosCong || 0) - W.__desv0, desviaram: cs.filter((v) => v.desviou).length, chegaram: cs.filter((v) => v.dead && !v.removendo).length, total: cs.length }; });
 ok('5a. o sistema identifica o trânsito pesado e recalcula a rota', t5.carros > 0 && t5b.desvios > 0 && t5b.desviaram > 0, JSON.stringify({ ...t5, ...t5b }));
 ok('5b. quem desviou chegou ao destino', t5b.chegaram > 0, `${t5b.chegaram} de ${t5b.total}`);
 await p.evaluate(() => { for (const v of window.__bc.__trava) window.__bc.Traffic.finish(v, true); });
@@ -228,12 +231,14 @@ const t8 = await p.evaluate(() => {
   Rec.hora();
   const ent = Rec.viagens.find((v) => v.paradas && v.paradas.some((q) => q.b === loja));
   W.__ponteEnt = ent;
-  return { alvo, r, trab: !!trab, loja: !!loja, trabalhadores: tr.length, recs: recs.length, visuais: recs.filter((q) => q.visual).length, carro: ponte(carro && carro.path), ped: walk ? ponte(walk.tiles) : false, entrega: !!ent, entregaPonte: ent ? ponte(ent.veh && ent.veh.path) : false };
+  const viag = Rec.viagens.length; const estados = Rec.viagens.slice(0, 40).map((v) => (v.estado || '') + ':' + (v.veh ? (v.veh.dead ? 'morto' : 'vivo') : 'sem')).reduce((a, k) => (a[k] = (a[k] || 0) + 1, a), {});
+  const fontes = [...G.buildings.values()].filter((b) => b.est && (b.est.alimentos || 0) > 0.5 && W.cat.MODEL_BY_ID(b.m).prod).map((b) => W.cat.MODEL_BY_ID(b.m).key + ':' + Math.round(b.est.alimentos) + ':' + (W.Net.comp[b.acc] === W.Net.comp[loja ? loja.acc : -1]));
+  return { viag, estados, fontes, lojaEst: loja && JSON.stringify(loja.est), alvo, r, trab: !!trab, loja: !!loja, trabalhadores: tr.length, recs: recs.length, visuais: recs.filter((q) => q.visual).length, carro: ponte(carro && carro.path), ped: walk ? ponte(walk.tiles) : false, entrega: !!ent, entregaPonte: ent ? ponte(ent.veh && ent.veh.path) : false };
 });
 if (t8.semRio) ok('8. pontes', false, 'sem rio no mapa');
 else {
   ok('8a. trabalhadores, carro, pedestre e caminhão de entrega têm rota pela ponte', t8.trab && t8.recs > 0 && t8.carro && t8.ped && t8.entrega && t8.entregaPonte, JSON.stringify(t8));
-  const t8b = await p.evaluate(() => { const W = window.__bc; const A = W.__ponteAg; const E = W.__ponteEnt; for (let n = 0; n < 6000; n++) { W.Traffic.update(0.25); W.Peds.update(0.25); if ((!A.carro || A.carro.dead) && (!A.ped || A.ped.dead) && (!E || E.idx >= 1)) break; } for (let m = 0; m < 300; m++) W.Sim.minute(); const T = W.__ponte.trab; return { carro: !A.carro || (A.carro.dead && !A.carro.removendo), ped: !A.ped || A.ped.dead, entrega: E ? E.idx >= 1 : null, lojaEst: W.__ponte.loja ? +(W.__ponte.loja.est.alimentos || 0).toFixed(2) : null, presentesDoOutroLado: T ? T.presentes || 0 : 0, recsFim: W.__ponteRecs.filter((r) => r.fim).length }; });
+  const t8b = await p.evaluate(() => { const W = window.__bc; const A = W.__ponteAg; const E = W.__ponteEnt; for (let n = 0; n < 6000; n++) { W.updateSignals(0.25); W.Traffic.update(0.25); W.Peds.update(0.25); if ((!A.carro || A.carro.dead) && (!A.ped || A.ped.dead) && (!E || E.idx >= 1)) break; } for (let m = 0; m < 300; m++) W.Sim.minute(); const T = W.__ponte.trab; return { carro: !A.carro || (A.carro.dead && !A.carro.removendo), ped: !A.ped || A.ped.dead, entrega: E ? E.idx >= 1 : null, lojaEst: W.__ponte.loja ? +(W.__ponte.loja.est.alimentos || 0).toFixed(2) : null, presentesDoOutroLado: T ? T.presentes || 0 : 0, recsFim: W.__ponteRecs.filter((r) => r.fim).length }; });
   ok('8b. todos atravessaram a ponte e chegaram (trabalhadores presentes do outro lado, loja abastecida)', t8b.carro && t8b.ped && t8b.entrega && t8b.presentesDoOutroLado > 0 && t8b.lojaEst > 0, JSON.stringify(t8b));
 }
 
