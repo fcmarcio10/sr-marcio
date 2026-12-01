@@ -84,7 +84,7 @@ export function buildCategories() {
   const energia = porGrupo('Energia').map((t) => ({ ...t, filtro: 'energia' }));
   return [
     { id: 'ruas', nome: 'Ruas', icon: ICON.vias, cor: CORES.ruas, groups: [
-      { nome: 'Ruas', cor: CORES.ruas, items: [roadT(rt('rua_v2'), { nome: 'Rua com vagas dos dois lados' }), roadT(rt('rua_v1'), { nome: 'Rua com vagas de um lado' }), roadT(rt('rua'), { nome: 'Rua sem estacionamento' }), roadT(rt('comercial')), roadT(rt('rua_45')), roadT(rt('rua_carga')), { ...roadT(rt('coletora'), { nome: 'Rua de mão dupla (coletora)' }) }] },
+      { nome: 'Ruas', cor: CORES.ruas, items: [roadT(rt('rua'), { nome: 'Rua com vagas dos dois lados' }), roadT(rt('rua_v1'), { nome: 'Rua com vagas de um lado' }), roadT(rt('rua_sem'), { nome: 'Rua sem estacionamento' }), roadT(rt('comercial')), roadT(rt('rua_45')), roadT(rt('rua_carga')), { ...roadT(rt('coletora'), { nome: 'Rua de mão dupla (coletora)' }) }] },
       { nome: 'Mão única', cor: CORES.ruas, items: [{ id: 'oneway', tipo: 'oneway', nome: 'Tornar mão única', preco: 0, cor: CORES.ruas, icon: ICON.sentido, desc: 'Arraste no sentido desejado sobre uma via existente. Clique numa via de mão única para voltar à mão dupla.' }] },
       { nome: 'Avenidas', cor: CORES.ruas, items: [roadT(rt('av_v')), roadT(rt('avenida'))] },
       { nome: 'Grandes avenidas', cor: CORES.ruas, items: [roadT(rt('grande'))] },

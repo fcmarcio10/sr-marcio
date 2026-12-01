@@ -5,6 +5,7 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-webgl'
 const ctx = await b.newContext({ viewport: { width: 1440, height: 860 } });
 const p = await ctx.newPage();
 await p.addInitScript((pr) => { if (!localStorage.getItem('brasil-city-config-v2')) localStorage.setItem('brasil-city-config-v2', JSON.stringify({ preset: pr })); }, 'baixa');
+p.setDefaultTimeout(150000); // sem placa de vídeo, um quadro em Alta pode levar vários segundos
 const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message + ' ' + (e.stack||'').split('\n')[1])); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 const fail = []; const ok = (c, m) => { if (!c) fail.push(m); console.log((c ? 'ok   ' : 'FALHA') + ' ' + m); };
 await p.goto('http://localhost:5173/');
@@ -91,7 +92,7 @@ const setup = await p.evaluate(() => {
     const m = cat.MODELS.find(q => q.key === key) || cat.MODELS.find(q => q.cat === (key === 'padaria' ? 'com' : 'casa'));
     for (let z = row - 12; z < row - 2 && placed.length < (key === 'padaria' ? 2 : 1); z++) { const r = bld.canPlace(m, 31, z); if (r.ok) { const b = bld.placeBuilding(m, 31, z, r.face, { pronto: true }); b.st = 1; b.prog = 1; placed.push([b.id, m.cat, 31, z]); } }
   }
-  window.__bc.Game.focus((31 + 0.5) * 14 - 896, (row - 7) * 14 - 896, 140);
+  window.__bc.Game.focus((31 + 0.5) * window.__bc.TILE - 64 * window.__bc.TILE, (row - 7) * window.__bc.TILE - 64 * window.__bc.TILE, 140);
   return { row, placed };
 });
 console.log('montado', JSON.stringify(setup));
@@ -112,10 +113,12 @@ await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(400);
 const after = await p.evaluate(([h, c]) => ({ h: window.__bc.G.buildings.has(h), c: window.__bc.G.buildings.has(c), money: window.__bc.G.money }), [hid, cid]);
 ok(!after.h && after.c && after.money < money0, `clique demole só a casa, comércio fica, custo cobrado (${Math.round(money0 - after.money)})`);
 // rua: o trator remove o lote apontado
-const ri = await p.evaluate((row) => { for (let z = row - 13; z < row - 2; z++) if (window.__bc.G.road[z * 128 + 30]) return z; return -1; }, setup.row);
+// lote de rua que aparece na tela sem nenhum prédio na frente (com a câmera inclinada, um prédio pode tapar a rua)
+const ri = await p.evaluate((row) => { const W = window.__bc; for (let z = row - 13; z < row - 2; z++) { if (!W.G.road[z * 128 + 30]) continue; const [sx, sy] = W.screenOf(30, z); const ray = new W.THREE.Raycaster(); const v = new W.THREE.Vector2(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1); ray.setFromCamera(v, W.R.camera); if (!W.bld.BRender.pick(ray)) return z; } return -1; }, setup.row);
 [sx, sy] = await p.evaluate(([x, z]) => window.__bc.screenOf(x, z), [30, ri]);
-await p.mouse.move(sx, sy); await p.mouse.move(sx + 1, sy); await p.waitForTimeout(200);
-await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(400);
+await p.mouse.move(sx, sy); await p.mouse.move(sx + 1, sy); await p.waitForTimeout(900);
+console.log('trator via', ri, sx, sy, JSON.stringify(await p.evaluate(() => { const T = window.__bc.Tools; const s2 = T.tratorSel; return { tool: T.tool && T.tool.tipo, n: s2 && s2.n, ids: s2 && s2.ids.length, tiles: s2 && s2.tiles.slice(0, 3), hover: T.hover || null }; })));
+await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(1200);
 ok(await p.evaluate(([z]) => !window.__bc.G.road[z * 128 + 30], [ri]), 'trator remove a via');
 await p.keyboard.press('Escape'); await p.waitForTimeout(100);
 ok(await p.evaluate(() => !window.__bc.Tools.tool), 'Esc larga o trator');

@@ -44,7 +44,7 @@ function copa(B, R, pontas, o) {
   const cy = o.cy, cr = o.cr;
   const tufos = [];
   for (const p of pontas) tufos.push([p[0], p[1] + o.tufo * 0.3, p[2], o.tufo * (0.9 + R() * 0.3)]);
-  for (let k = 0; k < o.extra; k++) {
+  for (let k = 0; k < Math.ceil(o.extra * 0.6); k++) {
     const a = R() * Math.PI * 2, rr = cr * (0.2 + R() * 0.6);
     tufos.push([Math.cos(a) * rr + (o.dx || 0), cy + (R() - 0.3) * o.alt, Math.sin(a) * rr, o.tufo * (0.75 + R() * 0.4)]);
   }
@@ -53,7 +53,7 @@ function copa(B, R, pontas, o) {
     const alto = (y - cy) / (o.alt || 1);
     const k = 0.8 + Math.max(-0.2, Math.min(0.35, alto * 0.35)) + (R() - 0.5) * 0.14;
     const cor = o.flor && R() < o.flor ? tonal(o.corFlor, 0.9 + R() * 0.2) : tonal(o.cor, k);
-    B.blob(x, y, z, r, r * (o.achata || 0.72), r, cor, 6, 4, 0.32, (x * 13 + z * 7 + y) | 0);
+    B.blob(x, y, z, r, r * (o.achata || 0.72), r, cor, 5, 3, 0.32, (x * 13 + z * 7 + y) | 0);
   }
 }
 function palma(B, R, topo, n, comp, cor, caida = 0.7) {
@@ -315,7 +315,7 @@ export const Props = {
     const near = (x, z) => { const dx = x - camPos.x, dz = z - camPos.z; return dx * dx + dz * dz < D2; };
     const dens = this.settings.trees;
     // árvores completas só até perto (qualidade da vegetação acompanha a das construções)
-    const treeD2 = (this.settings.lodDist * 0.55) ** 2;
+    const treeD2 = Math.min(260, this.settings.lodDist * 0.4) ** 2;
     const lines = [];
     this.lampPos = [];
     const kinds = this.treeKinds;

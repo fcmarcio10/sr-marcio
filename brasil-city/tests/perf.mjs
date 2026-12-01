@@ -49,7 +49,7 @@ for (let d = 0; d < 8; d++) {
 const fr = await p.evaluate(async () => {
   const { G, Game, R, Sim } = window.__bc;
   const row = Math.floor(G.highwayTiles[0]/128);
-  Game.focus((44+0.5)*14-896, (row-20)*14-896, 420);
+  Game.focus((44+0.5)*window.__bc.TILE-64*window.__bc.TILE, (row-20)*window.__bc.TILE-64*window.__bc.TILE, 420);
   Sim.setSpeed(1);
   await new Promise(r => setTimeout(r, 4000));
   const f0 = window.__frames, t0 = performance.now();

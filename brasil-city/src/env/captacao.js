@@ -61,6 +61,7 @@ export const Captacao = {
       if (velho && velho.userData.chave === chave) continue;
       if (velho) { this.grupo.remove(velho); velho.geometry.dispose(); }
       const c = caminhoCano(b.x, b.z, b.w, b.d, b.id);
+      (this._ultimo ||= {})[b.id] = c.ok ? { saida: c.saida.map((q) => +q.toFixed(1)), chegada: c.chegada.map((q) => +q.toFixed(1)), aguaChegada: G.water[idx(toTile(c.chegada[0]), toTile(c.chegada[1]))] } : null;
       b.canoOk = c.ok;
       if (!c.ok) { this.cache.delete(b.id); continue; }
       const mesh = new THREE.Mesh(this.geometria(b, c), this.mat);
@@ -90,7 +91,8 @@ export const Captacao = {
     let ultimo = null;
     for (let k = 1; k <= n; k++) {
       const [gx, h, gz] = pts[k];
-      if (k === n || h <= WATER_LEVEL + 0.05) { ultimo = [gx, Math.max(h, WATER_LEVEL) + 0.9, gz]; linha.push(ultimo); break; }
+      // só termina na água (margem baixa no caminho não encerra o cano antes da hora)
+      if (k === n) { ultimo = [gx, Math.max(h, WATER_LEVEL) + 0.9, gz]; linha.push(ultimo); break; }
       yCano = Math.max(h + 0.7, Math.min(yCano, h + 1.6));
       linha.push([gx, yCano, gz]);
     }

@@ -195,7 +195,7 @@ export const Trips = {
     (Pop._lastDest ||= new Map());
     if (type === T_HOME) Pop._lastDest.delete(c); else Pop._lastDest.set(c, to.id);
     const membros = home._res ? home._res.filter((q) => Pop.hh[q] === Pop.hh[c]).length : 1;
-    const rec = Mob.inicia(c, type, from, to, { walk: 'pe', car: 'carro', moto: 'moto', bus: 'onibus', carona: 'carro' }[mode], { membros, entrada: type === T_WORK ? this.entrada && this.entrada.get(c) : undefined, vaga });
+    const rec = Mob.inicia(c, type, from, to, { walk: 'pe', car: 'carro', moto: 'moto', bus: 'onibus', carona: 'carona' }[mode], { membros, entrada: type === T_WORK ? this.entrada && this.entrada.get(c) : undefined, vaga });
     void modo;
     const minutes = rec.eta - rec.inicio;
     if (type === T_WORK) { this.today.commuteSum += minutes; this.today.commuteN++; }

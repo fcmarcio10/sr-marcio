@@ -37,7 +37,7 @@ await p.screenshot({ path: 'tests/out/st0-casas.png' });
 await p.evaluate(({x, z}) => { const { Game, G, cat } = window.__bc; const hs = [...G.buildings.values()].filter(b => ['resid','com','corp'].includes(cat.MODEL_BY_ID(b.m).cat) && b.st === 1); const h = hs[Math.floor(hs.length/3)] || { wx: 0, wz: 0 }; Game.focus(h.wx, h.wz, 90); }, c);
 await p.waitForTimeout(9000);
 await p.screenshot({ path: 'tests/out/st0-predios.png' });
-await p.evaluate(({x, z}) => { window.__bc.Game.focus((x+0.5)*14-896+20, (z+0.5)*14-896+10, 110); }, c);
+await p.evaluate(({x, z}) => { window.__bc.Game.focus((x+0.5)*window.__bc.TILE-64*window.__bc.TILE+20, (z+0.5)*window.__bc.TILE-64*window.__bc.TILE+10, 110); }, c);
 await p.waitForTimeout(6000);
 const st = await p.evaluate(() => { const { Traffic, Peds, Inter, Incidents } = window.__bc; return { cars: Traffic.list.length, peds: Peds.list.length, esperando: Peds.list.filter(p=>p.waiting).length, atravessando: Peds.list.filter(p=>p.crossing).length, noPonto: Peds.list.filter(p=>p.state==='stop').length, onibus: Traffic.list.filter(v=>v.kind==='bus').length, sinais: [...Inter.values()].filter(I=>I.ctrl===1).length, stats: Traffic.stats, inc: Incidents.stats }; });
 console.log(JSON.stringify(st));

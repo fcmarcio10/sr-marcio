@@ -227,7 +227,8 @@ LZ('patio_caminhoes', 'Pátio de caminhões', 3, 2, { t: 'lazer', tipo: 'estacio
 // ---------- capacidades derivadas ----------
 for (const m of MODELS) {
   const g = m.g;
-  const area = m.w * m.d * TILE * TILE;
+  // capacidade (moradias, empregos) pela área de referência de 14 m por lote: o lote maior (16 m) não muda o equilíbrio da cidade
+  const area = m.w * m.d * 14 * 14; void TILE;
   m.households = 0; m.jobs = 0; m.jobType = null;
   m.floors = g.fl || 1;
   if (m.cat === 'casa') {

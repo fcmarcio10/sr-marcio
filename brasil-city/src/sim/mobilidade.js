@@ -63,8 +63,8 @@ export const Mob = {
     if (velha) this.chegou(velha, true);
     const dist = Math.abs(para.x - de.x) + Math.abs(para.z - de.z);
     const cong = this.congestao || 0;
-    const vel = modo === 'carro' ? 9 * (1 - cong * 0.6) : modo === 'moto' ? 10 * (1 - cong * 0.35) : modo === 'onibus' ? 6 * (1 - cong * 0.5) : 1.3;
-    const min = Math.max(2, dist * 1.25 * TILE / vel / 60 + (modo === 'onibus' ? 8 : 0) + (modo === 'carro' ? 2 : 0));
+    const vel = modo === 'carro' || modo === 'carona' ? 9 * (1 - cong * 0.6) : modo === 'moto' ? 10 * (1 - cong * 0.35) : modo === 'onibus' ? 6 * (1 - cong * 0.5) : 1.3;
+    const min = Math.max(2, dist * 1.25 * TILE / vel / 60 + (modo === 'onibus' ? 8 : 0) + (modo === 'carro' || modo === 'carona' ? 2 : 0));
     const rec = { id: this.nextId++, c, tipo, motivo: MOTIVO[tipo] || '', de: de.id, para: para.id, modo, inicio: agoraMin(), eta: agoraMin() + Math.round(min), dist, estado: 'a caminho', visual: false, tent: 0, ...extra };
     this.ativas.set(rec.id, rec);
     this.agendar(rec, rec.eta);

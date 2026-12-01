@@ -20,8 +20,8 @@ const montagem = await p.evaluate(() => {
   const road = (x0, z0, x1, z1, t) => { const pts = roads.lPath(x0, z0, x1, z1); const ev = roads.evaluateRoad(pts, t); if (ev.bad.length) return 0; roads.buildRoad(pts, t, ev); return 1; };
   let n = 0;
   n += road(cx, row - 1, cx, row - 26, 11);                       // avenida com estacionamento
-  for (let k = 1; k <= 4; k++) n += road(cx - 14, row - k * 6, cx + 14, row - k * 6, k === 2 ? 9 : k === 4 ? 8 : 7);
-  for (const x of [cx - 14, cx - 7, cx + 7, cx + 14]) n += road(x, row - 1, x, row - 24, x === cx + 7 ? 10 : 7);
+  for (let k = 1; k <= 4; k++) n += road(cx - 14, row - k * 6, cx + 14, row - k * 6, k === 2 ? 9 : k === 4 ? 8 : 1);
+  for (const x of [cx - 14, cx - 7, cx + 7, cx + 14]) n += road(x, row - 1, x, row - 24, x === cx + 7 ? 10 : 1);
   const zone = (x0, z0, x1, z1, z) => { for (let zz = z0; zz <= z1; zz++) for (let x = x0; x <= x1; x++) growth.setZone(x, zz, z); };
   zone(cx - 13, row - 23, cx - 1, row - 13, 1); zone(cx + 1, row - 23, cx + 13, row - 13, 1); zone(cx - 13, row - 11, cx - 1, row - 2, 4); zone(cx + 1, row - 11, cx + 13, row - 2, 5);
   Game.zoneDirty = true;
@@ -125,7 +125,7 @@ const man = await p.evaluate(() => {
   for (let k = 0; k < 3000 && !v.dead; k++) {
     Traffic._dtQuadro = 0.05; Traffic._ultimo = performance.now() - 50; W.updateSignals(0.05); Traffic.update(0.05);
     if (v.dead) break;
-    maxSalto = Math.max(maxSalto, Math.hypot(v.px - px, v.pz - pz)); px = v.px; pz = v.pz; if (v.re) re++; passos++;
+    const fase = v.manobra ? v.manobra.fase : '-'; const sl = Math.hypot(v.px - px, v.pz - pz); if (sl > maxSalto) { maxSalto = sl; window.__salto = { k, fase, faseAnt: window.__faseAnt, pi: v.pi, s: +v.s.toFixed(1), n: v.path.length, sp: +v.speed.toFixed(1) }; } window.__faseAnt = fase; px = v.px; pz = v.pz; if (v.re) re++; passos++;
   }
   const final = Math.hypot(car.x - q1.x, car.z - q1.z);
   // travado: um carro da frota quebra no caminho; depois de 30 s parado é recolocado na vaga dele (não some)
@@ -137,7 +137,7 @@ const man = await p.evaluate(() => {
     const v2 = Traffic.spawn(car2.tipo, qa.i, qb.i, { carro: car2.id, vagaSaida: qa, vagaDestino: qb, onArrive: (vv, abort) => { Frota.estaciona(car2, qb, casa.id); recuperado = abort; } });
     if (v2) { for (let k = 0; k < 200; k++) { Traffic._dtQuadro = 0.05; Traffic._ultimo = performance.now() - 50; Traffic.update(0.05); } v2.pane = true; v2.manobra = null; for (let k = 0; k < 1400 && !v2.dead; k++) { Traffic._dtQuadro = 0.05; Traffic._ultimo = performance.now() - 50; Traffic.update(0.05); } }
   }
-  return { parou, maxSalto: +maxSalto.toFixed(2), final: +final.toFixed(2), re, passos, recuperado, car2: car2 ? { existe: !!G.frota.carros[car2.id], estado: car2.estado } : null, tipoVaga0: q0.tipo, tipoVaga1: q1.tipo };
+  return { salto: window.__salto, parou, maxSalto: +maxSalto.toFixed(2), final: +final.toFixed(2), re, passos, recuperado, car2: car2 ? { existe: !!G.frota.carros[car2.id], estado: car2.estado } : null, tipoVaga0: q0.tipo, tipoVaga1: q1.tipo };
 });
 console.log(JSON.stringify(man));
 ok('carro sai da vaga e estaciona em outra com manobra contínua (sem teletransporte)', man.parou && man.maxSalto < 1.2 && man.final < 0.5, `maior passo ${man.maxSalto} m por 0,05 s, ${man.final} m da vaga no fim`);

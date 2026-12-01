@@ -39,7 +39,8 @@ export function vagasDoLote(i, versao) {
       // sentido de quem estaciona do lado: mão da direita (quem vai para +z roda do lado -x)
       const hx = ns ? 0 : lado, hz = ns ? -lado : 0;
       let yaw = Math.atan2(hx, hz);
-      if (incl) yaw += lado * (ns ? 1 : -1) * Math.PI / 4 * (ns ? 1 : 1);
+      // inclinada: o carro fica paralelo aos riscos (sentido da mão + bico virado para o meio-fio)
+      if (incl) yaw = ns ? Math.atan2(lado, -lado) : Math.atan2(lado, lado);
       let sub = V.so === 'carga' ? 'carga' : 'comum';
       if (V.carga && (k + (lado > 0 ? 0 : 1)) % 3 === 2) sub = 'carga';
       else if (V.carga && k === 0 && lado < 0) sub = 'moto';

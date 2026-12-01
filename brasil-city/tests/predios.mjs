@@ -32,7 +32,7 @@ const info = await p.evaluate((keys) => {
 console.log(JSON.stringify(info));
 await p.evaluate((pr) => window.__bc.applyPreset(pr), process.env.PRESET || 'alta');
 const shot = async (nome, min, dist, pitch, yaw, dz = 6, wait = 7000) => {
-  await p.evaluate(([min, dist, pitch, yaw, row, dz]) => { const { G, Game, Cam } = window.__bc; G.minute = min; Game.focus(40.5 * 14 - 896, (row - dz) * 14 - 896, dist); Cam.goal.dist = dist; Cam.dist = dist; Cam.goal.pitch = pitch; Cam.pitch = pitch; Cam.goal.yaw = yaw; Cam.yaw = yaw; }, [min, dist, pitch, yaw, info.row, dz]);
+  await p.evaluate(([min, dist, pitch, yaw, row, dz]) => { const { G, Game, Cam } = window.__bc; G.minute = min; Game.focus(40.5 * window.__bc.TILE - 64 * window.__bc.TILE, (row - dz) * window.__bc.TILE - 64 * window.__bc.TILE, dist); Cam.goal.dist = dist; Cam.dist = dist; Cam.goal.pitch = pitch; Cam.pitch = pitch; Cam.goal.yaw = yaw; Cam.yaw = yaw; }, [min, dist, pitch, yaw, info.row, dz]);
   await p.waitForTimeout(wait); await p.screenshot({ path: `${out}/${nome}.png` }); console.log('foto', nome);
 };
 await shot('perto', 10 * 60 + 30, 34, 0.32, 0.55, 4);

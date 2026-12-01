@@ -921,7 +921,9 @@ export const Traffic = {
     // recomeça do lote atual
     v.path = p; v.pi = 0;
     const s = v.s;
-    v.seg = this.makeSeg(v, 0); v.s = Math.min(s, v.seg.len * 0.5);
+    // continua do mesmo ponto do lote (antes voltava para o meio do lote: o carro "pulava" alguns metros)
+    const px0 = v.x, pz0 = v.z;
+    v.seg = this.makeSeg(v, 0); v.s = Math.min(v.seg.len - 0.1, sProj(v.seg, px0, pz0)); void s;
     v.nseg = this.makeSeg(v, 1);
     v.stuck = 0;
   },

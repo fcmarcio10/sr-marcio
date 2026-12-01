@@ -123,7 +123,7 @@ const vias = await p.evaluate(() => {
   return { arvore: [cx + 3, row - 32], rua: [cx + 3, row - 10], avenida: [cx, row - 17], ponte };
 });
 const demV = async (nome, x, z, verifica) => {
-  await p.evaluate(({ x, z }) => window.__bc.Game.focus((x + 0.5) * 14 - 896, (z + 0.5) * 14 - 896, 120), { x, z });
+  await p.evaluate(({ x, z }) => window.__bc.Game.focus((x + 0.5) * window.__bc.TILE - 64 * window.__bc.TILE, (z + 0.5) * window.__bc.TILE - 64 * window.__bc.TILE, 120), { x, z });
   await paraCamera();
   const [sx, sy] = await p.evaluate(({ x, z }) => window.__bc.screenOf(x, z), { x, z });
   await p.mouse.move(sx, sy); await p.mouse.move(sx + 1, sy); await p.waitForTimeout(120);

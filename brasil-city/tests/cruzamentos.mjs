@@ -38,7 +38,7 @@ const montagem = await p.evaluate((chuva) => {
   window.__lab = { row, cx, sinal, rot, ponte, tiles: [] };
   for (let i = 0; i < 128 * 128; i++) if (G.road[i] && G.road[i] !== 5) window.__lab.tiles.push(i);
   if (chuva) { W.Weather.force('chuva'); }
-  W.Game.focus((cx + 0.5) * 14 - 896, (row - 14) * 14 - 896, 420);
+  W.Game.focus((cx + 0.5) * window.__bc.TILE - 64 * window.__bc.TILE, (row - 14) * window.__bc.TILE - 64 * window.__bc.TILE, 420);
   Sim.setSpeed(3);
   return { vias: n, sinal: sinal.length, rot: rot.length, ponte: !!ponte, tiles: window.__lab.tiles.length };
 }, CHUVA);

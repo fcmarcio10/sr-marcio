@@ -227,7 +227,7 @@ export const Info = {
       if (from) h += `<div class="it" data-act="bld" data-id="${from.id}"><span>Origem</span><span>${esc(MODEL_BY_ID(from.m).nome)}</span></div>`;
       if (to) h += `<div class="it" data-act="bld" data-id="${to.id}"><span>Destino</span><span>${esc(MODEL_BY_ID(to.m).nome)}</span></div>`;
       h += '</div>';
-      if (rec) h += `<div class="kv"><div>Meio de transporte</div><div>${{ pe: 'A pé', carro: 'Carro', moto: 'Moto', onibus: 'Ônibus' }[rec.modo] || rec.modo}</div><div>Estado</div><div>${esc(rec.estado)}</div><div>Chegada prevista</div><div>${rec.fim ? 'chegou' : rec.eta > agora ? 'em ' + (rec.eta - agora) + ' min' : 'agora'}</div>${rec.vaga ? `<div>Estacionamento</div><div>${rec.vaga.lot ? 'estacionamento' : rec.vaga.garagem ? 'garagem do lugar' : 'vaga na rua'}</div>` : ''}</div>`;
+      if (rec) h += `<div class="kv"><div>Meio de transporte</div><div>${{ pe: 'A pé', carro: 'Carro', moto: 'Moto', onibus: 'Ônibus', carona: 'Carona ou lotação' }[rec.modo] || rec.modo}</div><div>Estado</div><div>${esc(rec.estado)}</div><div>Chegada prevista</div><div>${rec.fim ? 'chegou' : rec.eta > agora ? 'em ' + (rec.eta - agora) + ' min' : 'agora'}</div>${rec.vaga ? `<div>Estacionamento</div><div>${rec.vaga.tipo === 'publico' ? 'estacionamento público' : rec.vaga.tipo === 'rua' ? 'vaga na rua' : rec.vaga.sub === 'garagem' || rec.vaga.sub === 'interna' ? 'garagem de casa' : 'vaga do lugar'}</div>` : ''}</div>`;
     }
     h += '<div class="muted" style="margin-top:6px">A rota aparece no mapa: laranja entregas, azul trabalho, verde compras.</div>';
     this.show('a', h, v ? { v } : { p });

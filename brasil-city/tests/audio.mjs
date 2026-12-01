@@ -30,7 +30,7 @@ await p.waitForTimeout(3000);
 a = await A();
 ok(a.loops.grilos > 0.05 && a.loops.passaros < 0.05, 'noite: grilos ' + a.loops.grilos + ', sem pássaros');
 // perto do rio
-const rio = await p.evaluate(() => { const { G, Game, Cam } = window.__bc; for (let i = 0; i < 128 * 128; i++) if (G.water[i] && !G.water[i + 3]) { Game.focus((i % 128 + 3.5) * 14 - 896, (Math.floor(i / 128) + 0.5) * 14 - 896, 80); return i; } return -1; });
+const rio = await p.evaluate(() => { const { G, Game, Cam } = window.__bc; for (let i = 0; i < 128 * 128; i++) if (G.water[i] && !G.water[i + 3]) { Game.focus((i % 128 + 3.5) * window.__bc.TILE - 64 * window.__bc.TILE, (Math.floor(i / 128) + 0.5) * window.__bc.TILE - 64 * window.__bc.TILE, 80); return i; } return -1; });
 await p.waitForTimeout(3500);
 a = await A();
 ok(rio >= 0 && (a.loops.amb_rio > 0.05 || a.loops.amb_praia > 0.05), 'perto da água: rio ' + a.loops.amb_rio + ' mar ' + a.loops.amb_praia);
@@ -50,7 +50,7 @@ const veh = await p.evaluate(async () => {
   const row = Math.floor(G.highwayTiles[0] / 128);
   const pts = roads.lPath(20, row - 1, 20, row - 20); roads.buildRoad(pts, 2, roads.evaluateRoad(pts, 2));
   for (let k = 0; k < 6; k++) Traffic.spawn(k % 2 ? 'onibus' : 'popular', (row - 2) * 128 + 20, (row - 19) * 128 + 20);
-  Game.focus(20.5 * 14 - 896, (row - 10) * 14 - 896, 60);
+  Game.focus(20.5 * window.__bc.TILE - 64 * window.__bc.TILE, (row - 10) * window.__bc.TILE - 64 * window.__bc.TILE, 60);
   await new Promise(r => setTimeout(r, 4000));
   return Traffic.list.length;
 });

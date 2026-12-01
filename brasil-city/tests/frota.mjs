@@ -85,7 +85,7 @@ const curva = await p.evaluate(async () => {
   for (let f = 0; f < 900; f++) {
     // passo a passo pelo relógio do jogo (o desenho deste computador de teste é lento demais)
     Traffic._dtQuadro = 0.05; Traffic._ultimo = performance.now() - 50;
-    window.__bc.updateSignals(0.05); Traffic.update(0.05); Traffic.render({ x: X * 14 - 896, z: Z * 14 - 896 });
+    window.__bc.updateSignals(0.05); Traffic.update(0.05); Traffic.render({ x: X * window.__bc.TILE - 64 * window.__bc.TILE, z: Z * window.__bc.TILE - 64 * window.__bc.TILE });
     vs.slice(0, 2).forEach((v, k) => {
       if (!v || v.dead || v.rbx === undefined) return;
       const yawR = Math.atan2(v.px + Math.sin(v.yaw) * 0 - v.rbx, v.pz - v.rbz);

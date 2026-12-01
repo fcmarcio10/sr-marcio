@@ -61,7 +61,7 @@ await p.evaluate(() => {
     return r;
   };
   const che = M.chegou.bind(M);
-  M.chegou = (rec, forc) => { if (!rec.fim && W.__chegadas.length < 3000) W.__chegadas.push({ tipo: rec.tipo, modo: rec.modo, visual: rec.visual, forc: !!forc, ped: !!(rec.ped && rec.ped.dead), veh: !!(rec.veh && rec.veh.dead), estado: rec.estado, desceu: !!rec.desceu, vaga: rec.vaga ? (rec.vaga.lot ? 'lot' : rec.vaga.rua !== undefined ? 'rua' : 'garagem') : null, h: window.__bc.G.minute }); return che(rec, forc); };
+  M.chegou = (rec, forc) => { if (!rec.fim && W.__chegadas.length < 3000) W.__chegadas.push({ tipo: rec.tipo, modo: rec.modo, visual: rec.visual, forc: !!forc, ped: !!(rec.ped && rec.ped.dead), veh: !!(rec.veh && rec.veh.dead), estado: rec.estado, desceu: !!rec.desceu, vaga: rec.vaga ? (rec.vaga.tipo === 'publico' ? 'lot' : rec.vaga.tipo === 'rua' ? 'rua' : 'garagem') : null, h: window.__bc.G.minute }); return che(rec, forc); };
 });
 
 // ---------- 2. trabalhadores: saem de casa, chegam ao trabalho e voltam ----------
@@ -149,7 +149,7 @@ ok('4a. cidadãos caminham até o ponto, embarcam e viajam', t4.linha && t4b.pas
 ok('4b. passageiros desceram do ônibus e chegaram ao destino', t4b.chegadasOnibus > 0 && t4b.desceram > 0, `${t4b.chegadasOnibus} chegadas de ônibus, ${t4b.desceram} pessoas visíveis desceram do ônibus e seguiram a pé`);
 
 // ---------- 7. estacionamento ----------
-const t7 = await p.evaluate(() => { const W = window.__bc; const ch = W.__chegadas.filter((c) => c.modo === 'carro' && c.tipo !== 2); const lots = [...W.G.buildings.values()].filter((b) => W.cat.MODEL_BY_ID(b.m).key === 'estacionamento'); return { carros: ch.length, comVaga: ch.filter((c) => c.vaga).length, tipos: ch.reduce((a, c) => (a[c.vaga] = (a[c.vaga] || 0) + 1, a), {}), semVaga: W.Mob.hoje.semVaga + ((W.Mob.ontem && W.Mob.ontem.semVaga) || 0), lots: lots.length, ruaOcupada: [...W.Mob.vagasRua.values()].reduce((a, b) => a + b, 0) }; });
+const t7 = await p.evaluate(() => { const W = window.__bc; const ch = W.__chegadas.filter((c) => c.modo === 'carro' && c.tipo !== 2); const lots = [...W.G.buildings.values()].filter((b) => W.cat.MODEL_BY_ID(b.m).key === 'estacionamento'); return { carros: ch.length, comVaga: ch.filter((c) => c.vaga).length, tipos: ch.reduce((a, c) => (a[c.vaga] = (a[c.vaga] || 0) + 1, a), {}), semVaga: W.Mob.hoje.semVaga + ((W.Mob.ontem && W.Mob.ontem.semVaga) || 0), lots: lots.length, ruaOcupada: Object.keys(W.G.vagaOcup).filter((k) => +k < 1e7).length }; });
 // estacionamento público perto do comércio: os carros que vão para lá ocupam as vagas
 const t7b = await p.evaluate(() => {
   const W = window.__bc; const { G, Pop, Trips, Traffic } = W; const row = W.__row, cx = W.__cx;
@@ -158,17 +158,23 @@ const t7b = await p.evaluate(() => {
   const lojas = [...G.buildings.values()].filter((b) => { const m = W.cat.MODEL_BY_ID(b.m); return m.jobType === 'com' && !m.svc && b.acc >= 0 && Math.abs(b.x - lot.x) + Math.abs(b.z - lot.z) <= 5 && !(m.g && (m.g.t === 'grande' || m.g.carros)); });
   if (!lojas.length) return { lot: true, lojas: 0 };
   let n = 0;
-  const vagas = W.cat.MODEL_BY_ID(lot.m).svc.vagas;
+  W.Frota.indexa(lot);
+  const vagas = W.Frota.ocupacao(lot.id).total;
+  const idsLot = new Set((W.Frota.porPredio.get(lot.id) || []).map((q) => q.id));
   for (let c = 0; c < Pop.n && n < vagas + 4; c++) {
     if (!Pop.alive[c] || Pop.age[c] < 2) continue;
-    Pop.car[c] = 1;
     const home = G.buildings.get(Pop.home[c]); if (!home || Math.abs(home.x - lot.x) + Math.abs(home.z - lot.z) < 14) continue;
+    Pop.car[c] = 1;
+    // o carro da família (de verdade) estacionado em casa
+    if (!W.Frota.carroDe(Pop.hh[c])) W.Frota.novo(c, home);
+    const car = W.Frota.carroDe(Pop.hh[c]); if (!car || car.estado === 'circulando') continue;
     const loja = lojas[n % lojas.length];
     W.Mob.escolheLoja = ((orig) => (cc, t, perto, ev) => (cc === c ? loja : orig(cc, t, perto, ev)))(W.Mob.escolheLoja.bind(W.Mob));
     Trips.fire(c, 4, Trips.settings || W.Sim.settings); n++;
   }
-  const carrosNaRua = Traffic.list.filter((v) => v.trip && v.trip.rec && v.trip.rec.vaga && v.trip.rec.vaga.lot === lot.id).length;
-  return { lot: true, lojas: lojas.length, viagens: n, ocupadas: lot.occ || 0, vagas, carrosIndo: carrosNaRua, rua: [...W.Mob.vagasRua.values()].reduce((a, b) => a + b, 0) };
+  let noLot = 0; for (const id of idsLot) if (W.G.vagaOcup[id] !== undefined || W.G.vagaRes[id] !== undefined) noLot++;
+  const naRua = Object.keys(W.G.vagaRes).filter((k) => +k < 1e7).length;
+  return { lot: true, lojas: lojas.length, viagens: n, ocupadas: noLot, vagas, rua: naRua };
 });
 ok('7a. carros procuram vaga antes de chegar (estacionamento, rua ou garagem)', t7.comVaga > 0 && t7.comVaga === t7.carros, JSON.stringify(t7));
 ok('7b. estacionamento enche até o limite e o resto vai para a rua ou outro lugar', t7b.lot && t7b.ocupadas > 0 && t7b.ocupadas <= t7b.vagas, JSON.stringify(t7b));

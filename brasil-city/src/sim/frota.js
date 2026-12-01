@@ -65,6 +65,7 @@ export const Frota = {
     if (id === null || id === undefined) return null;
     const q = this.porId.get(id);
     if (q) return q;
+    if (id >= 2e9) { const bid = Math.floor((id - 2e9) / 8), b = G.buildings.get(bid); if (!b) return null; const q = { id, i: b.acc, b: bid, tipo: 'quintal', sub: 'garagem', x: b.wx, z: b.wz, y: b.y, yaw: 0, comp: 99, larg: 9, oculta: true }; this.porId.set(id, q); return q; }
     if (id < 1e7) { const i = Math.floor(id / 16); return vagasDoLote(i, Roads.version).find((v) => v.id === id) || null; }
     return null;
   },
@@ -91,7 +92,9 @@ export const Frota = {
     if (!melhor) for (const bid of this.publicos) { const b = G.buildings.get(bid); if (!b || Math.abs(b.x - dest.x) + Math.abs(b.z - dest.z) > 5) continue; for (const q of this.porPredio.get(bid) || []) olha(q, 6); }
     // 3) vaga na rua perto (até 3 lotes de rua; depois até 7)
     if (!melhor) for (const R of [3, 7]) { this.ruaPerto(dest.acc, R, (q) => olha(q, 0)); if (melhor) break; }
-    if (melhor) { G.vagaRes[melhor.id] = car.id; car.res = melhor.id; this.hoje[melhor.tipo === 'rua' ? 'usouRua' : melhor.tipo === 'publico' ? 'usouPublico' : 'usouPredio']++; }
+    // casa sem garagem nem vaga por perto: o carro fica no quintal/na entrada do próprio lote (guardado)
+    if (!melhor && dest.id === car.home) melhor = { id: 2e9 + dest.id * 8 + (car.id % 8), i: dest.acc, b: dest.id, tipo: 'quintal', sub: 'garagem', x: dest.wx, z: dest.wz, y: dest.y, yaw: 0, comp: 99, larg: 9, oculta: true };
+    if (melhor) { if (melhor.tipo === 'quintal') this.porId.set(melhor.id, melhor); G.vagaRes[melhor.id] = car.id; car.res = melhor.id; this.hoje[melhor.tipo === 'rua' ? 'usouRua' : melhor.tipo === 'publico' ? 'usouPublico' : 'usouPredio']++; }
     else this.hoje.semVaga++;
     return melhor;
   },

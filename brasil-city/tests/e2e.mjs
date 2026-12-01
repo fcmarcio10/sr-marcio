@@ -74,15 +74,15 @@ for (let k=0;k<10;k++) {
     return { dia: G.day, hora: (G.minute/60).toFixed(1), pop: Pop.count, bld: G.buildings.size, carros: Traffic.list.length, peds: Peds.list.length, pw: S.power.supply.toFixed(1)+'/'+S.power.demand.toFixed(2), agua: Math.round(S.water.used)+'/'+S.water.supply, dem: Object.values(Econ.demand).map(v=>v.toFixed(2)).join(' '), money: Math.round(G.money), trips: Trips.today.total, emp: Pop.stats.workers+'/'+Pop.stats.workforce, hap: Econ.avgHap.toFixed(2), tr: JSON.stringify(Traffic.stats), bus: G.stats.busRidersToday||0, inc: JSON.stringify(window.__bc.Incidents.stats), cong: Econ.congestion.toFixed(2) }; });
   console.log(JSON.stringify(st));
 }
-await p.evaluate(() => { const { G } = window.__bc; const hw = G.highwayTiles; const row = Math.floor(hw[0]/128); window.__bc.Game.focus((40+0.5)*14-896, (row-12)*14-896, 260); });
+await p.evaluate(() => { const { G } = window.__bc; const hw = G.highwayTiles; const row = Math.floor(hw[0]/128); window.__bc.Game.focus((40+0.5)*window.__bc.TILE-64*window.__bc.TILE, (row-12)*window.__bc.TILE-64*window.__bc.TILE, 260); });
 await p.evaluate(() => window.__bc.Sim.setSpeed(1));
 await p.waitForTimeout(12000);
 await p.screenshot({ path: out + '/03-cidade.png' });
-await p.evaluate(() => { const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0]/128); window.__bc.Game.focus((44+0.5)*14-896, (row-14)*14-896, 95); });
+await p.evaluate(() => { const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0]/128); window.__bc.Game.focus((44+0.5)*window.__bc.TILE-64*window.__bc.TILE, (row-14)*window.__bc.TILE-64*window.__bc.TILE, 95); });
 await p.waitForTimeout(6000);
 await p.screenshot({ path: out + '/04-perto.png' });
 await p.evaluate(() => { window.__bc.G.minute = 20*60+30; });
-await p.evaluate(() => { const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0]/128); window.__bc.Game.focus((40+0.5)*14-896, (row-12)*14-896, 300); });
+await p.evaluate(() => { const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0]/128); window.__bc.Game.focus((40+0.5)*window.__bc.TILE-64*window.__bc.TILE, (row-12)*window.__bc.TILE-64*window.__bc.TILE, 300); });
 await p.waitForTimeout(7000);
 await p.screenshot({ path: out + '/05-noite.png' });
 const st = await p.evaluate(() => { const { Traffic, G, Transit } = window.__bc; return { buses: Traffic.list.filter(v=>v.kind==='bus').map(v=>v.load+'/'+v.pi+'/'+v.path.length), lines: G.lines.map(l=>l.ok+':'+l.stats.hoje), stops: [...G.stops.values()].map(s=>Object.values(s.wait).reduce((a,b)=>a+b,0)) }; });

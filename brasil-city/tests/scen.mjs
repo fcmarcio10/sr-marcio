@@ -31,7 +31,7 @@ const info = await p.evaluate(() => {
   return { log: log.join(','), pop: window.__bc.Pop.count, bld: G.buildings.size, hx, hz };
 });
 console.log(JSON.stringify(info));
-await p.evaluate(({hx, hz}) => { const { Game, G } = window.__bc; G.minute = 16*60; Game.focus((hx+0.5)*14-896 - (G.scenario==='litoral'?140:0), (hz+0.5)*14-896 - (G.scenario==='litoral'?0:140), 520); window.__bc.Sim.setSpeed(1); }, info);
+await p.evaluate(({hx, hz}) => { const { Game, G } = window.__bc; G.minute = 16*60; Game.focus((hx+0.5)*window.__bc.TILE-64*window.__bc.TILE - (G.scenario==='litoral'?140:0), (hz+0.5)*window.__bc.TILE-64*window.__bc.TILE - (G.scenario==='litoral'?0:140), 520); window.__bc.Sim.setSpeed(1); }, info);
 await p.waitForTimeout(9000);
 await p.screenshot({ path: `tests/out/s-${name}.png` });
 console.log(errs.join('\n') || 'sem erros');

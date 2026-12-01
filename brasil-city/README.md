@@ -115,6 +115,16 @@ Prédios e veículos são modelados pelo próprio jogo:
 - **Direção**: cada veículo segue a rota com o controlador Pure Pursuit num modelo de bicicleta (esterço
   progressivo, as rodas da frente viram, a carroceria inclina na curva e afunda na freada).
 
+## Ruas e estacionamento
+
+Na aba Ruas há rua com vagas dos dois lados, com vagas de um lado, sem estacionamento, rua comercial (com
+carga e descarga e vagas de moto), rua com vagas inclinadas, rua de carga e descarga e avenida com
+estacionamento lateral. Cada vaga é de verdade: tem lugar, tamanho e tipo, e fica livre, reservada ou ocupada.
+Casas com garagem, mercados, lojas, delegacias e os estacionamentos públicos (de bairro, comercial, grande,
+edifício-garagem, de motos e pátio de caminhões) também têm as suas vagas. Cada família com carro tem o seu
+carro: ele sai da vaga, vai ao trabalho ou às compras, reserva uma vaga antes de chegar, estaciona com manobra
+e fica lá até o dono voltar. Os carros estacionados ficam salvos com a cidade.
+
 ## Trânsito
 
 Cada veículo escolhe a faixa antes do cruzamento (direita para virar à direita, esquerda para a esquerda),

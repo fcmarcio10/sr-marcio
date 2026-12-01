@@ -47,6 +47,7 @@ Object.assign(window.__bc, { roads, bld, cat, growth, Sim, S, Econ, Traffic, Int
 import { R } from './engine/renderer.js';
 import * as THREE from 'three';
 window.__bc.R = R;
+window.__bc.THREE = THREE;
 import { Rec, RES } from './sim/recursos.js';
 import { Lavouras } from './env/lavouras.js';
 import * as servicos from './sim/services.js';
@@ -69,6 +70,8 @@ window.__bc.procgen = procgenMod;
 import * as vagasMod from './roads/vagas.js';
 import { Frota } from './sim/frota.js';
 import { ROAD_TYPES as RT_ } from './core/config.js';
+import { Captacao } from './env/captacao.js';
+window.__bc.Captacao = Captacao;
 window.__bc.vagasMod = vagasMod; window.__bc.Frota = Frota; window.__bc.ROAD_TYPES = RT_; window.__bc.bldAll = bldMod2;
 import { Weather } from './env/weather.js';
 import { Rain } from './env/rain.js';

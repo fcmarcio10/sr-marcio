@@ -79,7 +79,7 @@ for (let k=0;k<6;k++) {
 // fotos no gráfico escolhido, de dia e de noite, perto, médio e longe
 await p.evaluate((pr) => { window.__bc.applyPreset(pr); }, FOTO);
 await p.evaluate(() => window.__bc.Sim.setSpeed(1));
-const cen = await p.evaluate(() => { const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0]/128); return [(40+0.5)*14-896, (row-12)*14-896]; });
+const cen = await p.evaluate(() => { const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0]/128); return [(40+0.5)*window.__bc.TILE-64*window.__bc.TILE, (row-12)*window.__bc.TILE-64*window.__bc.TILE]; });
 const shot = async (nome, min, dist, pitch, yaw, wait = 7000) => {
   await p.evaluate(([c, min, dist, pitch, yaw]) => { const { G, Game, Cam, Weather } = window.__bc; G.minute = min; Weather.force('parcial'); Weather.rain = 0; Weather.wet = 0; Game.focus(c[0], c[1], dist); Cam.goal.dist = dist; Cam.dist = dist; Cam.goal.pitch = pitch; Cam.pitch = pitch; Cam.goal.yaw = yaw; Cam.yaw = yaw; }, [cen, min, dist, pitch, yaw]);
   await p.waitForTimeout(wait);

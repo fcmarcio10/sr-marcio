@@ -29,7 +29,7 @@ const info = await p.evaluate(() => {
   // carros andando pela rua
   const a = (row - 2) * 128 + 40, c = (row - 15) * 128 + 40;
   for (let k = 0; k < 8; k++) { const v = Traffic.spawn(['popular', 'sedan', 'suv', 'onibus', 'moto', 'picape', 'caminhao', 'van'][k], k % 2 ? a : c, k % 2 ? c : a); }
-  window.__bc.Game.focus((40 + 0.5) * 14 - 896, (row - 8) * 14 - 896, 70);
+  window.__bc.Game.focus((40 + 0.5) * window.__bc.TILE - 64 * window.__bc.TILE, (row - 8) * window.__bc.TILE - 64 * window.__bc.TILE, 70);
   window.__bc.Cam.goal.pitch = 0.42; window.__bc.Cam.goal.yaw = 0.7;
   return { n, obra, row, carros: Traffic.list.length };
 });
@@ -37,7 +37,7 @@ console.log(JSON.stringify(info));
 const shot = async (nome, setup, wait = 4000) => { await p.evaluate(setup); await p.waitForTimeout(wait); await p.screenshot({ path: `${out}/v-${nome}.png` }); console.log('foto', nome); };
 await shot('dia', () => {}, 6000);
 await shot('carros', () => { const v = window.__bc.Traffic.list.find(v => v.speed > 1) || window.__bc.Traffic.list[0]; if (v) window.__bc.Game.focus(v.x, v.z, 22); window.__bc.Cam.goal.pitch = 0.35; }, 2500);
-await shot('noite', () => { window.__bc.G.minute = 20 * 60 + 30; const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0] / 128); window.__bc.Game.focus((40 + 0.5) * 14 - 896, (row - 8) * 14 - 896, 60); }, 5000);
+await shot('noite', () => { window.__bc.G.minute = 20 * 60 + 30; const { G } = window.__bc; const row = Math.floor(G.highwayTiles[0] / 128); window.__bc.Game.focus((40 + 0.5) * window.__bc.TILE - 64 * window.__bc.TILE, (row - 8) * window.__bc.TILE - 64 * window.__bc.TILE, 60); }, 5000);
 await shot('chuva', () => { const { Weather, G } = window.__bc; G.minute = 15 * 60; Weather.force('chuva'); Weather.cloud = 0.95; Weather.rain = 0.6; Weather.wet = 1; }, 5000);
 await shot('relevo', () => { const { Weather, G, Cam } = window.__bc; Weather.force('parcial'); Weather.rain = 0; Weather.wet = 0; Weather.cloud = 0.45; G.minute = 16 * 60 + 30; Cam.goal.dist = 900; Cam.goal.pitch = 0.32; }, 6000);
 await shot('neblina', () => { const { Weather, G, Cam } = window.__bc; Weather.force('neblina'); Weather.fog = 1; G.minute = 6 * 60 + 20; Cam.goal.dist = 400; Cam.goal.pitch = 0.4; }, 5000);
