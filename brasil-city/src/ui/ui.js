@@ -4,6 +4,7 @@ import { G } from '../core/state.js';
 import { Bus, fmtMoney, fmtInt, fmtPct } from '../core/util.js';
 import { ICON } from './icons.js';
 import { buildCategories, TRATOR } from './toolsdef.js';
+import { desenho, desenhoDe, CAT_DESENHO } from './desenhos.js';
 import { Tools } from './tools.js';
 import { Info, Windows } from './panels.js';
 import { Overlay, LAYERS } from './overlays.js';
@@ -138,8 +139,8 @@ export const UI = {
   buildCats() {
     const nav = document.getElementById('cats');
     // categorias com a cor de cada uma; o trator fica sempre no fim da barra
-    nav.innerHTML = this.cats.map((c) => `<button class="cat${c.painel ? ' painel' : ''}" data-c="${c.id}" style="--c:${c.cor}">${c.icon}<span>${c.nome}</span></button>`).join('')
-      + `<span class="cat-sep"></span><button class="cat trator" data-c="trator" title="Trator de demolição (clique, aponte e clique no que quer demolir)" style="--c:#e8b923">${TRATOR.icon}<span>Demolir</span></button>`;
+    nav.innerHTML = this.cats.map((c) => `<button class="cat${c.painel ? ' painel' : ''}" data-c="${c.id}" style="--c:${c.cor}">${desenho(CAT_DESENHO[c.id] || 'painel')}<span>${c.nome}</span></button>`).join('')
+      + `<span class="cat-sep"></span><button class="cat trator" data-c="trator" title="Trator de demolição (clique, aponte e clique no que quer demolir)" style="--c:#e8b923">${desenho('trator')}<span>Demolir</span></button>`;
     nav.onclick = (e) => {
       const b = e.target.closest('.cat'); if (!b) return;
       if (b.dataset.c === 'trator') { const on = Tools.tool && Tools.tool.tipo === 'trator'; Audio.ui(on ? 'close' : 'alerta'); Tools.set(on ? null : TRATOR); this.renderDrawer(); return; }
@@ -149,6 +150,8 @@ export const UI = {
     dr.onclick = (e) => {
       const g = e.target.closest('[data-g]');
       if (g) { Audio.ui('click'); this.group[this.catOpen] = +g.dataset.g; this.renderDrawer(); return; }
+      const pg = e.target.closest('[data-pg]');
+      if (pg) { const k = this.catOpen + ':' + (this.group[this.catOpen] || 0); const tot = +pg.dataset.tot; this.pagina[k] = Math.max(0, Math.min(tot - 1, (this.pagina[k] || 0) + +pg.dataset.pg)); Audio.ui('click'); this.renderDrawer(); return; }
       const fb = e.target.closest('[data-f]');
       if (fb) { Audio.ui('click'); const k = this.catOpen + ':' + (this.group[this.catOpen] || 0); this.filtro[k] = this.filtro[k] === fb.dataset.f ? null : fb.dataset.f; this.renderDrawer(); return; }
       const t = e.target.closest('.tool');
@@ -166,7 +169,7 @@ export const UI = {
       Tools.set(Tools.tool && Tools.tool.id === tool.id ? null : tool);
     };
   },
-  filtro: {},
+  filtro: {}, pagina: {},
   findTool(id) { if (id === 'trator') return TRATOR; for (const c of this.cats) for (const g of c.groups) for (const t of g.items) if (t.id === id) return t; return null; },
   selectTool(id) {
     const tool = this.findTool(id);
@@ -181,35 +184,54 @@ export const UI = {
     this.renderDrawer();
   },
   toolInCat(tool, id) { const c = this.cats.find((q) => q.id === id); return !!c && c.groups.some((g) => g.items.includes(tool)); },
+  // A barra tem tamanho fixo: a mesma largura e altura em todas as categorias. Os itens ocupam
+  // um número fixo de vagas; as que sobram ficam como espaços vazios discretos e, se faltar espaço,
+  // os itens passam em páginas (setas), sem o painel crescer ou encolher.
+  slotsPorPagina() {
+    const dr = document.getElementById('drawer');
+    const w = dr.clientWidth || Math.min(1012, innerWidth - 20);
+    const SLOT = 92, GAP = 5, PAD = 14;
+    return Math.max(3, Math.floor((w - PAD + GAP) / (SLOT + GAP)));
+  },
   renderDrawer() {
     const dr = document.getElementById('drawer');
     for (const b of document.querySelectorAll('#cats .cat')) b.classList.toggle('on', b.dataset.c === 'trator' ? !!(Tools.tool && Tools.tool.tipo === 'trator') : b.dataset.c === this.catOpen);
     if (!this.catOpen) { dr.classList.add('hidden'); return; }
+    const novo = dr.classList.contains('hidden');
+    dr.classList.remove('hidden');
     const cat = this.cats.find((c) => c.id === this.catOpen);
     const gi = Math.min(this.group[cat.id] || 0, cat.groups.length - 1);
     const grp = cat.groups[gi];
+    const chave = cat.id + ':' + gi;
     dr.style.setProperty('--c', grp.cor || cat.cor);
-    let h = '';
-    if (cat.groups.length > 1) h += '<div class="dr-groups">' + cat.groups.map((g, k) => `<button data-g="${k}" class="${k === gi ? 'on' : ''}" style="--c:${g.cor || cat.cor}"><i></i>${g.nome}</button>`).join('') + '</div>';
+    let topo = '<div class="dr-groups">' + cat.groups.map((g, k) => `<button data-g="${k}" class="${k === gi ? 'on' : ''}" style="--c:${g.cor || cat.cor}"><i></i>${g.nome}</button>`).join('') + '</div>';
     // filtros (ex.: Energia | Água): um de cada vez; clicar de novo mostra tudo
-    let itens = grp.items;
+    let itens = grp.items, filtros = '';
     if (grp.filtros) {
-      const f = this.filtro[cat.id + ':' + gi] || null;
-      h += '<div class="dr-filtros">' + grp.filtros.map(([k, n, ic, cor]) => `<button data-f="${k}" class="${f === k ? 'on' : ''}" style="--c:${cor}">${ic}<span>${n}</span></button>`).join('') + `<span class="muted">${f ? 'Só ' + grp.filtros.find((q) => q[0] === f)[1].toLowerCase() : 'Água e energia: todos'}</span></div>`;
+      const f = this.filtro[chave] || null;
+      filtros = grp.filtros.map(([k, n, ic, cor]) => `<button data-f="${k}" class="${f === k ? 'on' : ''}" style="--c:${cor}">${ic}<span>${n}</span></button>`).join('');
       if (f) itens = itens.filter((t) => t.filtro === f);
     }
-    h += '<div class="dr-items">' + itens.map((t) => {
-      const sep = t.sec ? `<div class="dr-sep"><span>${t.sec}</span></div>` : '';
+    const N = this.slotsPorPagina();
+    const paginas = Math.max(1, Math.ceil(itens.length / N));
+    const pag = Math.min(this.pagina[chave] || 0, paginas - 1);
+    this.pagina[chave] = pag;
+    const pager = `<div class="dr-pag ${paginas > 1 ? '' : 'off'}"><button data-pg="-1" data-tot="${paginas}" ${pag === 0 ? 'disabled' : ''}>‹</button><span>${pag + 1}/${paginas}</span><button data-pg="1" data-tot="${paginas}" ${pag >= paginas - 1 ? 'disabled' : ''}>›</button></div>`;
+    let h = `<div class="dr-topo">${topo}<div class="dr-dir"><div class="dr-filtros">${filtros}</div>${pager}</div></div>`;
+    const vis = itens.slice(pag * N, pag * N + N);
+    h += `<div class="dr-items fixa" style="--n:${N}">` + vis.map((t) => {
       let lock = '';
       if (t.tipo === 'zone') lock = Objectives.zoneLocked(t.zone) || '';
-      if (t.model) { const r = Objectives.popReq(t.model); if (r > Pop.count) lock = `Precisa de ${fmtInt(r)} habitantes`; }
+      if (t.model) { const r = Objectives.popReq(t.model); if (r > Pop.count) lock = `Precisa de ${fmtInt(r)} hab.`; }
       const on = Tools.tool && Tools.tool.id === t.id;
       const pr = t.tipo === 'janela' ? 'Abrir' : t.preco ? fmtMoney(t.preco) + (t.unidade || '') : t.tipo === 'zone' ? 'Grátis' : '';
-      return sep + `<button class="tool ${on ? 'on' : ''} ${lock ? 'locked' : ''}" data-t="${t.id}" data-tip="${(t.desc || '').replace(/"/g, '&quot;')}" style="--c:${t.cor}"><div class="sw">${t.icon}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${pr}</div>`}</button>`;
-    }).join('') + '</div>';
+      return `<button class="tool ${on ? 'on' : ''} ${lock ? 'locked' : ''}" data-t="${t.id}" data-tip="${(t.desc || '').replace(/"/g, '&quot;')}" title="${t.nome.replace(/"/g, '&quot;')}" style="--c:${t.cor}"><div class="sw">${desenhoDe(t)}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${pr}</div>`}</button>`;
+    }).join('') + '<div class="tool vazio"></div>'.repeat(Math.max(0, N - vis.length)) + '</div>';
     dr.innerHTML = h;
-    dr.classList.remove('hidden');
+    if (!novo) dr.classList.add('troca');
+    requestAnimationFrame(() => dr.classList.remove('troca'));
   },
+  _resizeLigado: (addEventListener('resize', () => { const U2 = UI; if (U2 && U2.catOpen) U2.renderDrawer(); }), true),
   toolChanged(tool) {
     this.renderDrawer();
     const hint = document.getElementById('toolhint');

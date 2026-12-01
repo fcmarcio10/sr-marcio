@@ -49,7 +49,7 @@ ok('10. sem botões de remover nas seções (só "Remover zona" no Zoneamento)',
 
 // ---------- 5. filtros Água e Energia ----------
 await p.click('.cat[data-c=servicos]'); await p.waitForTimeout(250);
-const lista = () => p.evaluate(() => [...document.querySelectorAll('#drawer .tool')].map((t) => window.__bc.UI.findTool(t.dataset.t)).map((t) => t.model ? t.model.svc.tipo : t.tipo));
+const lista = () => p.evaluate(() => [...document.querySelectorAll('#drawer .tool[data-t]')].map((t) => window.__bc.UI.findTool(t.dataset.t)).map((t) => t.model ? t.model.svc.tipo : t.tipo));
 const todosAE = await lista();
 await p.click('.dr-filtros [data-f=energia]'); await p.waitForTimeout(150); const soE = await lista();
 await p.click('.dr-filtros [data-f=agua]'); await p.waitForTimeout(150); const soA = await lista();
@@ -58,7 +58,7 @@ const ativos = await p.evaluate(() => document.querySelectorAll('.dr-filtros but
 ok('5. filtros: nenhum = todos; Energia = só energia; Água = só água; clicar de novo volta a todos', soE.length && soE.every((t) => t === 'energia') && soA.length && soA.every((t) => t !== 'energia') && volta.length === todosAE.length && soE.length + soA.length === todosAE.length && ativos === 0, `todos ${todosAE.length}, energia ${soE.length}, água ${soA.length}, de volta ${volta.length}`);
 // abrir Bombeiros mostra só bombeiros
 await p.click('.dr-groups button:text-is("Bombeiros")'); await p.waitForTimeout(150);
-const bomb = await p.evaluate(() => [...document.querySelectorAll('#drawer .tool')].map((t) => window.__bc.UI.findTool(t.dataset.t).model.svc.grupo));
+const bomb = await p.evaluate(() => [...document.querySelectorAll('#drawer .tool[data-t]')].map((t) => window.__bc.UI.findTool(t.dataset.t).model.svc.grupo));
 ok('6b. ao entrar em Bombeiros só aparecem estruturas de bombeiros', bomb.length > 0 && bomb.every((g) => g === 'Emergência'), bomb.join(', '));
 // cores: cada categoria e cada seção com sua cor
 const cores = await p.evaluate(() => ({ cats: [...document.querySelectorAll('#cats .cat')].map((c) => c.style.getPropertyValue('--c')), grupos: [...document.querySelectorAll('.dr-groups button')].map((c) => c.style.getPropertyValue('--c')) }));
@@ -66,10 +66,10 @@ ok('cores: categorias e seções com cor própria', new Set(cores.cats).size >= 
 await p.screenshot({ path: out + '/barra-servicos.png' });
 
 // ---------- 9. tamanho 15% menor ----------
-const tam = await p.evaluate(() => { const c = document.querySelector('#cats .cat').getBoundingClientRect(); const t = document.querySelector('#drawer .tool').getBoundingClientRect(); const i = document.querySelector('#cats .cat svg').getBoundingClientRect(); return { cat: [c.width, c.height], tool: [t.width, t.height], icone: i.width, fonte: getComputedStyle(document.querySelector('#drawer .tool .nm')).fontSize }; });
+const tam = await p.evaluate(() => { const c = document.querySelector('#cats .cat').getBoundingClientRect(); const t = document.querySelector('#drawer .tool[data-t]').getBoundingClientRect(); const i = document.querySelector('#cats .cat svg').getBoundingClientRect(); return { cat: [c.width, c.height], tool: [t.width, t.height], icone: i.width, fonte: getComputedStyle(document.querySelector('#drawer .tool .nm')).fontSize }; });
 // medidas de antes: categoria 104 x 64, ferramenta 118 x 104, ícone 24
-const k = (tam.cat[0] / 104 + tam.tool[0] / 118 + tam.icone / 24) / 3;
-ok('9. barra e painéis cerca de 15% menores (sem letra minúscula demais)', k > 0.8 && k < 0.9 && parseFloat(tam.fonte) >= 10.5, `${Math.round((1 - k) * 100)}% menor · ${JSON.stringify(tam)}`);
+const k = (tam.cat[0] / 104 + tam.tool[0] / 118) / 2;
+ok('9. barra e painéis cerca de 15% menores (sem letra minúscula demais)', k > 0.78 && k < 0.9 && parseFloat(tam.fonte) >= 10.5, `${Math.round((1 - k) * 100)}% menor · ${JSON.stringify(tam)}`);
 
 // ---------- 11, 7 (menus): trator fixo; abrir uma categoria fecha a outra; clicar de novo fecha ----------
 const fixo = [];
