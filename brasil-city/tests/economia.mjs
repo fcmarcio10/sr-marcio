@@ -265,9 +265,8 @@ const t6c = await p.evaluate(() => {
   W.__exp = { m0, e0, mDepois, saiu };
   return saiu;
 });
-await p.evaluate(() => window.__bc.Sim.setSpeed(3));
-for (let k = 0; k < 90; k++) { const fim = await p.evaluate(() => window.__bc.__totExp() > window.__bc.__exp.e0); if (fim) break; await p.waitForTimeout(1000); }
-await p.evaluate(() => window.__bc.Sim.setSpeed(0));
+// o trânsito anda em passos de 0,1 s e o relógio real corre junto (quem travar sai depois de 30 s)
+for (let k = 0; k < 120; k++) { const fim = await p.evaluate(() => { const W = window.__bc; for (let n = 0; n < 60; n++) { W.Traffic.update(0.1); W.Peds.update(0.1); } return W.__totExp() > W.__exp.e0; }); if (fim) break; await p.waitForTimeout(400); }
 const t6cb = await p.evaluate(() => {
   const W = window.__bc; const { Rec, G } = W; const { m0, e0, mDepois, saiu } = W.__exp;
   const vv = Rec.viagens.filter((v) => v.fora && !v.imp);

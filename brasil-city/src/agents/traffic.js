@@ -625,8 +625,9 @@ export const Traffic = {
     if (v.stuck > 40 && !v.rerouted) { v.rerouted = true; this.reroute(v, false); }
     // parado há mais de 30 segundos de verdade (relógio real, não o do jogo): sai da rua.
     // Ônibus no ponto (dwell), carro estacionando e veículo de serviço segurando a posição não contam.
+    // Sinal vermelho conta: nenhum sinal fica fechado 30 s de verdade, então quem espera isso está num travamento.
     if (v.speed > 0.5) v.paradoReal = 0;
-    else if (!v.waitRed && !v.hold) v.paradoReal = (v.paradoReal || 0) + (this.realDtPasso || 0);
+    else if (!v.hold) v.paradoReal = (v.paradoReal || 0) + (this.realDtPasso || 0);
     if (v.paradoReal > PARADO_MAX) { this.stats.despawnedStuck++; const mt = this.stats.motivos || (this.stats.motivos = {}); const k = (v.why || 'fila') + (v.blocker ? ':' + (v.blocker.why || 'x') : ''); mt[k] = (mt[k] || 0) + 1; v.removendo = true; v.removidoEm = performance.now(); v.fade = 1; this.release(v, true); v.dead = false; }
   },
   advance(v) {
