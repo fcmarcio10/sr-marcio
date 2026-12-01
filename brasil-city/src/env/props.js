@@ -9,6 +9,7 @@ import { conn, isIntersection, effectiveCtrl, CTRL_SIGNAL, CTRL_STOP, isBridge, 
 import { roadSurfaceH } from '../roads/roadmesh.js';
 import { Inter, interAt, signalState } from '../agents/traffic.js';
 import { hash2 } from '../core/util.js';
+import { Luzes } from './luzes.js';
 
 const H = TILE / 2;
 // ---------- árvores ----------
@@ -312,10 +313,12 @@ export const Props = {
       if (n >= pm.instanceMatrix.count) break;
       const y = roadSurfaceH(lx, lz);
       _o.position.set(lx, y + 0.25, lz); _o.rotation.set(0, 0, 0); _o.scale.set(19, 1, 19); _o.updateMatrix(); pm.setMatrixAt(n, _o.matrix);
-      _o.position.set(lx, y + h - 0.1, lz); _o.scale.set(1, 0.5, 1); _o.updateMatrix(); bm.setMatrixAt(n, _o.matrix);
+      _o.position.set(lx, y + h - 0.1, lz); _o.scale.set(1.1, 0.45, 1.1); _o.updateMatrix(); bm.setMatrixAt(n, _o.matrix);
       n++;
     }
-    pm.count = this.settings.lightDecals ? n : 0; bm.count = n;
+    // a mancha de luz agora é o mapa de luz (acompanha o relevo); as placas planas ficam desligadas
+    pm.count = 0; bm.count = n;
+    Luzes.update(this.settings.lightDecals ? this.lampPos : []);
     pm.instanceMatrix.needsUpdate = true; bm.instanceMatrix.needsUpdate = true;
     // fios
     const geo = new THREE.BufferGeometry();

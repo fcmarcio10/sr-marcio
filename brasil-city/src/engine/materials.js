@@ -21,7 +21,9 @@ export const U = {
   uDetail: { value: 2 },        // qualidade das texturas 0..2
   uWaterQ: { value: 2 },
   uHover: { value: new THREE.Vector4(-1, -1, -1, -1) },
-  uHoverColor: { value: new THREE.Color(1, 1, 1) }
+  uHoverColor: { value: new THREE.Color(1, 1, 1) },
+  uLampMap: { value: null },    // luz dos postes (env/luzes.js)
+  uLampK: { value: 1 }
 };
 
 function makeDataTex() {
@@ -33,16 +35,20 @@ function makeDataTex() {
 }
 U.uOverlay.value = makeDataTex();
 U.uZones.value = makeDataTex();
+U.uLampMap.value = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); U.uLampMap.value.needsUpdate = true;
 
 const COMMON_FN = /* glsl */`
 uniform float uNight; uniform float uDay; uniform float uTime; uniform sampler2D uOverlay; uniform float uOverlayOn;
 uniform vec2 uWorld; uniform float uCloud; uniform vec2 uWindOff; uniform float uDetail; uniform float uRain;
+uniform sampler2D uLampMap; uniform float uLampK;
 float hsh(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float vnoise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);
   float a=hsh(i), b=hsh(i+vec2(1,0)), c=hsh(i+vec2(0,1)), d=hsh(i+vec2(1,1));
   return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }
 float fbm3(vec2 p){ return vnoise(p)*0.55 + vnoise(p*2.1+3.1)*0.3 + vnoise(p*4.3+7.7)*0.15; }
 vec2 worldUV(vec2 xz){ return (xz + uWorld.y) / uWorld.x; }
+// luz dos postes no ponto (cor quente), só de noite
+vec3 lampAt(vec2 xz){ return texture2D(uLampMap, worldUV(xz)).rgb * uNight * uLampK; }
 // sombra das nuvens passando pelo chão
 float cloudShade(vec2 xz){
   if (uCloud < 0.05) return 1.0;
@@ -64,10 +70,11 @@ vec3 bumpN(vec3 sp, vec3 sn, float h, float k){
 // ---------- Construções ----------
 // aSurf: 0 reboco, 1 telha cerâmica, 2 laje/concreto, 3 tijolo, 4 metal/telha metálica, 5 vidro,
 //        6 madeira, 7 grama, 8 água de piscina, 9 asfalto/piso de estacionamento, 10 pedra/piso
-export function makeBuildingMaterial() {
+export function makeBuildingMaterial(map = null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02 });
+  if (map) { m.map = map; m.roughness = 0.7; }
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uNight: U.uNight, uDay: U.uDay, uTime: U.uTime, uOverlay: U.uOverlay, uOverlayOn: U.uOverlayOn, uWorld: U.uWorld, uCloud: U.uCloud, uWindOff: U.uWindOff, uDetail: U.uDetail, uRain: U.uRain });
+    Object.assign(sh.uniforms, { uNight: U.uNight, uDay: U.uDay, uTime: U.uTime, uOverlay: U.uOverlay, uOverlayOn: U.uOverlayOn, uWorld: U.uWorld, uCloud: U.uCloud, uWindOff: U.uWindOff, uDetail: U.uDetail, uRain: U.uRain, uLampMap: U.uLampMap, uLampK: U.uLampK });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aWin; attribute vec4 aInfo; attribute float aSurf;
@@ -117,7 +124,23 @@ export function makeBuildingMaterial() {
               gRough = 0.6; gMetal = max(tube, diag) * 0.5;
             }
           }
-          if (dq > 0.5) {
+          if (sf == 11) {
+            // modelo pronto com textura: vidros detectados pela cor (azulados) acendem à noite
+            vec3 c = diffuseColor.rgb;
+            float isGlass = step(0.12, (c.g - c.r) / max(c.b, 0.02)) * step(0.3, c.b) * step(0.12, c.b - c.r) * (vert ? 1.0 : 0.0);
+            if (isGlass > 0.5) {
+              float seedR = floor(vInfo.x + 0.5);
+              vec3 cell = floor(vec3(vLoc.x / 2.6, vLoc.y / 3.1, vLoc.z / 2.6));
+              float r = hsh(cell.xy * 1.7 + cell.zy * 3.1 + vec2(mod(seedR, 89.0) * 1.37, floor(seedR / 89.0) * 2.11));
+              float lit = step(r, 0.55) * uNight;
+              if (state > 0.5 && state < 1.5) lit = 0.0;
+              if (state > 2.5 && state < 3.5) lit = 0.0;
+              vec3 warm = mix(vec3(1.0,0.76,0.42), vec3(0.82,0.9,1.0), step(0.65, hsh(cell.xz + 3.1)));
+              diffuseColor.rgb = mix(c * (1.0 - uNight * 0.7), warm * 0.25, lit);
+              gEmis = warm * lit * (0.85 + 0.3 * hsh(cell.xy + 7.0));
+              gRough = 0.06; gMetal = 0.6;
+            } else gRough = 0.75;
+          } else if (dq > 0.5) {
             if (sf == 1) {
               // telha cerâmica: fileiras, canal curvo, telhas mais claras/escuras, limo
               vec2 nh = normalize(vNl.xz + 1e-4);
@@ -252,9 +275,11 @@ export function makeBuildingMaterial() {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (gBump > 0.0) normal = bumpN(-vViewPosition, normal, gH, gBump * (uDetail > 1.5 ? 1.0 : 0.5));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += gEmis;`);
+        totalEmissiveRadiance += gEmis;
+        // luz dos postes batendo no pé das paredes e no chão do lote
+        totalEmissiveRadiance += diffuseColor.rgb * lampAt(vWPb.xz) * 1.25 * (1.0 - smoothstep(0.5, 11.0, vLoc.y));`);
   };
-  m.customProgramCacheKey = () => 'bld3';
+  m.customProgramCacheKey = () => map ? 'bld3t' : 'bld3';
   return m;
 }
 
@@ -263,7 +288,7 @@ export function makeTerrainMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uNight: U.uNight, uDay: U.uDay, uTime: U.uTime, uOverlay: U.uOverlay, uOverlayOn: U.uOverlayOn, uWorld: U.uWorld,
-      uZones: U.uZones, uZoneOn: U.uZoneOn, uGridOn: U.uGridOn, uHover: U.uHover, uHoverColor: U.uHoverColor, uRain: U.uRain, uCloud: U.uCloud, uWindOff: U.uWindOff, uDetail: U.uDetail });
+      uZones: U.uZones, uZoneOn: U.uZoneOn, uGridOn: U.uGridOn, uHover: U.uHover, uHoverColor: U.uHoverColor, uRain: U.uRain, uCloud: U.uCloud, uWindOff: U.uWindOff, uDetail: U.uDetail, uLampMap: U.uLampMap, uLampK: U.uLampK });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz;');
@@ -328,7 +353,9 @@ export function makeTerrainMaterial() {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.55, uRain);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if (uDetail > 0.5) normal = bumpN(-vViewPosition, normal, tH, 0.05);`);
+        if (uDetail > 0.5) normal = bumpN(-vViewPosition, normal, tH, 0.05);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += (diffuseColor.rgb * 0.85 + 0.01) * lampAt(vWP.xz);`);
   };
   m.customProgramCacheKey = () => 'ter3';
   return m;
@@ -340,7 +367,7 @@ export function makeTerrainMaterial() {
 export function makeRoadMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uNight: U.uNight, uDay: U.uDay, uTime: U.uTime, uOverlay: U.uOverlay, uOverlayOn: U.uOverlayOn, uWorld: U.uWorld, uRain: U.uRain, uCloud: U.uCloud, uWindOff: U.uWindOff, uDetail: U.uDetail, uRainFall: U.uRainFall });
+    Object.assign(sh.uniforms, { uNight: U.uNight, uDay: U.uDay, uTime: U.uTime, uOverlay: U.uOverlay, uOverlayOn: U.uOverlayOn, uWorld: U.uWorld, uRain: U.uRain, uCloud: U.uCloud, uWindOff: U.uWindOff, uDetail: U.uDetail, uRainFall: U.uRainFall, uLampMap: U.uLampMap, uLampK: U.uLampK });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aMat; varying float vMat; varying vec3 vWP;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMat = aMat; vWP = (modelMatrix * vec4(transformed,1.0)).xyz;');
@@ -428,7 +455,9 @@ export function makeRoadMaterial() {
           float tt = fract(uTime*1.3 + hsh(c)*7.0);
           float ring = sin((length(f) - tt*0.5)*40.0) * (1.0 - tt) * step(length(f), tt*0.5+0.05);
           normal = bumpN(-vViewPosition, normal, ring, 0.004 * uRainFall);
-        }`);
+        }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += (diffuseColor.rgb * 1.7 + 0.035) * lampAt(vWP.xz) * (1.0 + puddle * 1.5 + uRain * 0.5);`);
   };
   m.customProgramCacheKey = () => 'road3';
   return m;
@@ -480,9 +509,40 @@ export function makeWaterMaterial(color) {
   return m;
 }
 
+// Faz qualquer material padrão receber a luz dos postes (e a sombra das nuvens) pela posição no mundo.
+// alt: força relativa (10 = normal)
+export function lampify(m, alt = 10, key = 'l') {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    Object.assign(sh.uniforms, { uLampMap: U.uLampMap, uLampK: U.uLampK, uNight: U.uNight, uWorld: U.uWorld });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLW;')
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+        {
+          vec4 lw = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            lw = instanceMatrix * lw;
+          #endif
+          vLW = (modelMatrix * lw).xyz;
+        }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vLW; uniform sampler2D uLampMap; uniform float uLampK; uniform float uNight; uniform vec2 uWorld;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          vec3 lp = texture2D(uLampMap, (vLW.xz + uWorld.y) / uWorld.x).rgb * uNight * uLampK;
+          totalEmissiveRadiance += diffuseColor.rgb * lp * ${(alt / 10).toFixed(2)};
+        }`);
+  };
+  const pk = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => '';
+  m.customProgramCacheKey = () => pk() + '|lamp' + key + alt;
+  return m;
+}
+
 // Material simples com cor por vértice (props, pessoas)
 export function makeVCMaterial(opts = {}) {
-  return new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.7, metalness: 0.05 }, opts));
+  return lampify(new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.7, metalness: 0.05 }, opts)), 12, 'vc');
 }
 
 // Árvores e vegetação balançando com o vento
@@ -511,12 +571,50 @@ export function makeTreeMaterial() {
         roughnessFactor = mix(roughnessFactor, 0.45, uRain);`);
   };
   m.customProgramCacheKey = () => 'tree2';
-  return m;
+  return lampify(m, 9, 'tr');
 }
 
 // Pintura de carro (verniz que reflete o céu)
 export function makeCarMaterial() {
-  return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, envMapIntensity: 1.2 });
+  return lampify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, envMapIntensity: 1.2 }), 13, 'car');
+}
+
+// Carro com textura (modelos prontos): cada carro troca a cor da pintura por um giro de matiz próprio
+// (aHue, por instância); faróis, vidros, pneus e partes cinza não mudam.
+export function makeTexCarMaterial(map) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.25, envMapIntensity: 1.1 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aHue; varying float vHue;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHue = aHue;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vHue;
+        vec3 hueRot(vec3 c, float a){
+          const vec3 k = vec3(0.57735);
+          float ca = cos(a);
+          return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - ca);
+        }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          vec3 c = diffuseColor.rgb;
+          float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+          float sat = mx > 0.001 ? (mx - mn) / mx : 0.0;
+          // pintura: cor forte e não muito clara (faróis amarelos claros ficam como estão)
+          float paint = smoothstep(0.35, 0.55, sat) * (1.0 - smoothstep(0.75, 0.95, mx * (1.0 - sat * 0.3)));
+          if (vHue > 0.001) {
+            vec3 h = hueRot(c, vHue * 6.2832);
+            // alguns carros saem em prata, preto ou branco (as cores mais comuns no Brasil)
+            float g = dot(c, vec3(0.3, 0.59, 0.11));
+            if (vHue > 0.62 && vHue < 0.74) h = vec3(g * 0.9 + 0.08);
+            else if (vHue >= 0.74 && vHue < 0.86) h = vec3(g * 0.25 + 0.02);
+            else if (vHue >= 0.86) h = vec3(min(1.0, g * 1.3 + 0.35));
+            diffuseColor.rgb = mix(c, h, paint);
+          }
+        }`);
+  };
+  m.customProgramCacheKey = () => 'tcar1';
+  return lampify(m, 13, 'tc');
 }
 
 export function makeGlowMaterial() {

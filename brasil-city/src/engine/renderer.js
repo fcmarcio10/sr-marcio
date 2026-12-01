@@ -177,7 +177,7 @@ export function applyGraphics(settings) {
 
 const cDayTop = new THREE.Color(0x2f72c8), cDayHor = new THREE.Color(0xbcd6ee);
 const cDuskTop = new THREE.Color(0x283670), cDuskHor = new THREE.Color(0xf29457);
-const cNightTop = new THREE.Color(0x02050f), cNightHor = new THREE.Color(0x0c1830);
+const cNightTop = new THREE.Color(0x050a1c), cNightHor = new THREE.Color(0x1c2a46);
 const cStormTop = new THREE.Color(0x4a5058), cStormHor = new THREE.Color(0x7a8088);
 const tmpA = new THREE.Color(), tmpB = new THREE.Color(), tmpC = new THREE.Color();
 
@@ -207,11 +207,11 @@ export function updateSky(minute, focus, region, W, camDist) {
   if (!sunUp) sunCol.setRGB(0.5, 0.62, 0.95);
   R.sun.color.copy(sunCol);
   const covK = 1 - cloud * 0.72;
-  R.sun.intensity = (sunUp ? lerp(0.35, 3.0, dayK) * covK : 0.22 * (1 - cloud * 0.6));
+  R.sun.intensity = (sunUp ? lerp(0.35, 3.0, dayK) * covK : 0.6 * (1 - cloud * 0.55));
   const envOn = R.settings.reflections !== 'off';
-  R.hemi.intensity = lerp(0.18, envOn ? 0.45 : 0.95, dayK) * (1 + cloud * 0.25);
-  R.hemi.color.setRGB(lerp(0.35, 0.82, dayK), lerp(0.42, 0.89, dayK), lerp(0.72, 1.0, dayK));
-  R.hemi.groundColor.setRGB(lerp(0.08, 0.36, dayK), lerp(0.08, 0.32, dayK), lerp(0.12, 0.25, dayK));
+  R.hemi.intensity = lerp(0.48, envOn ? 0.45 : 0.95, dayK) * (1 + cloud * 0.25);
+  R.hemi.color.setRGB(lerp(0.42, 0.82, dayK), lerp(0.5, 0.89, dayK), lerp(0.85, 1.0, dayK));
+  R.hemi.groundColor.setRGB(lerp(0.16, 0.36, dayK), lerp(0.13, 0.32, dayK), lerp(0.14, 0.25, dayK));
   // relâmpago
   R.flashLight.intensity = W.flash * 3.5;
 
@@ -233,7 +233,7 @@ export function updateSky(minute, focus, region, W, camDist) {
   const base = (reg.fogDay || 0.0012) * 0.17;
   const dens = base * (1 + rain * 3.2 + W.fog * 9 + (1 - dayK) * 0.2) / Math.max(0.6, Math.min(1.6, (camDist || 400) / 600));
   R.scene.fog.density = fogOn ? dens : (rain > 0.3 || W.fog > 0.4 ? dens * 0.6 : 0.00004);
-  R.renderer.toneMappingExposure = lerp(1.3, 1.02, dayK) * (1 + W.flash * 0.5);
+  R.renderer.toneMappingExposure = lerp(1.6, 1.02, dayK) * (1 + W.flash * 0.5);
   U.uRain.value = W.wet;
   U.uRainFall.value = rain;
   // reflexos do ambiente (refeitos quando a luz muda)
@@ -245,7 +245,7 @@ export function updateSky(minute, focus, region, W, camDist) {
     R.scene.environment = R.envRT.texture;
     if (old) old.dispose();
   }
-  R.scene.environmentIntensity = envOn ? lerp(0.12, 1.0, dayK) * (1 - cloud * 0.3) : 0;
+  R.scene.environmentIntensity = envOn ? lerp(0.3, 1.0, dayK) * (1 - cloud * 0.3) : 0;
   if (R.passes.bloom) R.passes.bloom.strength = lerp(0.55, 0.15, dayK) * (R.settings.lighting === 'alta' ? 1 : 0.7);
   if (R.passes.dof) { R.passes.dof.uniforms.focus.value = camDist || 400; R.passes.dof.uniforms.aperture.value = 0.00003 / Math.max(0.2, (camDist || 400) / 600); }
 }

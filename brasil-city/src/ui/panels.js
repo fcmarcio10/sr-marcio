@@ -451,6 +451,7 @@ export const Windows = {
       h += '<div class="kv">';
       h += '<div>Mover a câmera</div><div>W A S D, setas, ou botão do meio</div><div>Girar e inclinar</div><div>Botão direito + arrastar, Q / E, R / F</div><div>Aproximar</div><div>Roda do mouse, + / -</div><div>Vista de cima</div><div>Tecla V</div><div>Centralizar na cidade</div><div>Tecla Home</div><div>Velocidade</div><div>Espaço pausa, 1, 2, 3</div><div>Girar construção</div><div>Tecla T</div><div>Confirmar demolição</div><div>Enter</div><div>Cancelar ferramenta</div><div>Esc ou botão direito</div>';
       h += '</div>';
+      h += '<div class="sec">Créditos</div><div class="sub">Carros e parte dos prédios comerciais: modelos 3D de Kenney (kenney.nl), licença CC0 (domínio público). Efeitos sonoros: ElevenLabs e sintetizados no jogo. Fonte: Barlow (licença OFL). O resto foi desenhado pelo próprio jogo.</div>';
     }
     h += '<div class="row" style="margin-top:14px"><button class="btn" data-act="reset">Restaurar padrão</button></div>';
     return [h, 'w-config'];

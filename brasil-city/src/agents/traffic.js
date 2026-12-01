@@ -7,11 +7,21 @@ import { Roads, conn, oneWay, isIntersection, effectiveCtrl, CTRL_SIGNAL, CTRL_S
 import { findPath, Net } from '../roads/pathfinding.js';
 import { roadSurfaceH } from '../roads/roadmesh.js';
 import { VTYPES, WHEELS, buildVehicleGeometry, buildWheelGeometry } from './vehmodels.js';
-import { makeVCMaterial, makeCarMaterial } from '../engine/materials.js';
+import { makeVCMaterial, makeCarMaterial, makeTexCarMaterial } from '../engine/materials.js';
+import { Modelos } from '../assets/modelos.js';
 import { Weather } from '../env/weather.js';
 import { U } from '../engine/materials.js';
 
 const H = TILE / 2;
+// modelos prontos (Kenney Car Kit, CC0) de cada tipo; a moto e o ônibus continuam desenhados no código
+const MODEL_OF = {
+  popular: ['hatchback_sports', 'sedan', 'sedan_sports'], sedan: ['sedan', 'sedan_sports', 'taxi'], suv: ['suv', 'suv_luxury'],
+  picape: ['truck', 'truck_flat'], van: ['van'], entrega: ['delivery_van', 'delivery_flat'], caminhao: ['delivery_van'],
+  policia: ['police_car'], ambulancia: ['ambulance'], bombeiros: ['firetruck'], lixo: ['garbage_truck']
+};
+const PAINT = { popular: 1, sedan: 1, suv: 1, picape: 1, van: 1, entrega: 1 };
+// proporção altura/largura (os modelos prontos são mais "gordinhos"; esticamos para o tamanho real)
+const ALT = { caminhao: 1.25, entrega: 1.1, lixo: 1.1, bombeiros: 1.05, ambulancia: 1.05 };
 const ANG = [-Math.PI / 2, 0, Math.PI / 2, Math.PI]; // ângulo de cada lado (x,z)
 
 export function dirBetween(a, b) {
@@ -220,20 +230,51 @@ export const Traffic = {
     this.scene = scene; this.settings = settings;
     this.clear();
     for (const m of Object.values(this.meshes)) { scene.remove(m); m.dispose(); }
+    this.meshes = {};
     if (this.glow) { scene.remove(this.glow); scene.remove(this.cones); }
     if (this.wheelMesh) { scene.remove(this.wheelMesh); this.wheelMesh.dispose(); }
     this.meshes = {};
     this.stats = { spawned: 0, arrived: 0, despawnedStuck: 0, rerouted: 0, totalTime: 0, freeTime: 0 };
     const mat = makeCarMaterial();
+    this.gInfo = {};
     for (const t of Object.keys(VTYPES)) {
-      const g = buildVehicleGeometry(t);
       const cap = t === 'popular' || t === 'sedan' ? 400 : t === 'onibus' ? 120 : 160;
+      const glb = Modelos.ok ? (MODEL_OF[t] || []).filter((n) => Modelos.has(n)) : [];
+      if (glb.length) {
+        const tmat = this.tmat || (this.tmat = makeTexCarMaterial(Modelos.tex));
+        for (const n of glb) {
+          const key = 'g:' + n + ':' + t;
+          if (this.meshes[key]) continue;
+          const d = Modelos.get(n), VT = VTYPES[t];
+          const sz = VT.len / d.size.z, sx = VT.w / d.size.x * 1.04, sy = sx * (ALT[t] || 0.97);
+          const g = d.body.clone(); g.translate(0, -d.min.y, 0); g.scale(sx, sy, sz);
+          const c2 = Math.round(cap / glb.length) + 40;
+          const m = new THREE.InstancedMesh(g, tmat, c2);
+          m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          const hue = new THREE.InstancedBufferAttribute(new Float32Array(c2), 1); hue.setUsage(THREE.DynamicDrawUsage);
+          g.setAttribute('aHue', hue); m.userData.hue = hue;
+          m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
+          scene.add(m);
+          this.meshes[key] = m;
+          this.gInfo[key] = { sx, sy, sz, wheels: d.wheels.map((w) => ({ x: w.x * sx, y: (w.y - d.min.y) * sy, z: w.z * sz, r: w.r * sy, left: w.left })) };
+        }
+        continue;
+      }
+      const g = buildVehicleGeometry(t);
       const m = new THREE.InstancedMesh(g, mat, cap);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
       m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false;
       scene.add(m);
       this.meshes[t] = m;
+    }
+    // rodas dos modelos prontos (uma roda de referência, com a textura deles)
+    if (this.gWheel) { scene.remove(this.gWheel); this.gWheel.dispose(); this.gWheel = null; }
+    if (Modelos.ok && Modelos.wheelGeo) {
+      const gw = new THREE.InstancedMesh(Modelos.wheelGeo, this.wmat || (this.wmat = makeTexCarMaterial(Modelos.tex)), 6000);
+      gw.geometry.setAttribute('aHue', new THREE.InstancedBufferAttribute(new Float32Array(6000), 1));
+      gw.instanceMatrix.setUsage(THREE.DynamicDrawUsage); gw.count = 0; gw.frustumCulled = false; gw.castShadow = false;
+      scene.add(gw); this.gWheel = gw;
     }
     // rodas separadas, que giram conforme o carro anda
     const wm = new THREE.InstancedMesh(buildWheelGeometry(), makeVCMaterial({ roughness: 0.7, metalness: 0.2 }), 5200);
@@ -259,6 +300,41 @@ export const Traffic = {
     this.list = []; Inter.clear(); interVer = -1; this.grid.clear();
   },
   // cria um veículo com rota de 'from' (lote de via) até 'to'
+  // escolhe a faixa mais livre à frente (com folga: só troca se valer a pena e se a faixa do lado estiver vazia)
+  freeLane(v, path, k, n, cur) {
+    if (v.speed < 3 || v.type === 'onibus' || v.type === 'caminhao' || v.type === 'lixo' || v.siren) return cur;
+    if ((this.clock || 0) - (v.lastChg ?? -99) < 8) return cur;
+    // perto de cruzamento não troca (ali a faixa é escolhida pela conversão)
+    for (let q = k + 1; q <= Math.min(path.length - 1, k + 3); q++) if (isIntersection(path[q])) return cur;
+    if (k + 3 >= path.length) return cur;
+    const score = new Float32Array(n);
+    const hx = v.hx, hz = v.hz;
+    for (let q = k + 1; q <= Math.min(path.length - 1, k + 3); q++) {
+      const l = this.grid.get(path[q]);
+      if (!l) continue;
+      for (const o of l) {
+        if (o === v || o.dead || o.lane >= n || o.hx * hx + o.hz * hz < 0.7) continue;
+        score[o.lane] += o.speed < 2 ? 3 : o.speed < v.speed * 0.6 ? 2 : 0.4;
+      }
+    }
+    let best = cur;
+    for (let a = 0; a < n; a++) if (score[a] < score[best] - 2.9 && score[a] < 1) best = a;
+    if (best === cur) return cur;
+    // tem alguém na faixa de destino ao lado ou logo atrás? então espera
+    for (const t of [path[k], path[k + 1]]) {
+      const l = this.grid.get(t);
+      if (!l) continue;
+      for (const o of l) if (o !== v && !o.dead && o.lane === best && o.hx * hx + o.hz * hz > 0.7 && Math.hypot(o.x - v.x, o.z - v.z) < 22) return cur;
+    }
+    v.lastChg = this.clock || 0;
+    return best;
+  },
+  // qual modelo pronto usar para um tipo (varia pelo número do veículo)
+  modelKey(type, id) {
+    const list = (MODEL_OF[type] || []).filter((n) => this.meshes['g:' + n + ':' + type]);
+    if (!list.length) return type;
+    return 'g:' + list[(id * 7 + 3) % list.length] + ':' + type;
+  },
   spawn(type, from, to, opts = {}) {
     if (from < 0 || to < 0 || from === to) return null;
     let path = opts.path || findPath(from, to);
@@ -272,6 +348,8 @@ export const Traffic = {
       park: opts.park !== false, fade: 1, t0: performance.now(), free: 0, born: G.minute, stopWait: 0, roundEnter: 0, mission: opts.mission || null, line: opts.line || null, passengers: opts.passengers || 0,
       drv: 0.9 + Math.random() * 0.18, odo: 0, brake: 0, pitch: 0
     };
+    v.mk = this.modelKey(type, v.id);
+    v.hue = PAINT[type] && !(v.mk === 'g:taxi') ? 0.02 + Math.random() * 0.97 : 0;
     // não nasce em cima de outro
     const firstSeg = this.makeSeg(v, 0);
     const p = segAt(firstSeg, 0, [0, 0, 0, 0]);
@@ -304,6 +382,11 @@ export const Traffic = {
         else if (dOut === (dIn + 3) % 4 || dOut === OPP[dIn]) idx2 = 0;
         else idx2 = lanes.length > 1 ? ((v.id + k) % 2 ? lanes.length - 1 : lanes.length - 2) : 0;
       } else if (lanes.length > 1 && k2 >= path.length - 1) idx2 = lanes.length - 1;
+      else if (lanes.length > 1 && !isIntersection(i) && !isIntersection(nxt)) {
+        // ultrapassagem: se a faixa da frente está lenta ou parada e a outra está livre, troca de faixa
+        const best = this.freeLane(v, path, k, lanes.length, idx2);
+        if (best !== idx2) { v.sigSide = best > idx2 ? 1 : -1; v.sigUntil = (this.clock || 0) + 3.2; idx2 = best; this.stats.lanechg = (this.stats.lanechg || 0) + 1; }
+      }
       idx2 = Math.max(0, Math.min(lanes.length - 1, idx2));
       v.lane = idx2;
       offOut = lanes[idx2];
@@ -578,15 +661,16 @@ export const Traffic = {
     const counts = {};
     for (const t in this.meshes) counts[t] = 0;
     const night = U.uNight.value;
-    let gl = 0, cn = 0, wn = 0;
+    let gl = 0, cn = 0, wn = 0, gw = 0;
     const drawD2 = (this.settings.drawDist * 0.8) ** 2;
     const wheelD2 = Math.min(700, this.settings.drawDist * 0.35) ** 2;
     const glowOn = night > 0.05;
     for (const v of this.list) {
       const dx = v.x - camPos.x, dz = v.z - camPos.z;
       if (dx * dx + dz * dz > drawD2) continue;
-      const m = this.meshes[v.type];
-      const k = counts[v.type];
+      if (!v.mk || !this.meshes[v.mk]) v.mk = this.modelKey(v.type, v.id);
+      const m = this.meshes[v.mk];
+      const k = counts[v.mk];
       if (k >= m.instanceMatrix.count) continue;
       const y = roadSurfaceH(v.x, v.z) + 0.02;
       v.y = y;
@@ -605,9 +689,22 @@ export const Traffic = {
       _o.scale.set(sc, sc, sc);
       _o.updateMatrix();
       m.setMatrixAt(k, _o.matrix);
-      m.setColorAt(k, v.color);
-      counts[v.type] = k + 1;
-      if (near && wn < 5150 && !v.parking) {
+      if (m.userData.hue) m.userData.hue.setX(k, v.hue || 0); else m.setColorAt(k, v.color);
+      counts[v.mk] = k + 1;
+      const GI = this.gInfo[v.mk];
+      if (GI && near && gw < 5980 && !v.parking) {
+        // rodas dos modelos prontos: giram com a distância andada; as dianteiras viram um pouco na curva
+        for (const w of GI.wheels) {
+          const ang = (v.odo || 0) / w.r;
+          _w.position.set(w.x, w.y, w.z);
+          _w.rotation.set(w.left ? -ang : ang, w.left ? Math.PI : 0, 0, 'YXZ');
+          const ks = w.r / Modelos.wheelR;
+          _w.scale.set(GI.sx, ks, ks);
+          _w.updateMatrix();
+          _m2.multiplyMatrices(_o.matrix, _w.matrix);
+          this.gWheel.setMatrixAt(gw++, _m2);
+        }
+      } else if (!GI && near && wn < 5150 && !v.parking) {
         const W = WHEELS[v.type];
         const ang = -(v.odo / W.r);
         for (const az of W.axles) for (const sx of W.w ? [-1, 1] : [0]) {
@@ -632,6 +729,16 @@ export const Traffic = {
           }
         }
       }
+      // seta: na conversão e na troca de faixa (pisca do lado certo)
+      let sig = 0;
+      if (v.sigUntil > (this.clock || 0)) sig = v.sigSide;
+      else if (v.nseg && v.nseg.inter && v.nseg.inSide >= 0 && v.nseg.outSide >= 0 && v.seg.len - v.s < 28) sig = turnSide(v.nseg);
+      else if (v.seg.inter && v.seg.inSide >= 0 && v.seg.outSide >= 0) sig = turnSide(v.seg);
+      if (sig && !hazard && gl < 2380 && (performance.now() / 400 | 0) % 2 === 0 && dx * dx + dz * dz < wheelD2 * 1.5) {
+        const fx = v.hx, fz = v.hz, rx = -fz * sig, rz = fx * sig, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.08;
+        setGlow(this.glow, gl++, v.x + fx * L + rx * W2, y + 0.6, v.z + fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
+        setGlow(this.glow, gl++, v.x - fx * L + rx * W2, y + 0.7, v.z - fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
+      }
       // luzes
       if (glowOn && gl < 2390 && !v.parking) {
         const fx = v.hx, fz = v.hz, rx = -fz, rz = fx;
@@ -643,7 +750,7 @@ export const Traffic = {
         }
         if (this.settings.lightDecals && cn < 790) {
           _o.position.set(v.x + fx * L, y + 0.12, v.z + fz * L);
-          _o.rotation.set(0, yaw, 0); _o.scale.set(5.5, 1, 13); _o.updateMatrix();
+          _o.rotation.set(0, yaw, 0); _o.scale.set(4.2, 1, 9); _o.updateMatrix();
           this.cones.setMatrixAt(cn++, _o.matrix);
         }
       }
@@ -661,14 +768,15 @@ export const Traffic = {
       const rot = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][lot.face];
       const cs = Math.cos(rot), sn = Math.sin(rot);
       for (let k = 0; k < n; k++) {
-        const t = (lot.id * 7 + k) % 3 === 0 ? 'sedan' : 'popular';
+        const tp = (lot.id * 7 + k) % 3 === 0 ? 'sedan' : 'popular';
+        const t = this.modelKey(tp, lot.id * 13 + k);
         const m = this.meshes[t]; const c = counts[t];
         if (c >= m.instanceMatrix.count) continue;
         const lx = -7 + 1 + 1.3 + (k % 5) * 2.6, lz = -7 + 1 + 2.25 + Math.floor(k / 5) * 7;
         _o.position.set(lot.wx + lx * cs + lz * sn, lot.y + 0.05, lot.wz - lx * sn + lz * cs);
         _o.rotation.set(0, rot, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
         m.setMatrixAt(c, _o.matrix);
-        m.setColorAt(c, PARK_COL[(lot.id + k) % PARK_COL.length]);
+        if (m.userData.hue) m.userData.hue.setX(c, ((lot.id * 37 + k * 11) % 97) / 97); else m.setColorAt(c, PARK_COL[(lot.id + k) % PARK_COL.length]);
         counts[t] = c + 1;
       }
     }
@@ -677,11 +785,13 @@ export const Traffic = {
       m.count = counts[t];
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      if (m.userData.hue) m.userData.hue.needsUpdate = true;
     }
+    if (this.gWheel) { this.gWheel.count = gw; this.gWheel.instanceMatrix.needsUpdate = true; }
     this.wheelMesh.count = wn; this.wheelMesh.instanceMatrix.needsUpdate = true;
     this.glow.count = gl; this.glow.instanceMatrix.needsUpdate = true; this.glow.instanceColor.needsUpdate = true;
     this.cones.count = cn; this.cones.instanceMatrix.needsUpdate = true;
-    this.cones.material.opacity = 0.32 * night;
+    this.cones.material.opacity = 0.13 * night;
   },
   // fluxo e velocidade médios (a cada hora do jogo)
   hourly(scale) {
@@ -729,10 +839,20 @@ function coneTexture() {
   const g = x.createRadialGradient(32, 0, 2, 32, 30, 110);
   g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(1, 'rgba(255,240,200,0)');
   x.fillStyle = g;
-  x.beginPath(); x.moveTo(26, 0); x.lineTo(38, 0); x.lineTo(64, 128); x.lineTo(0, 128); x.closePath(); x.fill();
+  // borda macia (sem o corte reto do facho)
+  x.filter = 'blur(7px)';
+  x.beginPath(); x.moveTo(28, 4); x.lineTo(36, 4); x.lineTo(56, 118); x.lineTo(8, 118); x.closePath(); x.fill();
+  x.filter = 'none';
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+// lado da conversão de um trecho de cruzamento: 1 direita, -1 esquerda, 0 reto
+function turnSide(seg) {
+  const dIn = OPP[seg.inSide];
+  if (seg.outSide === (dIn + 1) % 4) return 1;
+  if (seg.outSide === (dIn + 3) % 4 || seg.outSide === seg.inSide) return -1;
+  return 0;
 }
 export { laneOffsets, segAt, buildSeg };
 const _w = new THREE.Object3D(), _m2 = new THREE.Matrix4();

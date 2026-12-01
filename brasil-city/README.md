@@ -83,6 +83,12 @@ molha, forma poças e os carros andam com mais cuidado. Os sons mudam com o luga
 tem o ronco do seu motor. Os sons gravados são efeitos feitos com IA (ElevenLabs) e o resto é sintetizado
 no próprio jogo.
 
+## Modelos 3D
+
+Os carros (Kenney "Car Kit") e parte dos prédios comerciais e de escritórios (Kenney "City Kit Commercial")
+são modelos prontos gratuitos com licença CC0 (domínio público, uso livre). Ficam em `modelos-cc0/`.
+O resto (casas, prédios residenciais, serviços públicos, ônibus e moto) é desenhado pelo próprio código.
+
 ## Organização do código (`src/`)
 
 | Pasta | Conteúdo |
@@ -110,6 +116,8 @@ Os testes usam Playwright (com o servidor `npm run dev` ligado):
 - `node tests/perf.mjs` — cidade grande, mede o tempo da simulação e do desenho.
 - `node tests/interface.mjs` — barra de cima, categorias, Demolir em todas as seções, configurações aplicadas, salvas e restauradas, indicadores e demolição com confirmação.
 - `node tests/chuva.mjs` — chuva em toda a tela (perto, médio, longe, horizonte) e os 7 tipos de clima.
+- `node tests/modelos3d.mjs` e `node tests/carros.mjs` — fotos dos carros e prédios prontos de dia e de noite.
+- `node tests/fotos.mjs` — monta a cidade do e2e e fotografa no gráfico Alto, de dia e de noite.
 - `PRESET=alta node tests/visual.mjs` — fotos de perto de dia, à noite, na chuva, com neblina e do relevo.
 
 Os testes usam o gráfico Baixo porque o computador de testes não tem placa de vídeo (`PRESET=media` troca).

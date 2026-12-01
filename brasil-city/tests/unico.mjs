@@ -15,5 +15,6 @@ const dlg = await p.evaluate(() => !!document.querySelector('.dlg'));
 await p.fill('#dlg-in', 'Cidade Nova'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
 const name = await p.evaluate(() => window.__bc.G.name);
 await p.screenshot({ path: 'tests/out/unico-jogo.png' });
-console.log(JSON.stringify({ f, dlg, name }), errs.join('\n') || 'sem erros');
+const mod = await p.evaluate(() => ({ modelos: Object.keys(window.__bc.Modelos.data).length, carros3d: Object.keys(window.__bc.Traffic.meshes).filter(k => k.startsWith('g:')).length, sons: Object.keys(window.__bc.Audio.buf).length }));
+console.log(JSON.stringify({ f, dlg, name, ...mod }), errs.join('\n') || 'sem erros');
 await b.close();

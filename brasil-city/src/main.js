@@ -7,20 +7,25 @@ import { generateTerrain } from './world/terrain.js';
 import { Pop } from './sim/population.js';
 import { Cam } from './engine/camera.js';
 
-resetState({ region: 'sudeste', scenario: 'interior', mode: 'livre', seed: 2026 });
-generateTerrain();
-Pop.init(1024);
-Game.initEngine();
-// fundo do menu: o terreno girando devagar
-Game.terrain.buildAll();
-Game.roads.rebuildAll();
-Cam.goal.dist = 900; Cam.goal.pitch = 0.55;
-Game.onFrame.length = 0;
-UI.init(Game);
-Menu.init(Game, UI);
-let spin = true;
-const spinFn = () => { if (!Game.running && spin) { Cam.goal.yaw += 0.0007; requestAnimationFrame(spinFn); } else spin = false; };
-requestAnimationFrame(spinFn);
+import { Modelos } from './assets/modelos.js';
+
+// os modelos 3D prontos (carros e prédios) carregam antes de montar a cena
+Modelos.load().catch(() => null).then(() => {
+  resetState({ region: 'sudeste', scenario: 'interior', mode: 'livre', seed: 2026 });
+  generateTerrain();
+  Pop.init(1024);
+  Game.initEngine();
+  // fundo do menu: o terreno girando devagar
+  Game.terrain.buildAll();
+  Game.roads.rebuildAll();
+  Cam.goal.dist = 900; Cam.goal.pitch = 0.55;
+  Game.onFrame.length = 0;
+  UI.init(Game);
+  Menu.init(Game, UI);
+  let spin = true;
+  const spinFn = () => { if (!Game.running && spin) { Cam.goal.yaw += 0.0007; requestAnimationFrame(spinFn); } else spin = false; };
+  requestAnimationFrame(spinFn);
+});
 
 // para testes automatizados
 window.__bc = { Game, UI, Menu, G };
@@ -55,4 +60,8 @@ import { Audio } from './audio/audio.js';
 import { Config, saveConfig, applyPreset, resetConfig } from './core/settings.js';
 import { FX } from './env/fx.js';
 import { Cam as Cam2 } from './engine/camera.js';
-Object.assign(window.__bc, { Weather, Rain, Audio, Config, saveConfig, applyPreset, resetConfig, FX, Cam: Cam2 });
+Object.assign(window.__bc, { Weather, Rain, Audio, Config, saveConfig, applyPreset, resetConfig, FX, Cam: Cam2, Modelos });
+import { Luzes } from './env/luzes.js';
+import { Props } from './env/props.js';
+import { U as UNI } from './engine/materials.js';
+Object.assign(window.__bc, { Luzes, Props, U: UNI });

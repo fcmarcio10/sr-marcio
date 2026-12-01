@@ -10,7 +10,7 @@ await p.goto('http://localhost:5173/');
 await p.waitForFunction(() => (window.__frames || 0) > 3, null, { timeout: 120000 });
 await p.click('[data-act=nova]'); await p.click('[data-act=set][data-v=livre]'); await p.click('[data-act=criar]');
 await p.waitForFunction(() => window.__bc.Game.running, null, { timeout: 120000 });
-await p.waitForFunction(() => Object.keys(window.__bc.Audio.buf).length >= 20, null, { timeout: 60000 }).catch(() => {});
+await p.waitForFunction(() => Object.keys(window.__bc.Audio.buf).length >= 20 && Object.keys(window.__bc.Audio.loops).length >= 12, null, { timeout: 90000 }).catch(() => {});
 const A = () => p.evaluate(() => { const A = window.__bc.Audio; const L = {}; for (const k in A.loops) L[k] = +A.loops[k].level.toFixed(2); return { ok: A.ok, st: A.ctx.state, bufs: Object.keys(A.buf).length, loops: L, master: A.masterG.gain.value, music: A.bus.music.gain.value, voices: A.voices.filter(v => v.v).length }; });
 let a = await A();
 ok(a.ok && a.st === 'running', 'áudio ligado (' + a.st + ')');

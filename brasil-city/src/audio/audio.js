@@ -44,9 +44,10 @@ export const Audio = {
         const r = await fetch(URL_OF[n]);
         const ab = await r.arrayBuffer();
         this.buf[n] = await this.ctx.decodeAudioData(ab);
+        // o fundo começa a tocar assim que o arquivo dele chega (não espera os outros)
+        if (LOOPS.includes(n) && !this.loops[n]) this.makeLoop(n);
       } catch (_) { /* som indisponível: segue sem ele */ }
     }
-    for (const n of LOOPS) if (this.buf[n]) this.makeLoop(n);
   },
   makeLoop(n) {
     const c = this.ctx;
