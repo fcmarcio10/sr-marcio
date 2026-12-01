@@ -5,6 +5,7 @@ import { Bus, fmtMoney, fmtInt, fmtPct } from '../core/util.js';
 import { ICON } from './icons.js';
 import { buildCategories, TRATOR } from './toolsdef.js';
 import { desenho, desenhoDe, CAT_DESENHO } from './desenhos.js';
+import { miniatura } from './miniaturas.js';
 import { Tools } from './tools.js';
 import { Info, Windows } from './panels.js';
 import { Overlay, LAYERS } from './overlays.js';
@@ -225,7 +226,7 @@ export const UI = {
       if (t.model) { const r = Objectives.popReq(t.model); if (r > Pop.count) lock = `Precisa de ${fmtInt(r)} hab.`; }
       const on = Tools.tool && Tools.tool.id === t.id;
       const pr = t.tipo === 'janela' ? 'Abrir' : t.preco ? fmtMoney(t.preco) + (t.unidade || '') : t.tipo === 'zone' ? 'Grátis' : '';
-      return `<button class="tool ${on ? 'on' : ''} ${lock ? 'locked' : ''}" data-t="${t.id}" data-tip="${(t.desc || '').replace(/"/g, '&quot;')}" title="${t.nome.replace(/"/g, '&quot;')}" style="--c:${t.cor}"><div class="sw">${desenhoDe(t)}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${pr}</div>`}</button>`;
+      return `<button class="tool ${on ? 'on' : ''} ${lock ? 'locked' : ''}" data-t="${t.id}" data-tip="${(t.desc || '').replace(/"/g, '&quot;')}" title="${t.nome.replace(/"/g, '&quot;')}" style="--c:${t.cor}"><div class="sw">${(t.model && miniatura(t.model)) || (t.model ? desenhoDe(t).replace('<svg', `<svg data-foto="${t.model.key}"`) : desenhoDe(t))}</div><div class="nm">${t.nome}</div>${lock ? `<div class="lk">${lock}</div>` : `<div class="pr">${pr}</div>`}</button>`;
     }).join('') + '<div class="tool vazio"></div>'.repeat(Math.max(0, N - vis.length)) + '</div>';
     dr.innerHTML = h;
     if (!novo) dr.classList.add('troca');

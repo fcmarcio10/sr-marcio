@@ -248,6 +248,8 @@ export const Traffic = {
     const mat = makeCarMaterial();
     const gmat = this.gmat || (this.gmat = makeCarGlassMaterial());
     this.gInfo = {}; this.glassMeshes = {};
+    for (const r of Object.values(this.rebMeshes || {})) { scene.remove(r.m); scene.remove(r.g); r.m.dispose(); r.g.dispose(); }
+    this.rebMeshes = {};
     for (const t of Object.keys(VTYPES)) {
       const cap = t === 'popular' || t === 'sedan' ? 400 : t === 'onibus' ? 120 : 160;
       const lista = MODEL_OF[t] || [];
@@ -264,7 +266,17 @@ export const Traffic = {
           const gm = new THREE.InstancedMesh(md.glass, gmat, c2);
           gm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); gm.count = 0; gm.frustumCulled = false; gm.renderOrder = 6;
           scene.add(gm); this.glassMeshes[key] = gm;
-          this.gInfo[key] = { wheels: md.wheels, L: md.L };
+          this.gInfo[key] = { wheels: md.wheels, L: md.L, W: md.W, total: md.total || md.L, dz: md.dz || 0, pino: md.pino || 0, reb: md.reb || null };
+          if (md.reb) {
+            // reboque (carreta ou sanfona do ônibus): malha própria, mesmo número de vagas
+            const rm = new THREE.InstancedMesh(md.reb.body, mat, c2);
+            rm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            rm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c2 * 3).fill(1), 3);
+            rm.count = 0; rm.frustumCulled = false; rm.castShadow = true; rm.receiveShadow = true; scene.add(rm);
+            const rg = new THREE.InstancedMesh(md.reb.glass, gmat, c2);
+            rg.instanceMatrix.setUsage(THREE.DynamicDrawUsage); rg.count = 0; rg.frustumCulled = false; rg.renderOrder = 6; scene.add(rg);
+            this.rebMeshes[key] = { m: rm, g: rg, n: 0 };
+          }
         }
         continue;
       }
@@ -287,8 +299,13 @@ export const Traffic = {
     wm.count = 0; wm.frustumCulled = false; wm.castShadow = false;
     scene.add(wm); this.wheelMesh = wm;
     // luzes (faróis, lanternas, sirenes) e manchas de farol no chão à noite
-    const lg = new THREE.PlaneGeometry(1, 1); lg.rotateX(-Math.PI / 2);
-    const lm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    // luzes como pontos que sempre olham para a câmera (aparecem de qualquer ângulo, inclusive de lado)
+    const lg = new THREE.PlaneGeometry(1, 1);
+    const lm = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: 'varying vec2 vUv; varying vec3 vCol; void main(){ vUv = uv; vCol = vec3(1.0);\n#ifdef USE_INSTANCING_COLOR\n vCol = instanceColor;\n#endif\n vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float s = length(instanceMatrix[0].xyz); c.xy += position.xy * s; c.z += 0.35; gl_Position = projectionMatrix * c; }',
+      fragmentShader: 'varying vec2 vUv; varying vec3 vCol; void main(){ float d = length(vUv - 0.5) * 2.0; if (d > 1.0) discard; float halo = pow(1.0 - d, 2.2) * 0.75; float nucleo = smoothstep(0.32, 0.05, d); gl_FragColor = vec4(vCol * (halo + nucleo), 1.0); }'
+    });
     this.glow = new THREE.InstancedMesh(lg, lm, 2400);
     this.glow.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(2400 * 3), 3);
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.renderOrder = 5;
@@ -296,7 +313,7 @@ export const Traffic = {
     const cone = new THREE.PlaneGeometry(1, 1); cone.rotateX(-Math.PI / 2); cone.translate(0, 0, 0.5);
     const tex = coneTexture();
     const cm = new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-    this.cones = new THREE.InstancedMesh(cone, cm, 800);
+    this.cones = new THREE.InstancedMesh(cone, cm, 1400);
     this.cones.count = 0; this.cones.frustumCulled = false; this.cones.renderOrder = 4;
     scene.add(this.cones);
   },
@@ -306,6 +323,19 @@ export const Traffic = {
   },
   // cria um veículo com rota de 'from' (lote de via) até 'to'
   // escolhe a faixa mais livre à frente (com folga: só troca se valer a pena e se a faixa do lado estiver vazia)
+  // a faixa de destino tem espaço ao lado e logo atrás? (mudança de faixa segura, estilo MOBIL simplificado)
+  faixaLivre(v, path, k, alvo) {
+    for (const t of [path[k - 1], path[k]]) {
+      const l = t !== undefined && this.grid.get(t);
+      if (!l) continue;
+      for (const o of l) {
+        if (o === v || o.dead || o.lane !== alvo || o.hx * v.hx + o.hz * v.hz < 0.7) continue;
+        const d = (o.x - v.x) * v.hx + (o.z - v.z) * v.hz;
+        if (d > -(v.len + o.len) / 2 - 3 - o.speed * 0.8 && d < (v.len + o.len) / 2 + 4) return false;
+      }
+    }
+    return true;
+  },
   freeLane(v, path, k, n, cur) {
     if (v.speed < 3 || v.type === 'onibus' || v.type === 'caminhao' || v.type === 'lixo' || v.siren) return cur;
     if ((this.clock || 0) - (v.lastChg ?? -99) < 8) return cur;
@@ -355,6 +385,9 @@ export const Traffic = {
       drv: 0.9 + Math.random() * 0.18, odo: 0, brake: 0, pitch: 0
     };
     v.mk = this.modelKey(type, v.id);
+    // medidas do modelo escolhido (cada modelo tem o seu comprimento; carreta e articulado contam inteiros)
+    const GI0 = this.gInfo && this.gInfo[v.mk];
+    if (GI0) { v.len = GI0.total; v.wid = GI0.W; }
 
     // não nasce em cima de outro
     const firstSeg = this.makeSeg(v, 0);
@@ -382,16 +415,33 @@ export const Traffic = {
       let idx2 = Math.min(v.lane, lanes.length - 1);
       // olha a próxima manobra
       const k2 = k + 1;
-      if (k2 < path.length - 1 && isIntersection(path[k2]) && !isIntersection(i)) {
-        const dIn = dirBetween(i, path[k2]), dOut = dirBetween(path[k2], path[k2 + 1]);
+      // faixa planejada para o próximo cruzamento (até 2 lotes antes): direita para virar à direita,
+      // esquerda para virar à esquerda ou retornar, reto mantém a faixa em que está
+      let kc = -1;
+      if (k2 < path.length - 1 && isIntersection(path[k2]) && !isIntersection(i)) kc = k2;
+      else if (k + 2 < path.length - 1 && !isIntersection(nxt) && !isIntersection(i) && isIntersection(path[k + 2])) kc = k + 2;
+      if (kc >= 0) {
+        const dIn = dirBetween(path[kc - 1], path[kc]), dOut = dirBetween(path[kc], path[kc + 1]);
         if (dOut === (dIn + 1) % 4) idx2 = lanes.length - 1;
         else if (dOut === (dIn + 3) % 4 || dOut === OPP[dIn]) idx2 = 0;
-        else idx2 = lanes.length > 1 ? ((v.id + k) % 2 ? lanes.length - 1 : lanes.length - 2) : 0;
+        else {
+          // reto: fica na faixa em que está, a não ser que a outra tenha fila bem menor até o cruzamento
+          idx2 = Math.min(v.lane, lanes.length - 1);
+          if (lanes.length > 1) {
+            const fila = new Int16Array(lanes.length);
+            for (const t of [path[kc - 1], path[kc - 2]]) { const l = t !== undefined && this.grid.get(t); if (l) for (const o of l) if (o !== v && !o.dead && o.lane < lanes.length && o.hx * v.hx + o.hz * v.hz > 0.7) fila[o.lane]++; }
+            let m = idx2; for (let q = 0; q < lanes.length; q++) if (fila[q] < fila[m] - 1) m = q;
+            idx2 = m;
+          }
+        }
+        // troca de faixa só se houver espaço na faixa de destino (senão tenta no próximo lote)
+        if (idx2 !== v.lane && lanes.length > 1 && !this.faixaLivre(v, path, k, idx2)) { v.querFaixa = idx2; idx2 = Math.min(v.lane, lanes.length - 1); }
+        else if (idx2 !== v.lane && lanes.length > 1) { v.sigSide = idx2 > v.lane ? 1 : -1; v.sigUntil = (this.clock || 0) + 2.6; v.trocandoFaixa = (this.clock || 0) + 2.6; }
       } else if (lanes.length > 1 && k2 >= path.length - 1) idx2 = lanes.length - 1;
       else if (lanes.length > 1 && !isIntersection(i) && !isIntersection(nxt)) {
         // ultrapassagem: se a faixa da frente está lenta ou parada e a outra está livre, troca de faixa
         const best = this.freeLane(v, path, k, lanes.length, idx2);
-        if (best !== idx2) { v.sigSide = best > idx2 ? 1 : -1; v.sigUntil = (this.clock || 0) + 3.2; idx2 = best; this.stats.lanechg = (this.stats.lanechg || 0) + 1; }
+        if (best !== idx2) { v.sigSide = best > idx2 ? 1 : -1; v.sigUntil = (this.clock || 0) + 3.2; v.trocandoFaixa = (this.clock || 0) + 3.2; idx2 = best; this.stats.lanechg = (this.stats.lanechg || 0) + 1; }
       }
       idx2 = Math.max(0, Math.min(lanes.length - 1, idx2));
       v.lane = idx2;
@@ -447,7 +497,9 @@ export const Traffic = {
     const latAcc = sp * sp / D.L * Math.tan(v.steer);
     const acc = (sp - (v.spPrev ?? sp)) / dt; v.spPrev = sp;
     v.acc += (acc - v.acc) * Math.min(1, dt * 4);
-    v.roll += (Math.max(-0.07, Math.min(0.07, -latAcc * D.roll)) - v.roll) * Math.min(1, dt * 5);
+    // carro inclina para fora da curva (suspensão); moto deita para dentro, no ângulo da física (atan(a/g))
+    const rollAlvo = v.type === 'moto' ? Math.max(-0.5, Math.min(0.5, Math.atan(latAcc / 9.81))) : Math.max(-0.07, Math.min(0.07, -latAcc * D.roll));
+    v.roll += (rollAlvo - v.roll) * Math.min(1, dt * (v.type === 'moto' ? 3.5 : 5));
   },
   place(v) {
     const p = segAt(v.seg, v.s, _p);
@@ -569,7 +621,10 @@ export const Traffic = {
     if (v.blocker && v.speed < 0.3) {
       let o = v.blocker, n = 0, menor = v.id;
       while (o && o !== v && n < 12) { if (o.id < menor) menor = o.id; o = o.blocker && !o.blocker.dead ? o.blocker : null; n++; }
-      if (o === v && menor === v.id) { gap = Math.max(gap, 2.5); v.blocker = null; }
+      if (o === v && menor === v.id) { gap = Math.max(gap, 2.5); v.blocker = null; this.stats.ciclos = (this.stats.ciclos || 0) + 1; }
+      // dentro do mesmo cruzamento, parados um atrás do outro em trajetórias que se cruzam: o mais antigo passa
+      const bl = v.blocker;
+      if (bl && v.seg.inter && bl.seg && bl.seg.i === v.seg.i && v.stuck > 2.5 && bl.speed < 0.3 && v.id < bl.id && !(bl.seg.inSide === v.seg.inSide && bl.seg.outSide === v.seg.outSide)) { gap = Math.max(gap, 2.5); v.blocker = null; this.stats.destravouCruz = (this.stats.destravouCruz || 0) + 1; }
     }
     // cruzamento à frente: pede passagem antes de entrar (só quem está na frente da fila)
     const remSeg = seg.len - v.s;
@@ -643,7 +698,11 @@ export const Traffic = {
     // Sinal vermelho conta: nenhum sinal fica fechado 30 s de verdade, então quem espera isso está num travamento.
     if (v.speed > 0.5) v.paradoReal = 0;
     else if (!v.hold) v.paradoReal = (v.paradoReal || 0) + (v.waitRed ? Math.min(this.realDtPasso || 0, dt) : (this.realDtPasso || 0));
-    if (v.paradoReal > PARADO_MAX) { this.stats.despawnedStuck++; const mt = this.stats.motivos || (this.stats.motivos = {}); const k = (v.why || 'fila') + (v.blocker ? ':' + (v.blocker.why || 'x') : ''); mt[k] = (mt[k] || 0) + 1; v.removendo = true; v.removidoEm = performance.now(); v.fade = 1; this.release(v, true); v.dead = false; }
+    if (v.paradoReal > PARADO_MAX) { this.stats.despawnedStuck++; const mt = this.stats.motivos || (this.stats.motivos = {}); const k = (v.why || 'fila') + (v.blocker ? ':' + (v.blocker.why || 'x') : ''); mt[k] = (mt[k] || 0) + 1;
+      // detalhe da retirada (para separar congestionamento de erro de navegação)
+      const det = this.stats.retDet || (this.stats.retDet = []);
+      if (det.length < 60) { const In = v.nseg && v.nseg.inter ? Inter.get(v.nseg.i) : null; det.push({ tipo: v.type, len: +v.len.toFixed(1), why: v.why || '-', dentro: !!(v.seg && v.seg.inter), sinal: In && In.ctrl === CTRL_SIGNAL ? signalState(In, v.nseg.inSide) : -1, noCruz: In ? In.inside.size : -1, bloq: v.blocker ? (v.blocker.why || '-') + (v.blocker.seg && v.blocker.seg.inter ? '@X' : '') + ':' + v.blocker.type : '' }); }
+      v.removendo = true; v.removidoEm = performance.now(); v.fade = 1; this.release(v, true); v.dead = false; }
   },
   // desvio: se os próximos lotes estão congestionados, refaz a rota evitando-os (se o caminho novo for melhor)
   desvia(v) {
@@ -742,7 +801,10 @@ export const Traffic = {
       const s2 = o.seg.i === I.i ? o.seg : (o.nseg && o.nseg.i === I.i ? o.nseg : null);
       if (s2 && s2.outSide === outS) space -= o.len + 1.2;
     }
-    if (space < v.len + 1.5 && !(v.siren && space > v.len * 0.5)) { v.why = 'space'; return false; }
+    // o espaço medido vai só até o fim do lote de saída: veículo maior que o lote (carreta, articulado)
+    // precisa do lote livre, não do comprimento inteiro (o resto da rua ele vai ocupando ao andar)
+    const precisa = Math.min(v.len, TILE - 2.5) + 1.5;
+    if (space < precisa && !(v.siren && space > precisa * 0.5)) { v.why = 'space'; return false; }
     return true;
   },
   reroute(v, hard) {
@@ -752,6 +814,7 @@ export const Traffic = {
     const p = findPath(cur, dest, { avoid });
     this.stats.rerouted++;
     if (!p || p.length < 2) { if (hard) this.finish(v, true); return; }
+    v.rerouteT = this.clock || 0;
     if (v.seg.inter) { const I = Inter.get(v.seg.i); if (I) I.inside.delete(v); v.granted = -1; }
     if (v.reqI >= 0) { const I = Inter.get(v.reqI); if (I) I.approach.delete(v); v.reqI = -1; }
     // recomeça do lote atual
@@ -770,12 +833,16 @@ export const Traffic = {
   // desenha
   render(camPos) {
     const counts = {};
+    for (const r of Object.values(this.rebMeshes || {})) r.n = 0;
     for (const t in this.meshes) counts[t] = 0;
     const night = U.uNight.value;
     let gl = 0, cn = 0, wn = 0, gw = 0;
-    const drawD2 = (this.settings.drawDist * 0.8) ** 2;
-    const wheelD2 = Math.min(700, this.settings.drawDist * 0.35) ** 2;
-    const glowOn = night > 0.05;
+    // qualidade dos veículos: até onde vão os detalhes (rodas, vidros) e a própria distância de desenho
+    const vq = this.settings.vehQ || 'alta', vl = this.settings.vehLights || 'todas';
+    const drawD2 = (this.settings.drawDist * (vq === 'baixa' ? 0.6 : 0.8)) ** 2;
+    const wheelD2 = (vq === 'baixa' ? Math.min(350, this.settings.drawDist * 0.18) : vq === 'media' ? Math.min(600, this.settings.drawDist * 0.3) : Math.min(900, this.settings.drawDist * 0.42)) ** 2;
+    for (const t in this.glassMeshes) this.glassMeshes[t].visible = vq !== 'baixa';
+    for (const r of Object.values(this.rebMeshes || {})) r.g.visible = vq !== 'baixa';
     for (const v of this.list) {
       const PX = v.px ?? v.x, PZ = v.pz ?? v.z, YW = v.yaw ?? Math.atan2(v.hx, v.hz), HX = Math.sin(YW), HZ = Math.cos(YW);
       const dx = PX - camPos.x, dz = PZ - camPos.z;
@@ -795,7 +862,10 @@ export const Traffic = {
         const tp = -Math.atan2(yf - yb, hl * 2);
         v.pitch += (tp - v.pitch) * 0.3;
       } else v.pitch = 0;
-      _o.position.set(PX, y, PZ);
+      const GI = this.gInfo[v.mk];
+      // articulados: o cavalo vai à frente do centro do conjunto
+      if (GI && GI.dz) _o.position.set(PX + HX * GI.dz, roadSurfaceH(PX + HX * GI.dz, PZ + HZ * GI.dz) + 0.02, PZ + HZ * GI.dz);
+      else _o.position.set(PX, y, PZ);
       _o.rotation.set(v.pitch + v.brake * 0.014 - Math.max(-2, Math.min(2, v.acc || 0)) * 0.005, yaw, v.roll || 0, 'YXZ');
       const sc = v.parking || v.removendo ? Math.max(0.01, v.fade) : 1;
       _o.scale.set(sc, sc, sc);
@@ -805,7 +875,26 @@ export const Traffic = {
       const gmesh = this.glassMeshes[v.mk];
       if (gmesh) gmesh.setMatrixAt(k, _o.matrix);
       counts[v.mk] = k + 1;
-      const GI = this.gInfo[v.mk];
+      let MR = null;
+      if (GI && GI.reb) {
+        // reboque: o pino fica atrás do cavalo; o centro do reboque é puxado na direção do pino
+        // (ele corta a curva por dentro, como uma carreta de verdade)
+        const R = this.rebMeshes[v.mk], rb = GI.reb;
+        _lv.set(0, 0, GI.pino).applyMatrix4(_o.matrix);
+        const pxp = _lv.x, pzp = _lv.z;
+        if (v.rbx === undefined || (v.rbx - pxp) ** 2 + (v.rbz - pzp) ** 2 > (rb.eng + 4) ** 2) { v.rbx = pxp - HX * rb.eng; v.rbz = pzp - HZ * rb.eng; }
+        let ddx = pxp - v.rbx, ddz = pzp - v.rbz; const dl = Math.hypot(ddx, ddz) || 1; ddx /= dl; ddz /= dl;
+        v.rbx = pxp - ddx * rb.eng; v.rbz = pzp - ddz * rb.eng;
+        const ry = roadSurfaceH(v.rbx, v.rbz) + 0.02;
+        const yF = roadSurfaceH(v.rbx + ddx * rb.L * 0.4, v.rbz + ddz * rb.L * 0.4), yT = roadSurfaceH(v.rbx - ddx * rb.L * 0.4, v.rbz - ddz * rb.L * 0.4);
+        _f.position.set(v.rbx, ry, v.rbz); _f.rotation.set(-Math.atan2(yF - yT, rb.L * 0.8), Math.atan2(ddx, ddz), 0, 'YXZ'); _f.scale.set(sc, sc, sc); _f.updateMatrix();
+        if (R && R.n < R.m.instanceMatrix.count) { R.m.setMatrixAt(R.n, _f.matrix); R.m.setColorAt(R.n, v.type === 'onibus' ? v.color : (v.corReb || (v.corReb = REB_COR[v.id % REB_COR.length]))); R.g.setMatrixAt(R.n, _f.matrix); R.n++; }
+        MR = _mR.copy(_f.matrix);
+        if (near && gw < 6960 && !v.parking) for (const w of rb.wheels) {
+          _w.position.set(w.x, w.y, w.z); _w.rotation.set((w.x < 0 ? -1 : 1) * (v.odo || 0) / w.r, w.x < 0 ? Math.PI : 0, 0, 'YXZ'); _w.scale.set(w.w, w.r, w.r); _w.updateMatrix();
+          _m2.multiplyMatrices(MR, _w.matrix); this.gWheel.setMatrixAt(gw++, _m2);
+        }
+      }
       if (GI && near && gw < 6980 && !v.parking) {
         // rodas: giram com a distância andada; as dianteiras esterçam com a direção (v.steer)
         for (const w of GI.wheels) {
@@ -832,46 +921,66 @@ export const Traffic = {
           if (W.r > 0.45 && sx && az < 0) { _w.position.x = sx * (W.w - 0.42); _w.updateMatrix(); _m2.multiplyMatrices(_o.matrix, _w.matrix); this.wheelMesh.setMatrixAt(wn++, _m2); }
         }
       }
-      // pisca-alerta: parado no ponto, coletando lixo ou travado há muito tempo
-      const hazard = (v.dwell > 0 || v.stuck > 12) && (performance.now() / 380 | 0) % 2 === 0;
-      if ((v.brake > 0.2 || hazard) && gl < 2380 && !v.parking && dx * dx + dz * dz < wheelD2 * 1.5) {
-        const fx = HX, fz = HZ, rx = -fz, rz = fx, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.2;
-        for (const s of [-1, 1]) {
-          if (v.brake > 0.2) setGlow(this.glow, gl++, PX - fx * L + rx * W2 * s, y + 0.75, PZ - fz * L + rz * W2 * s, 0.55 + v.brake * 0.25, 1.0 * v.brake, 0.06, 0.04);
-          if (hazard) {
-            setGlow(this.glow, gl++, PX - fx * L + rx * (W2 + 0.12) * s, y + 0.72, PZ - fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
-            setGlow(this.glow, gl++, PX + fx * L + rx * (W2 + 0.12) * s, y + 0.62, PZ + fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
+      if (!v.parking && gl < 2380 && vl !== 'off' && (vl === 'todas' || dx * dx + dz * dz < wheelD2 * 1.5)) {
+        // luzes presas à carroceria: posição local (x lado, y altura, z frente) levada pela matriz do
+        // carro, então acompanham a curva, a subida, a ponte, a inclinação na curva e a freada
+        const M = _mC.copy(_o.matrix), perto = dx * dx + dz * dz < wheelD2 * 1.5, agora = performance.now();
+        const LZ = LUZ[v.type] || LUZ.popular, L = (GI ? GI.L : v.len) / 2 + 0.04, W = (GI ? GI.W : v.wid) / 2 - LZ.dx;
+        const MT = MR || M, LT = MR ? GI.reb.L / 2 + 0.04 : L, WT = MR ? GI.reb.W / 2 - 0.35 : W;
+        const luzT = (lx, ly, lz, s, r, g, b) => { if (gl >= 2398) return; _lv.set(lx, ly, lz).applyMatrix4(MT); setGlow(this.glow, gl++, _lv.x, _lv.y, _lv.z, s, r, g, b); };
+        const luz = (lx, ly, lz, s, r, g, b) => { if (gl >= 2398) return; _lv.set(lx, ly, lz).applyMatrix4(M); setGlow(this.glow, gl++, _lv.x, _lv.y, _lv.z, s, r, g, b); };
+        const farolOn = night > 0.05 || Weather.rain > 0.35 || Weather.fog > 0.35;
+        const kf = Math.max(night, Weather.fog * 0.6, Weather.rain * 0.45);
+        const moto = v.type === 'moto';
+        // pisca-alerta: parado no ponto, em entrega/coleta ou travado há muito tempo
+        const hazard = (v.dwell > 0 || v.stuck > 12) && (agora / 380 | 0) % 2 === 0;
+        // seta: planejada antes da conversão e da troca de faixa (pisca do lado certo)
+        let sig = 0;
+        if (v.sigUntil > (this.clock || 0)) sig = v.sigSide;
+        else if (v.nseg && v.nseg.inter && v.nseg.inSide >= 0 && v.nseg.outSide >= 0 && v.seg.len - v.s < 32) sig = turnSide(v.nseg);
+        else if (v.seg.inter && v.seg.inSide >= 0 && v.seg.outSide >= 0) sig = turnSide(v.seg);
+        const pisca = (agora / 400 | 0) % 2 === 0;
+        if (farolOn) {
+          // faróis (dois, ou um na moto) e lanternas de posição
+          if (moto) { luz(0, LZ.fy, L, 0.5, kf, 0.95 * kf, 0.8 * kf); luz(0, LZ.ty, -L, 0.3, 0.75 * kf, 0.04, 0.03); }
+          else for (const sd of [-1, 1]) { luz(sd * W, LZ.fy, L, 0.55, kf, 0.93 * kf, 0.75 * kf); luzT(sd * WT, LZ.ty, -LT, 0.34, 0.7 * kf, 0.04, 0.03); }
+          // caminhões e ônibus: luzes de gabarito âmbar no alto e nas laterais
+          if (LZ.gab && perto) {
+            for (const sd of [-1, 1]) { luz(sd * (W + LZ.dx - 0.1), LZ.gab, L - 0.1, 0.22, 0.9 * kf, 0.5 * kf, 0.05); luzT(sd * (WT + 0.37), 0.9, 0, 0.2, 0.9 * kf, 0.45 * kf, 0.04); luzT(sd * (WT + 0.25), MR ? 3.8 : LZ.gab, -LT + 0.1, 0.22, 0.8 * kf, 0.05, 0.03); }
+          }
+          // fachos no chão: um por farol, presos ao carro (sobem e descem com a rua e viram junto na curva)
+          if (this.settings.lightDecals && cn < 1396 && perto) {
+            const nf = moto ? [0] : [-W * 0.9, W * 0.9];
+            for (const ox of nf) {
+              _lv.set(ox, 0.1 - LZ.fy * 0 + 0.0, L).applyMatrix4(M);
+              _f.position.set(_lv.x, roadSurfaceH(_lv.x, _lv.z) + 0.1, _lv.z);
+              _f.rotation.set(v.pitch || 0, yaw + ox * -0.02, v.roll || 0, 'YXZ');
+              _f.scale.set(moto ? 3.4 : 2.9, 1, moto ? 8 : 9.5); _f.updateMatrix();
+              this.cones.setMatrixAt(cn++, _f.matrix);
+            }
           }
         }
-      }
-      // seta: na conversão e na troca de faixa (pisca do lado certo)
-      let sig = 0;
-      if (v.sigUntil > (this.clock || 0)) sig = v.sigSide;
-      else if (v.nseg && v.nseg.inter && v.nseg.inSide >= 0 && v.nseg.outSide >= 0 && v.seg.len - v.s < 28) sig = turnSide(v.nseg);
-      else if (v.seg.inter && v.seg.inSide >= 0 && v.seg.outSide >= 0) sig = turnSide(v.seg);
-      if (sig && !hazard && gl < 2380 && (performance.now() / 400 | 0) % 2 === 0 && dx * dx + dz * dz < wheelD2 * 1.5) {
-        const fx = HX, fz = HZ, rx = -fz * sig, rz = fx * sig, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.08;
-        setGlow(this.glow, gl++, PX + fx * L + rx * W2, y + 0.6, PZ + fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
-        setGlow(this.glow, gl++, PX - fx * L + rx * W2, y + 0.7, PZ - fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
-      }
-      // luzes
-      if (glowOn && gl < 2390 && !v.parking) {
-        const fx = HX, fz = HZ, rx = -fz, rz = fx;
-        const L = v.len / 2, W = v.wid / 2 - 0.25;
-        const hy = y + 0.65;
-        for (const s of [-1, 1]) {
-          setGlow(this.glow, gl++, PX + fx * (L + 0.05) + rx * W * s, hy, PZ + fz * (L + 0.05) + rz * W * s, 0.55, 1.0 * night, 0.92 * night, 0.7 * night);
-          setGlow(this.glow, gl++, PX - fx * (L + 0.05) + rx * W * s, hy, PZ - fz * (L + 0.05) + rz * W * s, 0.45, 0.9 * night, 0.05, 0.05);
+        // luz de freio: mais forte que a lanterna, cresce com a desaceleração (v.brake)
+        if (v.brake > 0.15 && perto) {
+          const kb = 0.45 + v.brake * 0.55;
+          if (moto) luz(0, LZ.ty, -L - 0.02, 0.42 + v.brake * 0.2, kb, 0.05, 0.03);
+          else { for (const sd of [-1, 1]) luzT(sd * WT, LZ.ty, -LT - 0.02, 0.5 + v.brake * 0.28, kb, 0.05, 0.03); if (LZ.brake3 && !MR) luz(0, LZ.brake3, -L + 0.25, 0.3, kb, 0.04, 0.03); }
         }
-        if (this.settings.lightDecals && cn < 790) {
-          _o.position.set(PX + fx * L, y + 0.12, PZ + fz * L);
-          _o.rotation.set(0, yaw, 0); _o.scale.set(4.2, 1, 9); _o.updateMatrix();
-          this.cones.setMatrixAt(cn++, _o.matrix);
+        if (perto && hazard) for (const sd of [-1, 1]) { luzT(sd * (WT + 0.1), LZ.ty, -LT, 0.48, 1.0, 0.55, 0.05); luz(sd * (W + 0.1), LZ.fy - 0.05, L, 0.48, 1.0, 0.55, 0.05); }
+        else if (perto && sig && pisca) {
+          // lado direito do carro = x negativo no modelo
+          const sx = -sig * (W + (moto ? 0.15 : 0.12));
+          luz(sx, LZ.fy - 0.05, L, 0.46, 1.0, 0.55, 0.05); luzT(-sig * (WT + 0.12), LZ.ty, -LT, 0.46, 1.0, 0.55, 0.05);
+          if (!moto) luz(-sig * (W + LZ.dx + 0.03), LZ.fy, L * 0.55, 0.26, 1.0, 0.55, 0.05);
         }
-      }
-      if (v.siren && gl < 2398) {
-        const on = (performance.now() / 180 | 0) % 2;
-        setGlow(this.glow, gl++, PX, y + 2.2, PZ, 1.1, on ? 1 : 0.1, 0.1, on ? 0.1 : 1);
+        // giroflex só em atendimento de emergência: polícia vermelho/azul, ambulância vermelho/branco,
+        // bombeiros vermelho; alterna esquerda e direita
+        if (v.siren) {
+          const fase = (agora / 160 | 0) % 4, esq = fase === 0 || fase === 1, hy = LZ.giro || 2.0;
+          const C2 = v.type === 'policia' ? [0.15, 0.3, 1] : v.type === 'ambulancia' ? [1, 1, 1] : [1, 0.25, 0.05];
+          luz(0.38, hy, LZ.giroZ || 0, esq ? 0.95 : 0.25, esq ? 1 : 0.15, 0.06, 0.05);
+          luz(-0.38, hy, LZ.giroZ || 0, esq ? 0.25 : 0.95, (esq ? 0.15 : 1) * C2[0], (esq ? 0.15 : 1) * C2[1], (esq ? 0.15 : 1) * C2[2]);
+        }
       }
     }
     // carros parados nos estacionamentos
@@ -904,6 +1013,7 @@ export const Traffic = {
       const gmesh = this.glassMeshes[t];
       if (gmesh) { gmesh.count = counts[t]; gmesh.instanceMatrix.needsUpdate = true; }
     }
+    for (const r of Object.values(this.rebMeshes || {})) { r.m.count = r.n; r.g.count = r.n; r.m.instanceMatrix.needsUpdate = true; r.g.instanceMatrix.needsUpdate = true; if (r.m.instanceColor) r.m.instanceColor.needsUpdate = true; }
     if (this.gWheel) { this.gWheel.count = gw; this.gWheel.instanceMatrix.needsUpdate = true; }
     this.wheelMesh.count = wn; this.wheelMesh.instanceMatrix.needsUpdate = true;
     this.glow.count = gl; this.glow.instanceMatrix.needsUpdate = true; this.glow.instanceColor.needsUpdate = true;
@@ -936,7 +1046,16 @@ export const Traffic = {
 };
 
 const _p = [0, 0, 0, 0], _q = [0, 0, 0, 0];
-const _o = new THREE.Object3D();
+const _o = new THREE.Object3D(), _f = new THREE.Object3D(), _lv = new THREE.Vector3(), _mC = new THREE.Matrix4(), _mR = new THREE.Matrix4();
+// onde ficam as luzes em cada tipo: dx recuo da lateral, fy altura do farol, ty da lanterna,
+// brake3 terceira luz de freio, gab luzes de gabarito, giro altura do giroflex
+const LUZ = {
+  popular: { dx: 0.22, fy: 0.62, ty: 0.78 }, sedan: { dx: 0.24, fy: 0.62, ty: 0.8, brake3: 1.15 }, suv: { dx: 0.24, fy: 0.78, ty: 0.95, brake3: 1.6 },
+  picape: { dx: 0.24, fy: 0.78, ty: 0.85 }, van: { dx: 0.22, fy: 0.75, ty: 0.95, brake3: 2.1 }, moto: { dx: 0, fy: 0.95, ty: 0.85 },
+  entrega: { dx: 0.25, fy: 0.85, ty: 0.9, gab: 2.9 }, caminhao: { dx: 0.28, fy: 0.95, ty: 0.95, gab: 3.3 }, lixo: { dx: 0.28, fy: 0.95, ty: 0.95, gab: 3.0 },
+  onibus: { dx: 0.3, fy: 0.85, ty: 1.0, gab: 3.05 }, policia: { dx: 0.24, fy: 0.62, ty: 0.8, giro: 1.55 }, ambulancia: { dx: 0.24, fy: 0.8, ty: 1.0, giro: 2.55, giroZ: 1.2 },
+  bombeiros: { dx: 0.28, fy: 0.95, ty: 1.0, giro: 3.05, giroZ: 2.0, gab: 3.0 }
+};
 function G_HALF() { return GRID * TILE / 2; }
 function setGlow(mesh, k, x, y, z, s, r, g, b) {
   _o.position.set(x, y, z); _o.rotation.set(0, 0, 0); _o.scale.set(s, 1, s); _o.updateMatrix();
@@ -944,8 +1063,25 @@ function setGlow(mesh, k, x, y, z, s, r, g, b) {
   mesh.instanceColor.setXYZ(k, r, g, b);
 }
 const CAR_COLORS = [[0.95, 0.95, 0.95], [0.95, 0.95, 0.95], [0.95, 0.95, 0.95], [0.7, 0.72, 0.75], [0.7, 0.72, 0.75], [0.45, 0.46, 0.48], [0.08, 0.08, 0.09], [0.08, 0.08, 0.09], [0.6, 0.08, 0.08], [0.12, 0.22, 0.5], [0.85, 0.65, 0.2], [0.25, 0.4, 0.25], [0.5, 0.35, 0.25]];
+const REB_COR = [[0.94, 0.94, 0.92], [0.85, 0.2, 0.15], [0.2, 0.35, 0.6], [0.9, 0.9, 0.88], [0.3, 0.5, 0.3], [0.75, 0.75, 0.72]].map((c) => new THREE.Color(c[0], c[1], c[2]));
 const PARK_COL = CAR_COLORS.map((c) => new THREE.Color(c[0], c[1], c[2]));
 export const PARADO_MAX = 30; // segundos reais
+// estado da IA de cada veículo (nomes que aparecem no painel e no modo diagnóstico)
+export function estadoIA(v) {
+  if (v.removendo) return 'recuperando bloqueio';
+  if (v.parking) return 'estacionando';
+  if (v.dwell > 0) return v.kind === 'bus' ? 'parado no ponto' : 'realizando entrega';
+  const clk = Traffic.clock || 0;
+  if (v.rerouted && v.stuck > 0 && clk - (v.rerouteT || 0) < 3) return 'recalculando rota';
+  if (v.seg && v.seg.inter) return v.seg.turn || v.seg.uturn || v.seg.round ? 'realizando conversão' : 'liberando cruzamento';
+  if (v.trocandoFaixa > clk) return 'mudando de faixa';
+  if (v.why === 'red') return 'aguardando semáforo';
+  if (['conf', 'yield', 'stop', 'turn', 'ped', 'space', 'round'].includes(v.why)) return 'aguardando passagem';
+  if (v.nseg && v.nseg.inter) { if (v.granted === v.nseg.i) return 'cruzamento reservado'; return v.speed < 1 ? 'aguardando passagem' : 'aproximando-se de cruzamento'; }
+  if (v.brake > 0.3) return 'reduzindo velocidade';
+  return v.speed < 0.3 ? 'parado na fila' : 'circulando';
+}
+export const MOTIVO_PARADA = { red: 'sinal vermelho', conf: 'outro veículo cruzando o caminho', yield: 'dando preferência', stop: 'parada obrigatória (PARE)', turn: 'esperando a vez de virar', ped: 'pedestre atravessando', space: 'sem espaço do outro lado do cruzamento', round: 'esperando espaço na rotatória' };
 export function randomCarColor() {
   const c = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
   return new THREE.Color(c[0], c[1], c[2]);

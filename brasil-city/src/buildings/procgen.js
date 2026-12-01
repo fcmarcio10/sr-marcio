@@ -3,6 +3,7 @@
 import { GeoBuilder, C, shade, mix } from '../engine/geobuilder.js';
 import { TILE, REGIONS } from '../core/config.js';
 import { mulberry32 } from '../core/util.js';
+import { textoDe } from './letreiros.js';
 import { volume, faceOf, faixa, marquise, sacada, pilastra, boxF, rectF, distribui, AK } from './arq.js';
 
 const K = {
@@ -115,15 +116,12 @@ function ferragem(B, x0, x1, z0, z1, y) {
     for (const [a, b] of [[-0.07, -0.07], [0.07, -0.07], [-0.07, 0.07], [0.07, 0.07]]) B.beam([x + a, y + 0.4, z + b], [x + a * 1.6, y + 1.3, z + b * 1.6], 0.012, '#5a3a2a', 3);
   }
 }
+// placas com o texto de verdade: a placa vai na geometria e o texto fica guardado para o desenho
+// dos letreiros (textura com as letras, ver letreiros.js)
+let PLACAS = null, TEXTO = '';
 function letreiro(B, x, y, z, w, h, col, textCol = K.white) {
   B.box(x, y, z, w, h, 0.18, col);
-  // "letras" estilizadas em faixas (sem texto real)
-  const n = Math.max(2, Math.floor(w / 0.7));
-  for (let i = 0; i < n; i++) {
-    const lx = x - w / 2 + 0.35 + i * (w - 0.7) / Math.max(1, n - 1);
-    const hh = h * (0.35 + ((i * 37) % 5) * 0.06);
-    B.quad([lx - 0.18, y + (h - hh) / 2, z + 0.1], [lx + 0.18, y + (h - hh) / 2, z + 0.1], [lx + 0.18, y + (h + hh) / 2, z + 0.1], [lx - 0.18, y + (h + hh) / 2, z + 0.1], textCol);
-  }
+  if (PLACAS && TEXTO) PLACAS.push({ x, y, z: z + 0.1 + 0.02, w: w - 0.3, h: h * 0.72, hp: h, txt: TEXTO, cor: textCol });
 }
 function toldo(B, x, y, z, w, depth, col, col2) {
   const n = Math.max(2, Math.round(w / 0.6));
@@ -1271,9 +1269,11 @@ export function buildModelGeometry(model, variant, region) {
   const P = pal(model, variant, region);
   if (!model.g.semFundacao) foundation(B, W - 0.2, D - 0.2);
   const fn = GENS[model.g.t];
+  PLACAS = []; TEXTO = model.cat === 'casa' || model.cat === 'res' ? '' : textoDe(model, variant);
   fn(B, model, P, W, D);
   const geo = B.build();
   geo.userData.height = geo.boundingBox.max.y;
+  geo.userData.letreiros = PLACAS; PLACAS = null;
   return geo;
 }
 // Caixa simples para quando a construção está longe (nível de detalhe)

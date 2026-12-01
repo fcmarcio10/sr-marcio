@@ -440,7 +440,7 @@ export const Tools = {
     if (roads) Bus.emit('roads-changed');
     if (trees) { Props.markDirty(); Bus.emit('trees-changed'); }
     if (sel.cost) addMoney(-sel.cost, 'Demolição');
-    if (nn) Audio.play('demolicao', { pos: { x: cx0 / nn, y: 2, z: cz0 / nn }, vol: 0.8, bus: 'sfx', ref: 60 });
+    if (nn) Audio.play('demolicao', { pos: { x: cx0 / nn, y: 2, z: cz0 / nn }, vol: 0.8, bus: 'construcao', ref: 60 });
     Audio.ui('demolir');
     this.ui.notice(`Demolição concluída: ${desc}.${moved ? ' ' + moved + ' pessoas mudaram de casa.' : ''}${left ? ' ' + left + ' saíram da cidade.' : ''}`, 'info');
     this.game.zoneDirty = true;

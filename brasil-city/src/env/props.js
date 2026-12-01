@@ -14,26 +14,107 @@ import { suaviza } from '../agents/carros3d.js';
 
 const H = TILE / 2;
 // ---------- árvores ----------
+// Árvore de verdade: tronco que afina e se divide em galhos (cada galho termina num tufo de folhas),
+// copa feita de vários tufos irregulares com tons diferentes (mais claro em cima, mais escuro por
+// dentro e embaixo) e vãos entre eles. Palmeiras com estipe anelada e folhas em arco com folíolos.
+function rnd(seed) { let x = seed * 9301 + 49297; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
+function tonal(hex, k) { const c = new THREE.Color(hex); return '#' + c.multiplyScalar(k).getHexString(); }
+function troncoGalhos(B, R, o) {
+  // o: { h altura do tronco, r raio, galhos n, abre (quanto abre), copaH, cor, inclina }
+  const cor = o.cor || '#6b4a30';
+  const topo = [o.inclina || 0, o.h, 0];
+  // tronco em 3 pedaços afinando
+  let prev = [0, 0, 0];
+  for (let k = 1; k <= 3; k++) { const t = k / 3; const q = [topo[0] * t, o.h * t, 0]; B.beam(prev, q, o.r * (1 - t * 0.35), cor, 6); prev = q; }
+  const pontas = [];
+  for (let g = 0; g < o.galhos; g++) {
+    const a = g / o.galhos * Math.PI * 2 + R() * 0.8;
+    const y0 = o.h * (0.75 + R() * 0.25);
+    const base = [topo[0] * y0 / o.h, y0, 0];
+    const L = o.abre * (0.7 + R() * 0.5);
+    const meio = [base[0] + Math.cos(a) * L * 0.55, y0 + o.copaH * 0.35, Math.sin(a) * L * 0.55];
+    const fim = [base[0] + Math.cos(a) * L, y0 + o.copaH * (0.5 + R() * 0.3), Math.sin(a) * L];
+    B.beam(base, meio, o.r * 0.45, cor, 5); B.beam(meio, fim, o.r * 0.3, cor, 4);
+    pontas.push(fim);
+  }
+  return pontas;
+}
+function copa(B, R, pontas, o) {
+  // tufos nas pontas dos galhos + tufos de preenchimento; cor varia pela altura e de tufo para tufo
+  const cy = o.cy, cr = o.cr;
+  const tufos = [];
+  for (const p of pontas) tufos.push([p[0], p[1] + o.tufo * 0.3, p[2], o.tufo * (0.9 + R() * 0.3)]);
+  for (let k = 0; k < o.extra; k++) {
+    const a = R() * Math.PI * 2, rr = cr * (0.2 + R() * 0.6);
+    tufos.push([Math.cos(a) * rr + (o.dx || 0), cy + (R() - 0.3) * o.alt, Math.sin(a) * rr, o.tufo * (0.75 + R() * 0.4)]);
+  }
+  tufos.push([o.dx || 0, cy + o.alt * 0.45, 0, o.tufo * 1.05]);   // topo
+  for (const [x, y, z, r] of tufos) {
+    const alto = (y - cy) / (o.alt || 1);
+    const k = 0.8 + Math.max(-0.2, Math.min(0.35, alto * 0.35)) + (R() - 0.5) * 0.14;
+    const cor = o.flor && R() < o.flor ? tonal(o.corFlor, 0.9 + R() * 0.2) : tonal(o.cor, k);
+    B.blob(x, y, z, r, r * (o.achata || 0.72), r, cor, 6, 4, 0.32, (x * 13 + z * 7 + y) | 0);
+  }
+}
+function palma(B, R, topo, n, comp, cor, caida = 0.7) {
+  // folhas em arco: nervura com 5 pontos e folíolos dos dois lados (frente e verso)
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2 + R() * 0.4;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const L = comp * (0.8 + R() * 0.3), sobe = 0.5 + R() * 0.6;
+    const pts = [];
+    for (let i = 0; i <= 5; i++) { const t = i / 5; pts.push([topo[0] + ca * L * t, topo[1] + sobe * t * 2 - caida * L * t * t, topo[2] + sa * L * t]); }
+    const c1 = tonal(cor, 0.85 + R() * 0.25), c2 = tonal(cor, 0.7);
+    for (let i = 0; i < 5; i++) {
+      const p0 = pts[i], p1 = pts[i + 1];
+      const w = 0.55 * Math.sin((i + 0.5) / 5 * Math.PI) + 0.08;
+      const px = -sa * w, pz = ca * w;
+      for (const s of [1, -1]) {
+        const a0 = [p0[0], p0[1], p0[2]], a1 = [p1[0], p1[1], p1[2]];
+        const b1 = [p1[0] + px * s, p1[1] - w * 0.55, p1[2] + pz * s], b0 = [p0[0] + px * s * 0.8, p0[1] - w * 0.45, p0[2] + pz * s * 0.8];
+        B.quad(a0, a1, b1, b0, c1); B.quad(a0, b0, b1, a1, c2);
+      }
+    }
+  }
+}
 function treeGeo(kind) {
   const B = new GeoBuilder();
+  const R = rnd(kind.length * 31 + kind.charCodeAt(0));
   const trunk = '#6b4a30';
+  const arvore = (h, r, galhos, abre, cor, extra = 7, o = {}) => {
+    const pontas = troncoGalhos(B, R, { h, r, galhos, abre, copaH: o.alt || 2.4, cor: o.tronco || trunk, inclina: o.inclina || 0 });
+    copa(B, R, pontas, { cy: h + (o.alt || 2.4) * 0.45, cr: abre, alt: o.alt || 2.4, tufo: o.tufo || 1.5, extra, cor, flor: o.flor, corFlor: o.corFlor, achata: o.achata, dx: o.inclina || 0 });
+  };
   switch (kind) {
-    case 'ipe_amarelo': B.beam([0, 0, 0], [0.3, 4.2, 0], 0.22, trunk, 5); B.blob(0.3, 5.6, 0, 3.0, 2.0, 3.0, '#f2c018', 7, 4, 0.25, 1); B.blob(-0.8, 5.0, 0.6, 1.8, 1.4, 1.8, '#e8b010', 6, 3); break;
-    case 'ipe_roxo': B.beam([0, 0, 0], [-0.3, 4.2, 0], 0.22, trunk, 5); B.blob(-0.3, 5.6, 0, 3.0, 2.0, 3.0, '#b0559a', 7, 4, 0.25, 2); break;
-    case 'jacaranda': B.beam([0, 0, 0], [0, 4.0, 0], 0.22, trunk, 5); B.blob(0, 5.4, 0, 3.4, 1.8, 3.4, '#8a6fd0', 7, 4, 0.2, 3); break;
-    case 'sibipiruna': B.beam([0, 0, 0], [0, 3.6, 0], 0.25, trunk, 5); B.blob(0, 5.2, 0, 4.2, 2.0, 4.2, '#4f8a35', 8, 4, 0.2, 4); B.blob(1.2, 5.8, 0.6, 1.6, 1.0, 1.6, '#d8b020', 5, 3); break;
-    case 'mangueira': case 'cagaita': case 'cinamomo': B.beam([0, 0, 0], [0, 2.8, 0], 0.32, trunk, 5); B.blob(0, 5.0, 0, 3.6, 3.0, 3.6, kind === 'cinamomo' ? '#5d9a3e' : '#2f6b2a', 8, 5, 0.15, 5); break;
-    case 'figueira': case 'seringueira': case 'castanheira': { const h = kind === 'castanheira' ? 9 : 4.5; B.beam([0, 0, 0], [0, h, 0], 0.5, '#7a5a40', 6); B.blob(0, h + 2.4, 0, 5.2, 3.2, 5.2, '#3a7530', 9, 5, 0.2, 6); break; }
-    case 'palmeira_imperial': B.beam([0, 0, 0], [0, 11, 0], 0.28, '#b8b0a0', 6); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; B.beam([0, 11, 0], [Math.cos(a) * 3.2, 10.2, Math.sin(a) * 3.2], 0.12, '#4b8a32', 3); } break;
+    case 'ipe_amarelo': arvore(4.0, 0.22, 5, 2.4, '#e8b818', 6, { alt: 2.0, tufo: 1.3, inclina: 0.3, flor: 0.25, corFlor: '#5c8a30' }); break;
+    case 'ipe_roxo': arvore(4.0, 0.22, 5, 2.4, '#b0559a', 6, { alt: 2.0, tufo: 1.3, inclina: -0.3 }); break;
+    case 'jacaranda': arvore(3.8, 0.22, 6, 2.8, '#8a6fd0', 7, { alt: 1.8, tufo: 1.3, achata: 0.6 }); break;
+    case 'sibipiruna': arvore(3.4, 0.25, 6, 3.4, '#4f8a35', 8, { alt: 2.0, tufo: 1.5, achata: 0.6, flor: 0.2, corFlor: '#d8b020' }); break;
+    case 'mangueira': case 'cagaita': case 'cinamomo': arvore(2.6, 0.32, 5, 2.6, kind === 'cinamomo' ? '#5d9a3e' : '#2f6b2a', 9, { alt: 3.0, tufo: 1.7, achata: 0.8 }); break;
+    case 'figueira': case 'seringueira': case 'castanheira': { const h = kind === 'castanheira' ? 8 : 4.2; arvore(h, 0.5, 7, 4.2, '#3a7530', 10, { alt: 3.2, tufo: 2.0, tronco: '#7a5a40', achata: 0.65 }); if (kind === 'figueira') for (let k = 0; k < 5; k++) { const a = k * 1.3; B.beam([Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4], [Math.cos(a) * 1.0, -0.1, Math.sin(a) * 1.0], 0.2, '#7a5a40', 4); } break; }
+    case 'palmeira_imperial': {
+      for (let k = 0; k < 11; k++) { B.beam([0, k, 0], [0, k + 1, 0], 0.3 - k * 0.006, k % 2 ? '#b8b0a0' : '#a8a090', 7); }
+      B.beam([0, 11, 0], [0, 12.6, 0], 0.26, '#5a8a3a', 7);                          // palmito verde
+      palma(B, R, [0, 12.6, 0], 10, 3.4, '#4b8a32', 0.55); break;
+    }
     case 'buriti': case 'acai': {
       const n = kind === 'acai' ? 3 : 1;
-      for (let s = 0; s < n; s++) { const ox = n > 1 ? (s - 1) * 0.7 : 0; const h = kind === 'acai' ? 8 + s : 9; B.beam([ox, 0, 0], [ox, h, 0], kind === 'acai' ? 0.1 : 0.3, '#8a7a60', 5); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + s; B.beam([ox, h, 0], [ox + Math.cos(a) * 2.4, h - 0.8, Math.sin(a) * 2.4], 0.09, '#3f7a2c', 3); } }
+      for (let s = 0; s < n; s++) {
+        const ox = n > 1 ? (s - 1) * 0.8 : 0, h = kind === 'acai' ? 7.5 + s : 9, ix = n > 1 ? (s - 1) * 0.5 : 0.3;
+        for (let k = 0; k < 4; k++) { const t0 = k / 4, t1 = (k + 1) / 4; B.beam([ox + ix * t0 * t0, h * t0, 0], [ox + ix * t1 * t1, h * t1, 0], kind === 'acai' ? 0.1 : 0.3, '#8a7a60', 6); }
+        palma(B, R, [ox + ix, h, 0], kind === 'acai' ? 7 : 11, kind === 'acai' ? 2.4 : 3.2, '#3f7a2c', kind === 'acai' ? 0.9 : 0.5);
+      }
       break;
     }
-    case 'araucaria': B.beam([0, 0, 0], [0, 12, 0], 0.32, '#6a4a34', 6); for (let k = 0; k < 4; k++) { const y = 7 + k * 1.4; for (let j = 0; j < 6; j++) { const a = j / 6 * Math.PI * 2 + k; const r = 3.6 - k * 0.7; B.beam([0, y, 0], [Math.cos(a) * r, y + 1.2, Math.sin(a) * r], 0.18, '#2c5a2a', 3); } } B.blob(0, 12.2, 0, 2.2, 0.7, 2.2, '#2c5a2a', 6, 3); break;
-    case 'pinheiro': B.beam([0, 0, 0], [0, 2, 0], 0.25, trunk, 5); B.cone(0, 1.6, 0, 2.6, 4.2, '#2f5a2e', 8); B.cone(0, 4.2, 0, 1.9, 3.4, '#33622f', 8); break;
-    case 'pequizeiro': B.beam([0, 0, 0], [0.5, 3.0, 0], 0.28, '#5a4030', 5); B.blob(0.5, 4.4, 0, 3.0, 1.8, 2.6, '#5c8a3a', 7, 4, 0.3, 7); break;
-    default: B.beam([0, 0, 0], [0, 3.2, 0], 0.25, trunk, 5); B.blob(0, 4.8, 0, 3, 2.4, 3, '#3f7a33', 7, 4);
+    case 'araucaria': {
+      B.beam([0, 0, 0], [0, 12, 0], 0.32, '#6a4a34', 6);
+      // galhos em andares subindo nas pontas, com tufos achatados (a "taça" da araucária)
+      for (let k = 0; k < 4; k++) { const y = 7 + k * 1.3; for (let j = 0; j < 7; j++) { const a = j / 7 * Math.PI * 2 + k * 0.5; const r = 4.0 - k * 0.8; const fim = [Math.cos(a) * r, y + 1.4, Math.sin(a) * r]; B.beam([0, y, 0], fim, 0.13, '#5a3e2a', 4); B.blob(fim[0], fim[1] + 0.2, fim[2], 1.0, 0.35, 1.0, tonal('#2c5a2a', 0.85 + R() * 0.3), 6, 3, 0.2, j + k * 7); } }
+      break;
+    }
+    case 'pinheiro': B.beam([0, 0, 0], [0, 8.5, 0], 0.25, trunk, 5); for (let k = 0; k < 5; k++) B.cone(0, 1.5 + k * 1.3, 0, 2.6 - k * 0.42, 2.0, tonal('#2f5a2e', 0.85 + k * 0.06), 9); break;
+    case 'pequizeiro': arvore(2.8, 0.28, 5, 2.6, '#5c8a3a', 6, { alt: 1.8, tufo: 1.3, inclina: 0.5, tronco: '#5a4030', achata: 0.6 }); break;
+    default: arvore(3.0, 0.25, 5, 2.4, '#3f7a33', 7, { alt: 2.4, tufo: 1.5 });
   }
   // copas com sombreamento macio (sem facetas), troncos continuam com quinas
   return suaviza(B.build(), 75);

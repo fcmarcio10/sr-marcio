@@ -15,7 +15,7 @@ import { Net } from '../roads/pathfinding.js';
 import { conn, oneWay, isIntersection, isBridge, hasBump, effectiveCtrl, dirName } from '../roads/roads.js';
 import { Trips } from '../sim/trips.js';
 import { Transit } from '../agents/transit.js';
-import { Traffic } from '../agents/traffic.js';
+import { Traffic, estadoIA, MOTIVO_PARADA } from '../agents/traffic.js';
 import { Incidents } from '../sim/incidents.js';
 import { GOALS, Objectives } from '../sim/objectives.js';
 import { Overlay } from './overlays.js';
@@ -211,6 +211,9 @@ export const Info = {
           h += `<div>Estado</div><div>${esc(vg.estado || (v.dwell > 0 ? 'descarregando' : 'a caminho'))}</div>`;
         }
       }
+      h += `<div>Estado</div><div>${estadoIA(v)}</div>`;
+      if (v.why && MOTIVO_PARADA[v.why] && v.speed < 1) h += `<div>Motivo da parada</div><div>${MOTIVO_PARADA[v.why]}</div>`;
+      if ((v.paradoReal || 0) > 1) h += `<div>Parado há</div><div>${Math.round(v.paradoReal)} s (de verdade)</div>`;
       if (v.desviou) h += `<div>Desvios de trânsito</div><div>${v.desviou}</div>`;
       if (v.stuck > 3) h += `<div>Parado há</div><div>${Math.round(v.stuck)} s</div>`;
       h += '</div>';
@@ -352,6 +355,7 @@ export const Windows = {
       if (!canAfford(price)) this.ui.notice('Dinheiro insuficiente para comprar esta área.', 'ruim');
       else { G.unlocked[k] = 1; addMoney(-price, 'Compra de área'); this.ui.notice('Nova área comprada! A cidade pode crescer para lá.', 'bom'); this.render(); }
     } else if (act === 'goto') { centerOn(+a.dataset.x, +a.dataset.z, 600); }
+    else if (act === 'diag') { Rotas.diag = !Rotas.diag; Rotas.t = 1; this.render(); }
     else if (act === 'rotas') { Rotas.camada = !Rotas.camada; Rotas.t = 1; this.render(); }
     else if (act === 'layer') { this.ui.setOverlay(a.dataset.id === this.ui.overlay ? null : a.dataset.id); }
   },
@@ -472,7 +476,9 @@ export const Windows = {
       h += row('Limite de quadros por segundo', opt('fpsCap', [[30, '30'], [60, '60'], [90, '90'], [120, '120'], [0, 'Sem limite']], false));
       h += '<div class="sec">Distância e detalhe</div>';
       h += row('Distância de desenho', rg('drawDist', 600, 4000, 100, 'm'), 'Prédios, árvores, carros, postes e luzes');
-      h += row('Nível de detalhe (LOD)', opt('lod', [['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto'], ['ultra', 'Ultra']]), 'Até onde os prédios aparecem completos');
+      h += row('Qualidade das construções', opt('lod', [['baixo', 'Baixa'], ['medio', 'Média'], ['alto', 'Alta'], ['ultra', 'Ultra']]), 'Até onde os prédios aparecem completos, com janelas, sacadas e detalhes');
+      h += row('Qualidade dos veículos', opt('vehQ', NQ), 'Até onde aparecem rodas girando, vidros com interior e detalhes');
+      h += row('Luzes dos veículos', opt('vehLights', [['off', 'Desligadas'], ['perto', 'Só perto da câmera'], ['todas', 'Todas']]), 'Faróis, lanternas, freio, setas e giroflex');
       h += row('Texturas e relevo fino', opt('textures', NQ));
       h += row('Densidade da vegetação', rg('vegetation', 0.2, 1, 0.05, 'pct'));
       h += '<div class="sec">Luz e sombras</div>';
@@ -492,7 +498,10 @@ export const Windows = {
     } else if (tab === 'audio') {
       const vol = (k, n) => row(n, `<div class="cfg-rg"><input type="range" min="0" max="100" step="1" value="${st.vol[k]}" data-vol="${k}"><span>${st.vol[k]}%</span></div>`);
       h += row('Som', `<button class="btn ${st.mute ? 'danger' : ''}" data-act="mute">${st.mute ? 'Mudo: ligar o som' : 'Deixar mudo'}</button>`);
-      h += vol('master', 'Volume geral') + vol('music', 'Música') + vol('sfx', 'Efeitos sonoros') + vol('ambient', 'Ambiente urbano') + vol('vehicles', 'Veículos') + vol('weather', 'Clima (chuva, vento, trovão)') + vol('ui', 'Interface');
+      h += vol('master', 'Volume geral') + vol('music', 'Música');
+      h += '<div class="sec">Veículos</div>' + vol('carros', 'Carros') + vol('motos', 'Motos') + vol('caminhoes', 'Caminhões') + vol('onibus', 'Ônibus') + vol('sirenes', 'Sirenes');
+      h += '<div class="sec">Ambiente</div>' + vol('urbano', 'Ambiente urbano') + vol('natureza', 'Natureza') + vol('weather', 'Clima (chuva, vento, trovão)') + vol('construcao', 'Construção e demolição');
+      h += '<div class="sec">Outros</div>' + vol('sfx', 'Efeitos') + vol('ui', 'Interface');
       h += `<div class="sub">${Audio.ok ? (Audio.ctx.state === 'running' ? 'Som funcionando.' : 'O som começa depois do primeiro clique na página.') : 'Este navegador não toca sons.'}</div>`;
     } else if (tab === 'jogo') {
       h += row('Clima', `<select data-cfg="clima">${[['auto', 'Automático (muda sozinho)'], ...Object.entries(TIPOS).map(([k, t]) => [k, 'Sempre: ' + t.nome])].map(([v, n]) => `<option value="${v}" ${st.clima === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`);

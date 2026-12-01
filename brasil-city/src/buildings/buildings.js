@@ -1,4 +1,5 @@
 // Construções no mapa: colocar, remover, estado (obra, pronta, abandonada, incêndio) e desenho em instâncias.
+import { Letreiros } from './letreiros.js';
 import * as THREE from 'three';
 import { TILE, GRID } from '../core/config.js';
 import { G, idx, inb, cx, cz, tileMaxH, tileSlope, isUnlocked, hIdx, updateWaterTile } from '../core/state.js';
@@ -150,6 +151,9 @@ class Group {
     this.material = material;
     this.geo = lod ? buildLodGeometry(model, variant, G.region) : buildModelGeometry(model, variant, G.region);
     this.cap = 0; this.mesh = null; this.ids = [];
+    // letreiros com texto (só no desenho de perto)
+    this.signGeo = lod ? null : Letreiros.geometria(this.geo.userData.letreiros);
+    this.signMesh = null;
     this.grow(8);
   }
   grow(n) {
@@ -168,8 +172,15 @@ class Group {
     mesh.userData.group = this;
     this.scene.add(mesh);
     this.mesh = mesh; this.cap = cap; this.info = info;
+    if (this.signGeo) {
+      if (this.signMesh) { this.scene.remove(this.signMesh); this.signMesh.dispose(); }
+      const sm = new THREE.InstancedMesh(this.signGeo, Letreiros.material, cap);
+      sm.instanceMatrix = mesh.instanceMatrix;     // mesma posição das construções
+      sm.count = 0; sm.frustumCulled = false; sm.renderOrder = 2;
+      this.scene.add(sm); this.signMesh = sm;
+    }
   }
-  dispose() { if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); } this.geo.dispose(); }
+  dispose() { if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); } if (this.signMesh) { this.scene.remove(this.signMesh); this.signMesh.dispose(); this.signGeo.dispose(); } this.geo.dispose(); }
 }
 
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -179,6 +190,7 @@ export const BRender = {
   init(scene, settings) {
     this.scene = scene; this.settings = settings;
     this.material = makeBuildingMaterial();
+    Letreiros.init();
     this.clear();
   },
   clear() {
@@ -223,7 +235,7 @@ export const BRender = {
       let l = map.get(key); if (!l) { l = { model, variant: b.variant, items: [] }; map.set(key, l); }
       l.items.push(b);
     }
-    for (const g of this.groups.values()) g.mesh.count = 0;
+    for (const g of this.groups.values()) { g.mesh.count = 0; if (g.signMesh) g.signMesh.count = 0; }
     for (const g of this.lodGroups.values()) g.mesh.count = 0;
     const write = (l, lod) => {
       const g = this.group(l.model, l.variant, lod);
@@ -242,6 +254,7 @@ export const BRender = {
         k++;
       }
       g.mesh.count = k;
+      if (g.signMesh) g.signMesh.count = k;
       g.mesh.instanceMatrix.needsUpdate = true;
       g.info.needsUpdate = true;
       g.mesh.castShadow = !lod || this.settings.shadows >= 2048;

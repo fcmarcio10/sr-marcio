@@ -103,10 +103,12 @@ function detalhes(B, M, o) {
   // faróis (forma inclinada), piscas, grade e para-choque dianteiro
   for (const s of [1, -1]) {
     const x0 = s * (hw * 0.42), x1 = s * (hw * 0.9);
-    qOut(B, [x0, hy - 0.06, zf + 0.012], [x1, hy - 0.03, zf - 0.05], [x1, hy + 0.08, zf - 0.07], [x0, hy + 0.06, zf + 0.0], LIGHT, [0, hy, zf - 1]);
-    frenteQuad(B, zf - 0.04 + 0.01, s * hw * 0.9, s * hw * 0.96, hy - 0.04, hy + 0.04, AMBER);
+    if (!o.semFrente) {
+      qOut(B, [x0, hy - 0.06, zf + 0.012], [x1, hy - 0.03, zf - 0.05], [x1, hy + 0.08, zf - 0.07], [x0, hy + 0.06, zf + 0.0], LIGHT, [0, hy, zf - 1]);
+      frenteQuad(B, zf - 0.04 + 0.01, s * hw * 0.9, s * hw * 0.96, hy - 0.04, hy + 0.04, AMBER);
+    }
     // lanternas
-    qOut(B, [s * hw * 0.55, o.lanternaY - 0.06, zr - 0.012], [s * hw * 0.95, o.lanternaY - 0.06, zr + 0.04], [s * hw * 0.95, o.lanternaY + 0.07, zr + 0.05], [s * hw * 0.55, o.lanternaY + 0.07, zr - 0.006], TAIL, [0, o.lanternaY, zr + 1]);
+    if (!o.semTras) qOut(B, [s * hw * 0.55, o.lanternaY - 0.06, zr - 0.012], [s * hw * 0.95, o.lanternaY - 0.06, zr + 0.04], [s * hw * 0.95, o.lanternaY + 0.07, zr + 0.05], [s * hw * 0.55, o.lanternaY + 0.07, zr - 0.006], TAIL, [0, o.lanternaY, zr + 1]);
     // retrovisor
     if (o.espelho) {
       const [mz, my] = o.espelho;
@@ -122,15 +124,23 @@ function detalhes(B, M, o) {
     // caixas de roda
     for (const wz of o.eixos) caixaRoda(B, s * (hw * 1.004 + 0.004), wz, o.rodaY, o.rodaR + 0.07);
   }
-  // grade
-  frenteQuad(B, zf + 0.006, -hw * 0.4, hw * 0.4, hy - 0.12, hy + 0.04, GRILLE);
-  for (let k = 0; k < 3; k++) frenteQuad(B, zf + 0.01, -hw * 0.38, hw * 0.38, hy - 0.1 + k * 0.05, hy - 0.085 + k * 0.05, '#3a3c40');
-  // para-choques (faixa saliente)
-  caixa(B, 0, o.y0 + 0.08, zf - 0.06, W * 0.98, 0.2, 0.16, TRIM);
-  caixa(B, 0, o.y0 + 0.1, zr + 0.06, W * 0.98, 0.2, 0.16, TRIM);
-  // placas
-  frenteQuad(B, zf + 0.025, -0.2, 0.2, o.y0 + 0.12, o.y0 + 0.25, PLATE);
-  frenteQuad(B, zr - 0.025, -0.2, 0.2, o.lanternaY - 0.2, o.lanternaY - 0.07, PLATE);
+  // grade (carro elétrico: painel liso com uma faixa de luz)
+  if (!o.semFrente) {
+    if (o.eletrico) { frenteQuad(B, zf + 0.006, -hw * 0.4, hw * 0.4, hy - 0.12, hy + 0.04, PAINT); frenteQuad(B, zf + 0.01, -hw * 0.8, hw * 0.8, hy + 0.06, hy + 0.085, LIGHT); }
+    else {
+      frenteQuad(B, zf + 0.006, -hw * 0.4, hw * 0.4, hy - 0.12, hy + 0.04, GRILLE);
+      for (let k = 0; k < 3; k++) frenteQuad(B, zf + 0.01, -hw * 0.38, hw * 0.38, hy - 0.1 + k * 0.05, hy - 0.085 + k * 0.05, o.grade || '#3a3c40');
+    }
+    caixa(B, 0, o.y0 + 0.08, zf - 0.06, W * 0.98, 0.2, 0.16, o.parachoque || TRIM);
+    // placa no padrão Mercosul: fundo branco com a faixa azul em cima
+    frenteQuad(B, zf + 0.025, -0.2, 0.2, o.y0 + 0.12, o.y0 + 0.25, PLATE);
+    frenteQuad(B, zf + 0.027, -0.2, 0.2, o.y0 + 0.22, o.y0 + 0.25, '#1d4fa8');
+  }
+  if (!o.semTras) {
+    caixa(B, 0, o.y0 + 0.1, zr + 0.06, W * 0.98, 0.2, 0.16, o.parachoque || TRIM);
+    frenteQuad(B, zr - 0.025, -0.2, 0.2, o.lanternaY - 0.2, o.lanternaY - 0.07, PLATE);
+    frenteQuad(B, zr - 0.027, -0.2, 0.2, o.lanternaY - 0.1, o.lanternaY - 0.07, '#1d4fa8');
+  }
 }
 // interior: bancos, encosto, cabeça e painel
 function interior(B, M, o) {
@@ -185,7 +195,7 @@ function carroPasseio(t) {
   loft(B, G, E, { pares });
   const eixos = [zf - L * t.balF, zr + L * t.balT];
   const M = { L, W };
-  detalhes(B, M, { y0, farolY: yb - 0.12, lanternaY: yb - 0.1, cintura: yb, espelho: [zWs0 - 0.12, yb + 0.02], portas: t.portas4 ? [zWs0 - 0.05, (zWs1 + zRw1) / 2, zRw1 + 0.1] : [zWs0 - 0.05, zRw1 + 0.15], eixos, rodaY: r, rodaR: r });
+  detalhes(B, M, { eletrico: t.eletrico, grade: t.grade, parachoque: t.parachoque, y0, farolY: yb - 0.12, lanternaY: yb - 0.1, cintura: yb, espelho: [zWs0 - 0.12, yb + 0.02], portas: t.portas4 ? [zWs0 - 0.05, (zWs1 + zRw1) / 2, zRw1 + 0.1] : [zWs0 - 0.05, zRw1 + 0.15], eixos, rodaY: r, rodaR: r });
   interior(B, M, { y0, cintura: yb, bancos: t.portas4 ? [zWs1 - 0.55, zWs1 - 1.35] : [zWs1 - 0.55, zWs1 - 1.3], painel: zWs0 - 0.2 });
   if (t.extra) t.extra(B, M, { y0, yb, yt, zf, zr, hw });
   return { body: B.build(), glass: G.build(), wheels: eixos.flatMap((z, k) => [{ x: hw - 0.075, y: r, z, r, front: k === 0, w: 0.21 }, { x: -hw + 0.075, y: r, z, r, front: k === 0, w: 0.21 }]), L, W };
@@ -217,28 +227,34 @@ function grande(t) {
   const hw = W / 2, zf = L / 2, zr = -L / 2;
   const y0 = r * 0.75;
   if (t.tipo === 'onibus') {
-    const H = 3.05;
+    const H = t.H || 3.05, cores = t.cores || ['#1e88a5', '#f0b020'];
+    const yJ = 1.25 - (t.piso ? 0.2 : 0), yJ1 = H - 0.5;
     caixaChanfrada(B, 0, y0, 0, W, H - y0, L, PAINT, 0.22, '#dcdcd8');
     // faixa de janelas (vidro), para-brisa grande, letreiro, portas
+    const zJ0 = zr + (t.semTras ? 0.1 : 0.6), zJ1 = zf - (t.semFrente ? 0.1 : 1.3);
+    const eixos = t.semFrente ? [zr + L * 0.25] : t.semTras ? [zf - L * 0.2] : [zf - L * 0.18, zr + L * 0.25];
     for (const s of [1, -1]) {
       const x = s * (hw + 0.004);
-      qOut(G, [x, 1.25, zr + 0.6], [x, 1.25, zf - 1.3], [x, 2.55, zf - 1.3], [x, 2.55, zr + 0.6], '#ffffff', [x - s, 1.9, 0]);
-      for (let k = 0; k < 8; k++) { const zz = zr + 0.6 + k * (L - 1.9) / 8; ladoQuad(B, x * 1.001, zz - 0.05, zz + 0.05, 1.25, 2.55, '#1d1f22'); }
-      ladoQuad(B, x * 1.002, zr + 0.2, zf - 0.2, 0.55, 0.75, '#1e88a5');
-      ladoQuad(B, x * 1.002, zr + 0.2, zf - 0.2, 0.78, 0.86, '#f0b020');
-      for (const wz of [zf - L * 0.18, zr + L * 0.25]) caixaRoda(B, x * 1.003, wz, r, r + 0.1);
+      qOut(G, [x, yJ, zJ0], [x, yJ, zJ1], [x, yJ1, zJ1], [x, yJ1, zJ0], '#ffffff', [x - s, 1.9, 0]);
+      const nj = Math.max(3, Math.round((zJ1 - zJ0) / 1.25));
+      for (let k = 0; k < nj; k++) { const zz = zJ0 + k * (zJ1 - zJ0) / nj; ladoQuad(B, x * 1.001, zz - 0.05, zz + 0.05, yJ, yJ1, '#1d1f22'); }
+      ladoQuad(B, x * 1.002, zr + 0.2, zf - 0.2, yJ - 0.7, yJ - 0.5, cores[0]);
+      ladoQuad(B, x * 1.002, zr + 0.2, zf - 0.2, yJ - 0.47, yJ - 0.39, cores[1]);
+      for (const wz of eixos) caixaRoda(B, x * 1.003, wz, r, r + 0.1);
     }
-    // portas do lado direito (x negativo é a direita de quem dirige? no Brasil a porta fica do lado direito)
-    for (const dz of [zf - 1.0, -0.6]) { qOut(G, [-hw - 0.006, 0.35, dz - 0.6], [-hw - 0.006, 0.35, dz + 0.6], [-hw - 0.006, 2.55, dz + 0.6], [-hw - 0.006, 2.55, dz - 0.6], '#ffffff', [0, 1.4, dz]); ladoQuad(B, -hw - 0.008, dz - 0.03, dz + 0.03, 0.35, 2.55, '#1d1f22'); }
-    qOut(G, [-hw + 0.1, 1.1, zf + 0.006], [hw - 0.1, 1.1, zf + 0.006], [hw - 0.12, 2.6, zf - 0.08], [-hw + 0.12, 2.6, zf - 0.08], '#ffffff', [0, 1.8, zf - 1]);
-    frenteQuad(B, zf + 0.02, -hw * 0.7, hw * 0.7, 2.68, 2.92, '#111214');
-    frenteQuad(B, zf + 0.03, -hw * 0.55, hw * 0.55, 2.72, 2.86, '#f0b020');
-    qOut(G, [-hw + 0.15, 1.5, zr - 0.006], [hw - 0.15, 1.5, zr - 0.006], [hw - 0.15, 2.5, zr - 0.006], [-hw + 0.15, 2.5, zr - 0.006], '#ffffff', [0, 2, zr + 1]);
-    caixa(B, 0, H, -1.0, W * 0.75, 0.32, 2.4, '#cfcfcc');
+    // portas do lado direito (no modelo, a direita é o x negativo)
+    const portas = t.semTras ? [zf - 1.0, -0.4] : t.semFrente ? [0.6] : t.portas === 1 ? [zf - 1.0] : [zf - 1.0, -0.6];
+    for (const dz of portas) { qOut(G, [-hw - 0.006, 0.35, dz - 0.6], [-hw - 0.006, 0.35, dz + 0.6], [-hw - 0.006, yJ1, dz + 0.6], [-hw - 0.006, yJ1, dz - 0.6], '#ffffff', [0, 1.4, dz]); ladoQuad(B, -hw - 0.008, dz - 0.03, dz + 0.03, 0.35, yJ1, '#1d1f22'); }
+    if (!t.semFrente) {
+      qOut(G, [-hw + 0.1, 1.1, zf + 0.006], [hw - 0.1, 1.1, zf + 0.006], [hw - 0.12, H - 0.45, zf - 0.08], [-hw + 0.12, H - 0.45, zf - 0.08], '#ffffff', [0, 1.8, zf - 1]);
+      frenteQuad(B, zf + 0.02, -hw * 0.7, hw * 0.7, H - 0.37, H - 0.13, '#111214');
+      frenteQuad(B, zf + 0.03, -hw * 0.55, hw * 0.55, H - 0.33, H - 0.19, '#f0b020');
+    }
+    if (!t.semTras) qOut(G, [-hw + 0.15, 1.5, zr - 0.006], [hw - 0.15, 1.5, zr - 0.006], [hw - 0.15, H - 0.55, zr - 0.006], [-hw + 0.15, H - 0.55, zr - 0.006], '#ffffff', [0, 2, zr + 1]);
+    caixa(B, 0, H, t.semFrente ? 0 : -1.0, W * 0.75, 0.32, Math.min(2.4, L * 0.3), '#cfcfcc');
     interiorOnibus(B, W, L);
-    detalhes(B, { L, W }, { y0, farolY: 0.75, lanternaY: 0.95, cintura: 1.2, espelho: [zf - 0.1, 2.3], portas: [], eixos: [], rodaY: r, rodaR: r });
-    const eixos = [zf - L * 0.18, zr + L * 0.25];
-    return { body: B.build(), glass: G.build(), wheels: eixos.flatMap((z, k) => [{ x: hw - 0.13, y: r, z, r, front: k === 0, w: 0.3 }, { x: -hw + 0.13, y: r, z, r, front: k === 0, w: 0.3 }, ...(k ? [{ x: hw - 0.55, y: r, z, r, w: 0.28 }, { x: -hw + 0.55, y: r, z, r, w: 0.28 }] : [])]), L, W };
+    detalhes(B, { L, W }, { y0, farolY: 0.75, lanternaY: 0.95, cintura: 1.2, espelho: t.semFrente ? null : [zf - 0.1, H - 0.75], portas: [], eixos: [], rodaY: r, rodaR: r, semFrente: t.semFrente, semTras: t.semTras });
+    return { body: B.build(), glass: G.build(), wheels: eixos.flatMap((z, k) => { const fr = k === 0 && !t.semFrente; return [{ x: hw - 0.13, y: r, z, r, front: fr, w: 0.3 }, { x: -hw + 0.13, y: r, z, r, front: fr, w: 0.3 }, ...(!fr ? [{ x: hw - 0.55, y: r, z, r, w: 0.28 }, { x: -hw + 0.55, y: r, z, r, w: 0.28 }] : [])]; }), L, W };
   }
   // cabine (van/caminhão): cabine com para-brisa inclinado
   const cabL = t.tipo === 'van' ? L : t.cab;
@@ -254,7 +270,9 @@ function grande(t) {
   const cor = {};
   if (t.faixa) for (let i = 0; i < E.length; i++) cor[i] = null;
   loft(B, G, E, { pares });
-  if (t.tipo === 'van') {
+  if (t.tipo === 'van' && t.semJanela) {
+    for (const s of [1, -1]) ladoQuad(B, s * (hw + 0.006), zf - 2.3, zf - 2.25, y0 + 0.1, yt - 0.1, '#2a2b2e');
+  } else if (t.tipo === 'van') {
     for (const s of [1, -1]) { qOut(G, [s * (hw + 0.004), yb + 0.05, zf - 1.9], [s * (hw + 0.004), yb + 0.05, zr + 1.2], [s * (hw + 0.004), yt - 0.25, zr + 1.2], [s * (hw + 0.004), yt - 0.25, zf - 1.9], '#ffffff', [0, yb + 0.5, 0]); ladoQuad(B, s * (hw + 0.006), zf - 2.3, zf - 2.25, y0 + 0.1, yt - 0.1, '#2a2b2e'); }
   } else {
     // carroceria (baú ou caçamba)
@@ -263,6 +281,62 @@ function grande(t) {
     caixa(B, 0, y0 - 0.1, 0, W * 0.7, 0.28, L * 0.95, UNDER); // chassi
     if (t.carga === 'bau') caixaChanfrada(B, 0, y0 + 0.2, bz, W * 1.02, t.bauH, bl, t.corBau || '#e7e6e1', 0.08);
     else if (t.carga === 'lixo') { caixaChanfrada(B, 0, y0 + 0.2, bz + 0.2, W * 1.02, t.bauH, bl - 0.4, t.corBau || '#eceae4', 0.35); caixa(B, 0, y0 + 0.1, zr + 0.25, W * 0.96, t.bauH - 0.2, 0.5, '#5a5d60'); }
+    else if (t.carga === 'grade') {
+      // carroceria aberta de madeira com tábuas
+      B.box(0, y0 + 0.2, bz, W * 1.02, 0.1, bl, '#5a4630');
+      for (const sx of [1, -1]) for (let k = 0; k < 3; k++) B.box(sx * W * 0.5, y0 + 0.32 + k * t.bauH / 3, bz, 0.06, t.bauH / 3 - 0.05, bl, k % 2 ? '#8a6a42' : '#7a5c38');
+      for (let k = 0; k < 3; k++) B.box(0, y0 + 0.32 + k * t.bauH / 3, bz - bl / 2 + 0.03, W * 1.02, t.bauH / 3 - 0.05, 0.06, '#7a5c38');
+      B.box(0, y0 + 0.3, bz + bl / 2 - 0.05, W * 1.02, t.bauH + 0.25, 0.08, '#2a2b2e');
+      for (let k = 0; k < 4; k++) B.box((k % 2 - 0.5) * 0.7, y0 + 0.3, bz - bl * 0.3 + k * bl * 0.18, 0.6, 0.45, 0.5, '#a5784a');  // caixas na carroceria
+    }
+    else if (t.carga === 'refrig') { caixaChanfrada(B, 0, y0 + 0.2, bz, W * 1.02, t.bauH, bl, t.corBau || '#f4f4f2', 0.08); caixa(B, 0, y0 + t.bauH - 0.6, bz + bl / 2 + 0.05, W * 0.6, 0.55, 0.22, '#c8ccd0'); for (let k = 0; k < 4; k++) frenteQuad(B, bz + bl / 2 + 0.165, -W * 0.25, W * 0.25, y0 + t.bauH - 0.55 + k * 0.12, y0 + t.bauH - 0.5 + k * 0.12, '#55595e'); }
+    else if (t.carga === 'plataforma') {
+      B.box(0, y0 + 0.2, bz, W * 1.04, 0.16, bl, '#2a2b2e');
+      for (let k = 0; k < 6; k++) B.box(0, y0 + 0.36, bz - bl / 2 + 0.3 + k * (bl - 0.6) / 5, W * 1.02, 0.02, 0.05, '#e0b020');
+      B.beam([0, y0 + 0.4, bz - bl / 2 + 0.6], [0, y0 + 1.6, bz - bl / 2 + 0.2], 0.08, '#e0b020', 6);  // lança do guincho
+      B.box(0, y0 + 1.6, bz + bl / 2 - 0.2, 1.4, 0.18, 0.25, '#e0b020');
+    }
+    else if (t.carga === 'tanque') {
+      B.box(0, y0 + 0.15, bz, W * 0.7, 0.12, bl, '#2a2b2e');
+      B.beam([0, y0 + 1.15, bz + bl / 2 - 0.1], [0, y0 + 1.15, bz - bl / 2 + 0.15], t.bauH / 2, PAINT, 14);
+      for (const zz of [bz + bl / 2 - 0.1, bz - bl / 2 + 0.15]) B.blob(0, y0 + 1.15, zz, t.bauH / 2 - 0.02, t.bauH / 2 - 0.02, 0.2, '#d9dadc', 12, 5);
+      B.box(0, y0 + 1.15 + t.bauH / 2, bz, 0.5, 0.06, bl * 0.8, '#7a7d80');
+      frenteQuad(B, bz - bl / 2 - 0.08, -0.35, 0.35, y0 + 0.9, y0 + 1.3, '#e8a020');   // placa de produto
+    }
+    else if (t.carga === 'basculante') {
+      // caçamba de aço aberta com a frente mais alta e pedras dentro
+      const yb0 = y0 + 0.25, h = t.bauH;
+      B.box(0, yb0, bz, W, 0.12, bl, '#3a3b3e');
+      for (const sx of [1, -1]) caixaChanfrada(B, sx * (W / 2 - 0.05), yb0, bz, 0.1, h, bl, PAINT, 0.03);
+      caixaChanfrada(B, 0, yb0, bz + bl / 2 - 0.05, W, h + 0.35, 0.1, PAINT, 0.03);
+      caixaChanfrada(B, 0, yb0, bz - bl / 2 + 0.05, W, h, 0.1, PAINT, 0.03);
+      for (let k = 0; k < 4; k++) for (const sx of [1, -1]) ladoQuad(B, sx * (W / 2 + 0.006), bz - bl / 2 + 0.4 + k * (bl - 0.8) / 3 - 0.04, bz - bl / 2 + 0.4 + k * (bl - 0.8) / 3 + 0.04, yb0 + 0.1, yb0 + h - 0.05, '#2a2b2e');
+      B.blob(0, yb0 + h - 0.15, bz, W * 0.42, 0.35, bl * 0.42, '#8a7a66', 10, 4, 0.12, 3);
+    }
+    else if (t.carga === 'betoneira') {
+      // balão de concreto inclinado com listras
+      B.box(0, y0 + 0.2, bz, W * 0.7, 0.2, bl, '#2a2b2e');
+      const a = [0, y0 + 1.0, bz - bl / 2 + 0.3], m = [0, y0 + 1.65, bz + 0.2], f = [0, y0 + 1.9, bz + bl / 2 - 0.25];
+      B.beam(a, m, 0.55, PAINT, 14); B.beam(m, f, 1.1, PAINT, 14);
+      B.beam([0, y0 + 1.25, bz - bl / 2 + 0.1], a, 0.35, '#e8a020', 12);
+      for (let k = 0; k < 3; k++) { const zz = bz - 0.6 + k * 0.7; B.beam([0, y0 + 1.6 + k * 0.08, zz - 0.06], [0, y0 + 1.6 + k * 0.08, zz + 0.06], 1.12 - k * 0.12, '#e8a020', 14); }
+      B.beam([0.6, y0 + 0.9, bz - bl / 2 + 0.2], [0.9, y0 + 0.5, bz - bl / 2 - 0.4], 0.12, '#7a7d80', 6);   // calha
+    }
+    else if (t.carga === 'cavalo') {
+      B.box(0, y0 + 0.25, bz, W * 0.75, 0.12, bl, '#2a2b2e');      // quinta roda
+      B.cyl(0, y0 + 0.37, bz - 0.1, 0.55, 0.06, '#3a3b3e', 12);
+      for (const sx of [1, -1]) B.beam([sx * 0.7, 0.9, zf - t.cab + 0.1], [sx * 0.7, t.cabH + 0.4, zf - t.cab + 0.15], 0.07, CHROME, 8);  // chaminés
+      caixa(B, 0, t.cabH - 0.05, zf - t.cab / 2 - 0.15, W * 0.86, 0.55, t.cab * 0.7, PAINT);   // defletor de ar
+    }
+    else if (t.carga === 'autoescada') {
+      caixaChanfrada(B, 0, y0 + 0.2, bz, W * 1.02, t.bauH, bl, PAINT, 0.08);
+      for (let k = 0; k < 3; k++) ladoQuad(B, (hw * 1.02 + 0.01), bz - bl / 2 + 0.4 + k * bl / 3, bz - bl / 2 + 0.3 + (k + 1) * bl / 3, y0 + 0.4, y0 + t.bauH - 0.2, '#b8b8b8');
+      for (let k = 0; k < 3; k++) ladoQuad(B, -(hw * 1.02 + 0.01), bz - bl / 2 + 0.4 + k * bl / 3, bz - bl / 2 + 0.3 + (k + 1) * bl / 3, y0 + 0.4, y0 + t.bauH - 0.2, '#b8b8b8');
+      const yE = y0 + 0.2 + t.bauH + 0.2;
+      B.cyl(0, yE - 0.2, bz - bl / 2 + 1.0, 0.6, 0.25, '#3a3b3e', 12);
+      for (const sx of [1, -1]) B.beam([sx * 0.45, yE + 0.1, bz - bl / 2 + 0.9], [sx * 0.45, yE + 0.45, zf - 0.2], 0.06, '#d9dadc', 6);
+      for (let k = 0; k < 14; k++) { const zz = bz - bl / 2 + 1.2 + k * (zf - 0.4 - (bz - bl / 2 + 1.2)) / 13; B.beam([-0.45, yE + 0.1 + (zz - bz + bl / 2) * 0.04, zz], [0.45, yE + 0.1 + (zz - bz + bl / 2) * 0.04, zz], 0.025, '#c8c8c8', 4); }
+    }
     else if (t.carga === 'escada') { caixaChanfrada(B, 0, y0 + 0.2, bz, W * 1.02, t.bauH, bl, t.corBau || PAINT, 0.08); caixa(B, 0, y0 + 0.2 + t.bauH, bz, W * 0.5, 0.18, bl * 0.9, '#b8b8b8'); }
     for (const s of [1, -1]) for (const wz of t.eixos.slice(1)) caixaRoda(B, s * (hw * 1.02), wz, r, r + 0.1);
   }
@@ -281,29 +355,259 @@ function interiorOnibus(B, W, L) {
   }
 }
 
+// ---------- motos (com piloto de capacete) ----------
+// t: { wb entre-eixos, r raio, tipo: 'rua'|'naked'|'scooter'|'trail'|'custom'|'esporte'|'cargo'|'cinquenta'|'bigtrail'|'mototaxi',
+//      jaqueta, calca, capacete, garupa (passageiro), bau }
+function moto(t) {
+  const B = new GeoBuilder(), G = new GeoBuilder();
+  const r = t.r || 0.31, wb = t.wb || 1.36, zf = wb / 2, zr = -wb / 2;
+  const tp = t.tipo;
+  const alto = tp === 'trail' || tp === 'bigtrail' ? 0.1 : tp === 'custom' ? -0.08 : tp === 'scooter' || tp === 'cinquenta' ? -0.06 : 0;
+  const yb = 0.8 + alto;      // altura do banco
+  // motor, quadro e balança
+  if (tp === 'scooter' || tp === 'cinquenta') {
+    caixaChanfrada(B, 0, r * 0.7, -0.25, 0.34, 0.38, 0.75, PAINT, 0.1);       // carenagem de trás (motor embaixo)
+    B.box(0, 0.3, 0.12, 0.3, 0.06, 0.5, '#202124');                         // assoalho
+    caixaChanfrada(B, 0, 0.3, zf - 0.28, 0.36, 0.72, 0.18, PAINT, 0.06);       // escudo da frente
+  } else {
+    B.box(0, r * 0.5, -0.02, 0.26, 0.32, 0.5, '#2c2d30');                   // motor
+    for (let k = 0; k < 3; k++) B.box(0, r * 0.5 + 0.05 + k * 0.08, -0.02, 0.3, 0.025, 0.42, '#55585c'); // aletas
+    B.beam([0, yb - 0.05, zf - 0.32], [0, r * 0.8, -0.2], 0.04, '#1b1c1e');  // quadro
+    for (const sx of [1, -1]) B.beam([sx * 0.09, r, zr], [sx * 0.09, r * 0.85, -0.18], 0.025, '#1b1c1e'); // balança
+    for (const sx of [1, -1]) B.beam([sx * 0.1, r + 0.02, zr + 0.06], [sx * 0.1, yb - 0.04, -0.42], 0.022, tp === 'custom' ? CHROME : '#26272a'); // amortecedores
+    // tanque (pintura) e tampa
+    const tl = tp === 'custom' ? 0.42 : 0.48;
+    caixaChanfrada(B, 0, yb - 0.04, 0.12, tp === 'bigtrail' ? 0.4 : 0.32, tp === 'custom' ? 0.17 : 0.21, tl, PAINT, 0.07);
+    B.cyl(0, yb + 0.17, 0.15, 0.035, 0.01, CHROME, 8);
+    // escapamento
+    B.beam([0.1, r * 0.6, 0.0], [0.17, r + 0.06, zr + 0.05], 0.04, CHROME, 6);
+    B.beam([0.17, r + 0.06, zr + 0.05], [0.17, r + 0.1, zr - 0.15], 0.055, tp === 'esporte' ? '#2a2b2e' : CHROME, 7);
+  }
+  // banco e rabeta
+  B.box(0, yb, -0.32, 0.27, 0.075, tp === 'custom' ? 0.45 : 0.58, '#151516');
+  if (tp !== 'custom') caixaChanfrada(B, 0, yb - 0.09, zr + 0.18, 0.22, 0.12, 0.42, PAINT, 0.04);
+  // para-lamas
+  B.box(0, r * 2 + 0.03, zf, 0.16, 0.035, 0.42, tp === 'trail' || tp === 'bigtrail' ? PAINT : '#1c1d1f');
+  B.box(0, r * 2 + 0.05, zr + 0.05, 0.17, 0.035, 0.36, '#1c1d1f');
+  // garfo, guidão, retrovisores, farol e painel
+  const gy = 1.0 + alto + (tp === 'custom' ? 0.05 : 0), gz = zf - (tp === 'custom' ? 0.18 : 0.28);
+  for (const sx of [1, -1]) B.beam([sx * 0.085, r, zf], [sx * 0.085, gy - 0.05, gz + 0.05], 0.028, tp === 'custom' ? CHROME : '#9aa0a6', 6);
+  B.beam([-0.36, gy, gz], [0.36, gy, gz], 0.017, '#151617', 5);
+  for (const sx of [1, -1]) { B.beam([sx * 0.26, gy, gz], [sx * 0.3, gy + 0.2, gz - 0.02], 0.009, '#151617', 4); B.box(sx * 0.31, gy + 0.19, gz - 0.02, 0.1, 0.06, 0.02, '#202226'); B.box(sx * 0.33, gy - 0.02, gz, 0.1, 0.04, 0.04, '#0f0f10'); }
+  const fy = gy - 0.12;
+  if (tp === 'esporte') {
+    // carenagem esportiva com bolha
+    caixaChanfrada(B, 0, r + 0.2, zf - 0.38, 0.42, fy - r - 0.08, 0.5, PAINT, 0.12);
+    qOut(G, [-0.15, fy + 0.04, zf - 0.12], [0.15, fy + 0.04, zf - 0.12], [0.12, fy + 0.28, zf - 0.32], [-0.12, fy + 0.28, zf - 0.32], '#ffffff', [0, fy, zf - 1]);
+    frenteQuad(B, zf - 0.1, -0.13, 0.13, fy - 0.06, fy + 0.03, LIGHT);
+  } else if (tp === 'trail' || tp === 'bigtrail' || tp === 'scooter') {
+    caixaChanfrada(B, 0, fy - 0.12, gz + 0.12, 0.3, 0.24, 0.14, PAINT, 0.05);
+    qOut(G, [-0.13, fy + 0.12, gz + 0.16], [0.13, fy + 0.12, gz + 0.16], [0.12, fy + 0.34, gz + 0.08], [-0.12, fy + 0.34, gz + 0.08], '#ffffff', [0, fy, gz - 1]);
+    frenteQuad(B, gz + 0.195, -0.08, 0.08, fy - 0.08, fy + 0.04, LIGHT);
+  } else {
+    // farol redondo
+    B.cyl(0, fy - 0.08, gz + 0.12, 0.09, 0.0, '#111', 10, false);
+    caixa(B, 0, fy - 0.08, gz + 0.1, 0.18, 0.16, 0.1, tp === 'custom' ? CHROME : '#1c1d1f');
+    frenteQuad(B, gz + 0.152, -0.07, 0.07, fy - 0.06, fy + 0.06, LIGHT);
+  }
+  for (const sx of [1, -1]) { caixa(B, sx * 0.13, fy - 0.1, gz + 0.1, 0.05, 0.04, 0.05, AMBER); caixa(B, sx * 0.12, yb - 0.12, zr - 0.02, 0.05, 0.04, 0.05, AMBER); }
+  frenteQuad(B, zr - 0.06, -0.08, 0.08, yb - 0.08, yb - 0.02, TAIL);
+  frenteQuad(B, zr - 0.07, -0.1, 0.1, yb - 0.28, yb - 0.12, PLATE);
+  frenteQuad(B, zr - 0.072, -0.1, 0.1, yb - 0.15, yb - 0.12, '#1d4fa8');
+  if (t.bau) { caixaChanfrada(B, 0, yb - 0.02, zr + 0.05, 0.5, 0.42, 0.45, t.bau, 0.05); frenteQuad(B, zr - 0.18, -0.15, 0.15, yb + 0.14, yb + 0.24, '#f2f2ee'); }
+  if (tp === 'cargo') { B.box(0, yb - 0.04, zr + 0.08, 0.5, 0.04, 0.4, '#2a2b2e'); }
+  // piloto: pernas, tronco, braços até o guidão, capacete com viseira
+  piloto(B, { yb, gy, gz, jaq: t.jaqueta || '#2a3a6a', calca: t.calca || '#2c3a55', cap: t.capacete || '#d8d8d8', inclina: tp === 'esporte' ? 0.32 : tp === 'custom' ? -0.08 : 0.08, z0: -0.3, pe: 0.02 });
+  if (t.garupa) piloto(B, { yb: yb + 0.04, gy: yb + 0.35, gz: -0.25, jaq: t.garupa[0], calca: t.garupa[1], cap: t.garupa[2], inclina: 0.02, z0: -0.62, pe: -0.32, abraca: true });
+  const wf = tp === 'scooter' || tp === 'cinquenta' ? 0.11 : tp === 'bigtrail' || tp === 'custom' ? 0.16 : 0.12;
+  return { body: B.build(), glass: G.build(), wheels: [{ x: 0, y: r, z: zf, r, front: true, w: wf }, { x: 0, y: r, z: zr, r, w: wf * 1.2 }], L: wb + r * 2 + 0.1, W: 0.8 };
+}
+function piloto(B, o) {
+  const hip = [0, o.yb + 0.12, o.z0];
+  const sh = [0, o.yb + 0.66 - o.inclina * 0.25, o.z0 + 0.12 + o.inclina * 0.55];
+  B.beam(hip, sh, 0.16, o.jaq, 7);                                         // tronco
+  B.box(0, sh[1] - 0.12, sh[2] - 0.02, 0.38, 0.16, 0.2, o.jaq);           // ombros
+  const cab = [0, sh[1] + 0.25, sh[2] + 0.04];
+  B.blob(cab[0], cab[1], cab[2], 0.15, 0.15, 0.165, o.cap, 9, 6);          // capacete
+  B.box(0, cab[1] - 0.04, cab[2] + 0.1, 0.2, 0.09, 0.08, '#121418');       // viseira
+  for (const sx of [1, -1]) {
+    const om = [sx * 0.18, sh[1] - 0.04, sh[2]];
+    if (o.abraca) { const m = [sx * 0.16, hip[1] + 0.18, hip[2] + 0.36]; B.beam(om, [sx * 0.2, hip[1] + 0.22, hip[2] + 0.18], 0.05, o.jaq); B.beam([sx * 0.2, hip[1] + 0.22, hip[2] + 0.18], m, 0.045, o.jaq); }
+    else {
+      const mao = [sx * 0.3, o.gy + 0.02, o.gz];
+      const cot = [sx * 0.24, (om[1] + mao[1]) / 2 - 0.06, (om[2] + mao[2]) / 2 - 0.02];
+      B.beam(om, cot, 0.05, o.jaq); B.beam(cot, mao, 0.045, o.jaq); B.box(mao[0], mao[1] - 0.03, mao[2], 0.07, 0.06, 0.08, '#141414');
+    }
+    const joelho = [sx * 0.2, o.yb + 0.04, o.z0 + 0.38], pe = [sx * 0.17, 0.32, o.z0 + 0.3 + o.pe];
+    B.beam([sx * 0.11, hip[1] - 0.02, hip[2]], joelho, 0.07, o.calca); B.beam(joelho, pe, 0.06, o.calca);
+    B.box(pe[0], pe[1] - 0.06, pe[2] + 0.03, 0.09, 0.08, 0.2, '#161616');  // bota
+  }
+}
+
+// ---------- reboques (carreta e sanfona do ônibus articulado) ----------
+// devolvem a carroceria do reboque com origem no centro dele; "eng" = distância do centro até o pino
+function reboqueCarreta(t) {
+  const B = new GeoBuilder(), G = new GeoBuilder();
+  const L = t.L, W = 2.5, hw = W / 2, zf = L / 2, zr = -L / 2, r = 0.5;
+  const y0 = 1.15;
+  B.box(0, y0 - 0.25, 0, W * 0.55, 0.25, L * 0.97, UNDER);                       // longarinas
+  for (const sx of [1, -1]) { B.box(sx * hw * 0.9, 0.55, zr + 3.2, 0.06, 0.32, 3.6, '#c9c9c4'); }  // protetor lateral
+  if (t.carga === 'graneleiro') {
+    B.box(0, y0, 0, W, 0.12, L, '#3a3326');
+    for (const sx of [1, -1]) caixaChanfrada(B, sx * (hw - 0.04), y0 + 0.12, 0, 0.08, 1.3, L, PAINT, 0.02);
+    caixaChanfrada(B, 0, y0 + 0.12, zf - 0.04, W, 1.3, 0.08, PAINT, 0.02);
+    caixaChanfrada(B, 0, y0 + 0.12, zr + 0.04, W, 1.3, 0.08, PAINT, 0.02);
+    for (let k = 0; k < 7; k++) B.box(0, y0 + 1.42, zr + 0.8 + k * (L - 1.6) / 6, W * 0.96, 0.06, 0.06, '#2a2b2e');
+    B.blob(0, y0 + 1.25, 0, hw * 0.85, 0.45, L * 0.42, '#c9a85a', 10, 4);          // grãos aparecendo
+  } else if (t.carga === 'tanque') {
+    B.box(0, y0, 0, W * 0.7, 0.12, L, '#2a2b2e');
+    B.beam([0, y0 + 1.05, zf - 0.2], [0, y0 + 1.05, zr + 0.2], 1.05, PAINT, 16);
+    for (const zz of [zf - 0.2, zr + 0.2]) B.blob(0, y0 + 1.05, zz, 1.02, 1.02, 0.25, '#d9dadc', 12, 5);
+    B.box(0, y0 + 2.1, 0, 0.6, 0.08, L * 0.8, '#7a7d80');                          // passarela
+    for (let k = 0; k < 3; k++) B.cyl(0, y0 + 2.08, -2 + k * 2, 0.25, 0.12, '#9aa0a6', 10);
+  } else {
+    // baú (pintura = cor do baú), frisos verticais e portas traseiras
+    caixaChanfrada(B, 0, y0, 0, W, 2.75, L, PAINT, 0.06, '#dcdcd8');
+    for (let k = 0; k < 14; k++) for (const sx of [1, -1]) ladoQuad(B, sx * (hw + 0.004), zr + 0.3 + k * (L - 0.6) / 13 - 0.02, zr + 0.3 + k * (L - 0.6) / 13 + 0.02, y0 + 0.05, y0 + 2.7, '#b7b7b2');
+    frenteQuad(B, zr - 0.006, -0.02, 0.02, y0 + 0.05, y0 + 2.7, '#3a3b3e');
+    for (const sx of [1, -1]) frenteQuad(B, zr - 0.008, sx * 0.55, sx * 0.62, y0 + 0.2, y0 + 2.5, CHROME);
+  }
+  // pés de apoio e pino na frente
+  for (const sx of [1, -1]) B.beam([sx * 0.8, y0 - 0.2, zf - 2.2], [sx * 0.8, 0.25, zf - 2.2], 0.06, '#2a2b2e');
+  // para-choque, lanternas e placa
+  B.box(0, 0.55, zr + 0.1, W * 0.9, 0.16, 0.12, '#1a1a1b');
+  for (const sx of [1, -1]) { frenteQuad(B, zr - 0.012, sx * 0.75, sx * 1.15, 0.78, 0.92, TAIL); frenteQuad(B, zr - 0.012, sx * 0.5, sx * 0.72, 0.78, 0.92, AMBER); }
+  frenteQuad(B, zr - 0.02, -0.2, 0.2, 0.62, 0.75, PLATE);
+  const eixos = [zr + 1.4, zr + 2.7, zr + 4.0];
+  for (const sx of [1, -1]) for (const ez of eixos) caixaRoda(B, sx * (hw + 0.006), ez, r, r + 0.12);
+  const wheels = eixos.flatMap((z) => [{ x: hw - 0.13, y: r, z, r, w: 0.28 }, { x: -hw + 0.13, y: r, z, r, w: 0.28 }, { x: hw - 0.5, y: r, z, r, w: 0.26 }, { x: -hw + 0.5, y: r, z, r, w: 0.26 }]);
+  return { body: B.build(), glass: G.build(), wheels, L, W, eng: L / 2 - 1.0 };
+}
+function reboqueOnibus(t) {
+  // parte de trás do ônibus articulado: carroceria com janelas, sanfona na frente, motor atrás
+  const m = grande({ tipo: 'onibus', L: t.L, W: 2.5, r: 0.5, semFrente: true, cores: t.cores });
+  const B = new GeoBuilder();
+  // sanfona (anéis escuros) na frente
+  for (let k = 0; k < 6; k++) caixaChanfrada(B, 0, 0.35, t.L / 2 + 0.1 + k * 0.13, 2.36 - (k % 2) * 0.06, 2.7, 0.12, '#202124', 0.25);
+  const sanfona = B.build();
+  return { body: mergeGeo(m.body, sanfona), glass: m.glass, wheels: m.wheels.filter((w) => !w.front), L: t.L, W: 2.5, eng: t.L / 2 + 0.75 };
+}
+function mergeGeo(a, b) {
+  const out = a.clone();
+  for (const k of Object.keys(a.attributes)) {
+    const A = a.attributes[k], Bt = b.attributes[k];
+    if (!Bt) continue;
+    const arr = new A.array.constructor(A.array.length + Bt.array.length); arr.set(A.array); arr.set(Bt.array, A.array.length);
+    out.setAttribute(k, new A.constructor(arr, A.itemSize, A.normalized));
+  }
+  if (a.index || b.index) {
+    const ia = a.index ? Array.from(a.index.array) : [...Array(a.attributes.position.count).keys()];
+    const n = a.attributes.position.count;
+    const ib = (b.index ? Array.from(b.index.array) : [...Array(b.attributes.position.count).keys()]).map((q) => q + n);
+    out.setIndex(ia.concat(ib));
+  }
+  return out;
+}
+
 // ---------- catálogo ----------
-// tipos do trânsito -> modelos (cada tipo tem 1 a 3 modelos diferentes)
+// tipos do trânsito -> modelos. 60 modelos: 25 de passeio, 10 motos, 15 caminhões e utilitários,
+// 10 ônibus e veículos públicos (desenhos próprios, sem marcas de verdade)
 export const MODELOS_DO_TIPO = {
-  popular: ['hatch', 'hatch2'], sedan: ['sedanC', 'sedanM'], suv: ['suv'], picape: ['picape'],
-  van: ['van'], entrega: ['vuc'], caminhao: ['caminhao'], onibus: ['onibus'],
-  policia: ['policia'], ambulancia: ['ambulancia'], bombeiros: ['bombeiros'], lixo: ['lixo']
+  popular: ['hatch', 'hatch2', 'hatchMini', 'hatchCompacto', 'hatchEsporte', 'hatchTaxi'],
+  sedan: ['sedanC', 'sedanM', 'sedanG', 'cupe', 'perua', 'sedanTaxi', 'eletrico'],
+  suv: ['suv', 'suvC', 'suvG', 'crossover', 'jipe', 'minivan'],
+  picape: ['picape', 'picapeP', 'picapeCD', 'picapeTrab'],
+  moto: ['motoRua', 'motoNaked', 'scooter', 'motoTrail', 'motoCustom', 'motoEsporte', 'motoCargo', 'cinquentinha', 'bigTrail', 'mototaxi'],
+  van: ['van', 'vanAlta', 'furgaoP'],
+  entrega: ['vuc', 'vucAberto', 'vucRefrig', 'guincho'],
+  caminhao: ['caminhao', 'caminhaoGrade', 'caminhaoTanque', 'basculante', 'betoneira', 'carreta', 'carretaGraos', 'carretaTanque'],
+  onibus: ['onibus', 'onibusPisoBaixo', 'micro', 'onibusArticulado'],
+  policia: ['policia', 'policiaSuv'], ambulancia: ['ambulancia', 'ambulanciaUti'], bombeiros: ['bombeiros', 'bombeirosEscada'], lixo: ['lixo', 'lixoCompacto']
 };
+const taxi = (B, M, e) => { caixa(B, 0, e.yt + 0.01, -0.15, 0.62, 0.16, 0.24, '#f2c230'); frenteQuad(B, -0.15 + 0.121, -0.26, 0.26, e.yt + 0.04, e.yt + 0.14, '#202020'); for (const s of [1, -1]) ladoQuad(B, s * (e.hw + 0.006), -1.2, 1.0, e.yb - 0.3, e.yb - 0.22, '#f2c230'); };
+const rack = (B, M, e) => { for (const s of [1, -1]) caixa(B, s * e.hw * 0.62, e.yt + 0.01, -0.2, 0.05, 0.06, M.L * 0.45, '#2a2b2e'); };
+const giroflex = (B, e, z, w = 1.05) => { caixa(B, 0, e.yt + 0.02, z, w, 0.1, 0.28, '#1a1a1c'); caixa(B, -w / 4, e.yt + 0.06, z, w * 0.4, 0.1, 0.24, '#2050d0'); caixa(B, w / 4, e.yt + 0.06, z, w * 0.4, 0.1, 0.24, '#d02020'); };
 const BUILD = {
+  // ----- passeio (25) -----
   hatch: () => carroPasseio({ L: 3.9, W: 1.68, H: 1.47, r: 0.3, cintura: 0.9, capo: 0.22, inclPB: 1.25, trasP: 0.0, inclVg: 0.35, balF: 0.2, balT: 0.17 }),
   hatch2: () => carroPasseio({ L: 3.95, W: 1.7, H: 1.5, r: 0.31, cintura: 0.92, capo: 0.24, inclPB: 1.15, trasP: 0.0, inclVg: 0.25, balF: 0.19, balT: 0.16, portas4: true }),
+  hatchMini: () => carroPasseio({ L: 3.55, W: 1.62, H: 1.5, r: 0.28, cintura: 0.9, capo: 0.17, inclPB: 1.05, trasP: 0.0, inclVg: 0.12, balF: 0.17, balT: 0.13 }),
+  hatchCompacto: () => carroPasseio({ L: 4.05, W: 1.73, H: 1.53, r: 0.31, cintura: 0.95, capo: 0.25, inclPB: 1.2, trasP: 0.0, inclVg: 0.45, balF: 0.2, balT: 0.16, portas4: true, grade: '#5a5e64' }),
+  hatchEsporte: () => carroPasseio({ L: 4.1, W: 1.76, H: 1.4, r: 0.32, cintura: 0.86, capo: 0.26, inclPB: 1.55, trasP: 0.0, inclVg: 0.6, balF: 0.2, balT: 0.15, parachoque: '#111214', extra: (B, M, e) => { caixa(B, 0, e.yt - 0.06, e.zr + 0.2, 1.3, 0.05, 0.25, '#151617'); } }),
+  hatchTaxi: () => carroPasseio({ L: 3.95, W: 1.7, H: 1.5, r: 0.31, cintura: 0.92, capo: 0.24, inclPB: 1.15, trasP: 0.0, inclVg: 0.25, balF: 0.19, balT: 0.16, portas4: true, extra: taxi }),
   sedanC: () => carroPasseio({ L: 4.45, W: 1.72, H: 1.46, r: 0.31, cintura: 0.9, capo: 0.24, inclPB: 1.3, trasP: 0.2, inclVg: 0.9, balF: 0.19, balT: 0.21, portas4: true }),
   sedanM: () => carroPasseio({ L: 4.6, W: 1.79, H: 1.44, r: 0.33, cintura: 0.88, capo: 0.27, inclPB: 1.45, trasP: 0.19, inclVg: 1.0, balF: 0.19, balT: 0.21, portas4: true }),
-  suv: () => carroPasseio({ L: 4.45, W: 1.84, H: 1.68, r: 0.36, alto: 0.08, cintura: 1.05, capo: 0.24, inclPB: 1.0, trasP: 0.0, inclVg: 0.2, balF: 0.18, balT: 0.17, portas4: true, extra: (B, M, e) => { for (const s of [1, -1]) caixa(B, s * e.hw * 0.62, e.yt + 0.01, -0.2, 0.05, 0.06, M.L * 0.45, '#2a2b2e'); } }),
-  picape: () => picape({ L: 5.2, W: 1.86, H: 1.78, r: 0.37, alto: 0.12, cintura: 1.12, capo: 0.21, inclPB: 1.0, trasP: 0.0, inclVg: 0.08, balF: 0.17, balT: 0.2, extra: (B, M, e) => { caixa(B, 0, e.yb - 0.02, e.zr + M.L * 0.21, M.W * 0.92, 0.04, M.L * 0.38, '#1c1d1f'); caixa(B, 0, e.yb + 0.2, e.zr + M.L * 0.42, M.W * 0.9, 0.08, 0.05, '#2a2b2e'); } }),
+  sedanG: () => carroPasseio({ L: 4.95, W: 1.85, H: 1.45, r: 0.34, cintura: 0.9, capo: 0.29, inclPB: 1.5, trasP: 0.2, inclVg: 1.1, balF: 0.18, balT: 0.21, portas4: true, grade: '#8a9098' }),
+  cupe: () => carroPasseio({ L: 4.55, W: 1.82, H: 1.33, r: 0.34, cintura: 0.84, capo: 0.31, inclPB: 1.75, trasP: 0.15, inclVg: 1.5, balF: 0.18, balT: 0.19, parachoque: '#111214' }),
+  perua: () => carroPasseio({ L: 4.6, W: 1.75, H: 1.5, r: 0.31, cintura: 0.9, capo: 0.24, inclPB: 1.25, trasP: 0.0, inclVg: 0.18, balF: 0.18, balT: 0.2, portas4: true, extra: rack }),
+  sedanTaxi: () => carroPasseio({ L: 4.45, W: 1.72, H: 1.46, r: 0.31, cintura: 0.9, capo: 0.24, inclPB: 1.3, trasP: 0.2, inclVg: 0.9, balF: 0.19, balT: 0.21, portas4: true, extra: taxi }),
+  eletrico: () => carroPasseio({ L: 4.7, W: 1.86, H: 1.44, r: 0.34, cintura: 0.88, capo: 0.2, inclPB: 1.7, trasP: 0.1, inclVg: 1.6, balF: 0.17, balT: 0.17, portas4: true, eletrico: true }),
+  suv: () => carroPasseio({ L: 4.45, W: 1.84, H: 1.68, r: 0.36, alto: 0.08, cintura: 1.05, capo: 0.24, inclPB: 1.0, trasP: 0.0, inclVg: 0.2, balF: 0.18, balT: 0.17, portas4: true, extra: rack }),
+  suvC: () => carroPasseio({ L: 4.2, W: 1.78, H: 1.62, r: 0.34, alto: 0.07, cintura: 1.0, capo: 0.23, inclPB: 1.05, trasP: 0.0, inclVg: 0.3, balF: 0.18, balT: 0.16, portas4: true, parachoque: '#2a2b2d' }),
+  suvG: () => carroPasseio({ L: 4.9, W: 1.92, H: 1.78, r: 0.38, alto: 0.1, cintura: 1.1, capo: 0.24, inclPB: 0.95, trasP: 0.0, inclVg: 0.15, balF: 0.17, balT: 0.17, portas4: true, grade: '#9aa0a8', extra: rack }),
+  crossover: () => carroPasseio({ L: 4.35, W: 1.8, H: 1.58, r: 0.34, alto: 0.06, cintura: 0.98, capo: 0.25, inclPB: 1.25, trasP: 0.0, inclVg: 0.55, balF: 0.19, balT: 0.16, portas4: true, parachoque: '#222326' }),
+  jipe: () => carroPasseio({ L: 4.0, W: 1.82, H: 1.8, r: 0.4, alto: 0.14, cintura: 1.12, capo: 0.24, inclPB: 0.55, trasP: 0.0, inclVg: 0.02, balF: 0.15, balT: 0.13, grade: '#202124', parachoque: '#1a1b1c', extra: (B, M, e) => { B.beam([0, e.yb - 0.05, e.zr - 0.12], [0, e.yb - 0.05, e.zr - 0.4], 0.38, '#1a1a1b', 12); rack(B, M, e); } }),
+  minivan: () => carroPasseio({ L: 4.6, W: 1.8, H: 1.72, r: 0.33, alto: 0.03, cintura: 0.98, capo: 0.16, inclPB: 0.8, trasP: 0.0, inclVg: 0.15, balF: 0.17, balT: 0.16, portas4: true }),
+  picape: () => picape({ L: 5.2, W: 1.86, H: 1.78, r: 0.37, alto: 0.12, cintura: 1.12, capo: 0.21, inclPB: 1.0, trasP: 0.0, inclVg: 0.08, balF: 0.17, balT: 0.2, extra: cacamba(0.21, 0.38, 0.42) }),
+  picapeP: () => picape({ L: 4.5, W: 1.72, H: 1.55, r: 0.32, alto: 0.04, cintura: 0.95, capo: 0.24, inclPB: 1.15, trasP: 0.0, inclVg: 0.1, balF: 0.18, balT: 0.17, extra: cacamba(0.2, 0.36, 0.4) }),
+  picapeCD: () => picapeCab({ L: 5.35, W: 1.88, H: 1.82, r: 0.38, alto: 0.12, cintura: 1.12, capo: 0.21, inclPB: 1.0, balF: 0.16, balT: 0.19, trasP: 0.3, portas4: true, extra: cacamba(0.16, 0.28, 0.31) }),
+  picapeTrab: () => picape({ L: 5.2, W: 1.86, H: 1.78, r: 0.37, alto: 0.12, cintura: 1.12, capo: 0.21, inclPB: 1.0, trasP: 0.0, inclVg: 0.08, balF: 0.17, balT: 0.2, grade: '#202124', extra: (B, M, e) => { cacamba(0.21, 0.38, 0.42)(B, M, e); B.beam([-e.hw * 0.85, e.yb + 0.05, e.zr + M.L * 0.4], [-e.hw * 0.85, e.yt + 0.05, e.zr + M.L * 0.4], 0.035, CHROME); B.beam([e.hw * 0.85, e.yb + 0.05, e.zr + M.L * 0.4], [e.hw * 0.85, e.yt + 0.05, e.zr + M.L * 0.4], 0.035, CHROME); B.beam([-e.hw * 0.85, e.yt + 0.05, e.zr + M.L * 0.4], [e.hw * 0.85, e.yt + 0.05, e.zr + M.L * 0.4], 0.035, CHROME); caixa(B, 0, e.yb, e.zr + M.L * 0.18, M.W * 0.6, 0.45, 0.9, '#8a6a3a'); } }),
+  policia: () => carroPasseio({ L: 4.5, W: 1.76, H: 1.46, r: 0.32, cintura: 0.9, capo: 0.25, inclPB: 1.35, trasP: 0.2, inclVg: 0.95, balF: 0.19, balT: 0.21, portas4: true, extra: (B, M, e) => { giroflex(B, e, -0.3); for (const s of [1, -1]) ladoQuad(B, s * (e.hw + 0.006), -1.6, 1.3, e.yb - 0.35, e.yb - 0.2, '#1a3a8a'); } }),
+  policiaSuv: () => carroPasseio({ L: 4.6, W: 1.86, H: 1.72, r: 0.37, alto: 0.08, cintura: 1.05, capo: 0.24, inclPB: 1.0, trasP: 0.0, inclVg: 0.2, balF: 0.18, balT: 0.17, portas4: true, parachoque: '#111214', extra: (B, M, e) => { giroflex(B, e, -0.1, 1.2); for (const s of [1, -1]) ladoQuad(B, s * (e.hw + 0.006), -1.7, 1.4, e.yb - 0.4, e.yb - 0.22, '#1a3a8a'); caixa(B, 0, e.y0 + 0.1, e.zf + 0.02, 1.3, 0.45, 0.12, '#151515'); } }),
+  // ----- motos (10) -----
+  motoRua: () => moto({ tipo: 'rua', jaqueta: '#2a3a6a', capacete: '#d8d8d8' }),
+  motoNaked: () => moto({ tipo: 'naked', wb: 1.4, r: 0.32, jaqueta: '#1c1c1e', calca: '#24324a', capacete: '#1d1d20' }),
+  scooter: () => moto({ tipo: 'scooter', wb: 1.3, r: 0.25, jaqueta: '#8a2a2a', calca: '#2c3a55', capacete: '#f0f0f0' }),
+  motoTrail: () => moto({ tipo: 'trail', wb: 1.42, r: 0.36, jaqueta: '#3a5a2a', calca: '#3a3328', capacete: '#e0a020' }),
+  motoCustom: () => moto({ tipo: 'custom', wb: 1.55, r: 0.33, jaqueta: '#18181a', calca: '#22262c', capacete: '#2a2a2c' }),
+  motoEsporte: () => moto({ tipo: 'esporte', wb: 1.42, r: 0.32, jaqueta: '#b8202a', calca: '#18181a', capacete: '#c81e28' }),
+  motoCargo: () => moto({ tipo: 'cargo', jaqueta: '#e0b020', calca: '#2c3a55', capacete: '#e0b020', bau: '#d42a20' }),
+  cinquentinha: () => moto({ tipo: 'cinquenta', wb: 1.2, r: 0.24, jaqueta: '#4a7aa8', calca: '#3a3a3a', capacete: '#e8e8e8' }),
+  bigTrail: () => moto({ tipo: 'bigtrail', wb: 1.52, r: 0.38, jaqueta: '#3a3d42', calca: '#2a2b2e', capacete: '#f2f2f2', bau: '#2a2b2e' }),
+  mototaxi: () => moto({ tipo: 'rua', jaqueta: '#e8c020', calca: '#2a3550', capacete: '#e8c020', garupa: ['#7a3a6a', '#3a3a5a', '#f0f0f0'] }),
+  // ----- utilitários e caminhões (15) -----
   van: () => grande({ tipo: 'van', L: 5.2, W: 1.98, r: 0.36, cintura: 1.05, cabH: 2.45, eixos: [5.2 / 2 - 0.85, -5.2 / 2 + 1.0] }),
+  vanAlta: () => grande({ tipo: 'van', L: 5.95, W: 2.02, r: 0.37, cintura: 1.08, cabH: 2.75, eixos: [5.95 / 2 - 0.9, -5.95 / 2 + 1.15], semJanela: true }),
+  furgaoP: () => grande({ tipo: 'van', L: 4.4, W: 1.72, r: 0.31, cintura: 0.98, cabH: 1.95, eixos: [4.4 / 2 - 0.75, -4.4 / 2 + 0.8], semJanela: true }),
   vuc: () => grande({ tipo: 'cam', L: 5.6, W: 2.0, r: 0.38, cintura: 1.1, cab: 1.75, cabH: 2.3, carga: 'bau', bauH: 2.25, eixos: [5.6 / 2 - 0.85, -5.6 / 2 + 1.25] }),
+  vucAberto: () => grande({ tipo: 'cam', L: 5.8, W: 2.0, r: 0.38, cintura: 1.1, cab: 1.75, cabH: 2.3, carga: 'grade', bauH: 0.8, eixos: [5.8 / 2 - 0.85, -5.8 / 2 + 1.3] }),
+  vucRefrig: () => grande({ tipo: 'cam', L: 6.0, W: 2.05, r: 0.38, cintura: 1.1, cab: 1.75, cabH: 2.3, carga: 'refrig', bauH: 2.3, corBau: '#f4f4f2', eixos: [6.0 / 2 - 0.85, -6.0 / 2 + 1.35] }),
+  guincho: () => grande({ tipo: 'cam', L: 7.2, W: 2.2, r: 0.42, cintura: 1.2, cab: 1.9, cabH: 2.55, carga: 'plataforma', bauH: 0.3, eixos: [7.2 / 2 - 0.95, -7.2 / 2 + 1.8], corCab: PAINT }),
   caminhao: () => grande({ tipo: 'cam', L: 8.5, W: 2.4, r: 0.5, cintura: 1.3, cab: 2.1, cabH: 2.95, carga: 'bau', bauH: 2.75, eixos: [8.5 / 2 - 1.1, -8.5 / 2 + 1.9], duplo: true }),
+  caminhaoGrade: () => grande({ tipo: 'cam', L: 8.8, W: 2.45, r: 0.5, cintura: 1.3, cab: 2.1, cabH: 2.95, carga: 'grade', bauH: 1.1, eixos: [8.8 / 2 - 1.1, -8.8 / 2 + 2.0], duplo: true }),
+  caminhaoTanque: () => grande({ tipo: 'cam', L: 8.6, W: 2.45, r: 0.5, cintura: 1.3, cab: 2.1, cabH: 2.95, carga: 'tanque', bauH: 2.2, eixos: [8.6 / 2 - 1.1, -8.6 / 2 + 2.0], duplo: true }),
+  basculante: () => grande({ tipo: 'cam', L: 8.0, W: 2.5, r: 0.52, cintura: 1.35, cab: 2.1, cabH: 3.0, carga: 'basculante', bauH: 1.3, eixos: [8.0 / 2 - 1.1, -8.0 / 2 + 1.6, -8.0 / 2 + 2.9], duplo: true }),
+  betoneira: () => grande({ tipo: 'cam', L: 8.2, W: 2.5, r: 0.52, cintura: 1.35, cab: 2.1, cabH: 3.0, carga: 'betoneira', bauH: 2.4, eixos: [8.2 / 2 - 1.1, -8.2 / 2 + 1.6, -8.2 / 2 + 2.9], duplo: true }),
+  carreta: () => articulado(grande({ tipo: 'cam', L: 6.2, W: 2.5, r: 0.52, cintura: 1.35, cab: 2.4, cabH: 3.15, carga: 'cavalo', bauH: 0, eixos: [6.2 / 2 - 1.1, -6.2 / 2 + 1.2], duplo: true }), reboqueCarreta({ L: 12.5, carga: 'bau' }), -6.2 / 2 + 1.25),
+  carretaGraos: () => articulado(grande({ tipo: 'cam', L: 6.2, W: 2.5, r: 0.52, cintura: 1.35, cab: 2.4, cabH: 3.15, carga: 'cavalo', bauH: 0, eixos: [6.2 / 2 - 1.1, -6.2 / 2 + 1.2], duplo: true, corCab: '#c8c8c4' }), reboqueCarreta({ L: 12, carga: 'graneleiro' }), -6.2 / 2 + 1.25),
+  carretaTanque: () => articulado(grande({ tipo: 'cam', L: 6.2, W: 2.5, r: 0.52, cintura: 1.35, cab: 2.4, cabH: 3.15, carga: 'cavalo', bauH: 0, eixos: [6.2 / 2 - 1.1, -6.2 / 2 + 1.2], duplo: true }), reboqueCarreta({ L: 11.5, carga: 'tanque' }), -6.2 / 2 + 1.25),
+  // ----- ônibus e públicos (10) -----
   onibus: () => grande({ tipo: 'onibus', L: 12, W: 2.5, r: 0.5 }),
-  policia: () => carroPasseio({ L: 4.5, W: 1.76, H: 1.46, r: 0.32, cintura: 0.9, capo: 0.25, inclPB: 1.35, trasP: 0.2, inclVg: 0.95, balF: 0.19, balT: 0.21, portas4: true, extra: (B, M, e) => { caixa(B, 0, e.yt + 0.02, -0.3, 1.05, 0.1, 0.28, '#1a1a1c'); caixa(B, -0.27, e.yt + 0.06, -0.3, 0.42, 0.1, 0.24, '#2050d0'); caixa(B, 0.27, e.yt + 0.06, -0.3, 0.42, 0.1, 0.24, '#d02020'); for (const s of [1, -1]) ladoQuad(B, s * (e.hw + 0.006), -1.6, 1.3, e.yb - 0.35, e.yb - 0.2, '#1a3a8a'); } }),
+  onibusPisoBaixo: () => grande({ tipo: 'onibus', L: 12.4, W: 2.5, r: 0.48, H: 3.0, piso: 0.32, cores: ['#2a9a4a', '#f2f2ee'] }),
+  micro: () => grande({ tipo: 'onibus', L: 8.4, W: 2.3, r: 0.44, H: 2.85, cores: ['#d0402a', '#f0c030'], portas: 1 }),
+  onibusArticulado: () => articulado(grande({ tipo: 'onibus', L: 11.2, W: 2.5, r: 0.5, semTras: true, cores: ['#c03030', '#f2f2ee'] }), reboqueOnibus({ L: 7.4, cores: ['#c03030', '#f2f2ee'] }), -11.2 / 2 - 0.35),
   ambulancia: () => grande({ tipo: 'van', L: 5.6, W: 2.02, r: 0.37, cintura: 1.05, cabH: 2.6, eixos: [5.6 / 2 - 0.9, -5.6 / 2 + 1.1], extra: (B, M, e) => { for (const s of [1, -1]) { ladoQuad(B, s * (e.hw + 0.008), e.zr + 0.2, e.zf - 0.5, e.yb - 0.1, e.yb + 0.15, '#d02020'); } caixa(B, 0, e.yt + 0.02, e.zf - 1.0, 1.2, 0.14, 0.3, '#d02020'); } }),
+  ambulanciaUti: () => grande({ tipo: 'cam', L: 6.6, W: 2.2, r: 0.4, cintura: 1.15, cab: 1.9, cabH: 2.55, carga: 'bau', bauH: 2.4, corBau: PAINT, eixos: [6.6 / 2 - 0.9, -6.6 / 2 + 1.4], extra: (B, M, e) => { for (const s of [1, -1]) { ladoQuad(B, s * (e.hw + 0.03), e.zr + 0.2, e.zf - 2.0, 1.2, 1.5, '#d02020'); ladoQuad(B, s * (e.hw + 0.03), e.zr + 1.6, e.zr + 2.2, 1.7, 2.3, '#d02020'); } caixa(B, 0, 2.55, e.zf - 0.9, 1.3, 0.14, 0.3, '#d02020'); } }),
   bombeiros: () => grande({ tipo: 'cam', L: 9, W: 2.5, r: 0.52, cintura: 1.35, cab: 2.6, cabH: 3.0, carga: 'escada', bauH: 2.4, corBau: PAINT, eixos: [9 / 2 - 1.2, -9 / 2 + 2.0], duplo: true, extra: (B, M, e) => { caixa(B, 0, e.yt + 0.02, e.zf - 0.9, 1.4, 0.16, 0.3, '#2050d0'); } }),
-  lixo: () => grande({ tipo: 'cam', L: 8.2, W: 2.45, r: 0.5, cintura: 1.3, cab: 2.1, cabH: 2.9, carga: 'lixo', bauH: 2.6, eixos: [8.2 / 2 - 1.1, -8.2 / 2 + 2.0], duplo: true })
+  bombeirosEscada: () => grande({ tipo: 'cam', L: 10.5, W: 2.5, r: 0.52, cintura: 1.35, cab: 2.6, cabH: 3.0, carga: 'autoescada', bauH: 1.9, corBau: PAINT, eixos: [10.5 / 2 - 1.2, -10.5 / 2 + 1.6, -10.5 / 2 + 2.9], duplo: true, extra: (B, M, e) => { caixa(B, 0, e.yt + 0.02, e.zf - 0.9, 1.4, 0.16, 0.3, '#2050d0'); } }),
+  lixo: () => grande({ tipo: 'cam', L: 8.2, W: 2.45, r: 0.5, cintura: 1.3, cab: 2.1, cabH: 2.9, carga: 'lixo', bauH: 2.6, eixos: [8.2 / 2 - 1.1, -8.2 / 2 + 2.0], duplo: true }),
+  lixoCompacto: () => grande({ tipo: 'cam', L: 6.4, W: 2.2, r: 0.42, cintura: 1.15, cab: 1.85, cabH: 2.5, carga: 'lixo', bauH: 2.1, corBau: '#2a8a3a', eixos: [6.4 / 2 - 0.9, -6.4 / 2 + 1.5] })
 };
+// caçamba da picape (fundo, laterais e tampa)
+function cacamba(fz0, fl, fz) {
+  return (B, M, e) => {
+    caixa(B, 0, e.yb - 0.02, e.zr + M.L * fz0, M.W * 0.92, 0.04, M.L * fl, '#1c1d1f');
+    caixa(B, 0, e.yb + 0.2, e.zr + M.L * fz, M.W * 0.9, 0.08, 0.05, '#2a2b2e');
+  };
+}
+// picape cabine dupla: cabine mais comprida (vigia mais atrás)
+function picapeCab(t) { return carroPasseio({ ...t, inclVg: 0.06 }); }
+// junta o cavalo (ou a parte da frente do ônibus) com o reboque: o comprimento total vale para a
+// simulação; o desenho do cavalo vai à frente e o reboque segue o pino (vira atrás nas curvas)
+function articulado(cab, reb, pino) {
+  const total = cab.L / 2 - pino + reb.eng + reb.L / 2;
+  return { ...cab, reb, pino, total, dz: total / 2 - cab.L / 2 };
+}
 // suaviza as normais entre faces vizinhas da mesma cor com ângulo pequeno (lataria arredondada, quinas vivas ficam)
 export function suaviza(geo, maxGraus = 42) {
   const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, col = geo.attributes.color ? geo.attributes.color.array : null;
@@ -324,7 +628,7 @@ export function suaviza(geo, maxGraus = 42) {
 }
 const cache = new Map();
 export function modeloCarro(nome) {
-  if (!cache.has(nome)) { const m = BUILD[nome](); suaviza(m.body); suaviza(m.glass, 30); cache.set(nome, m); }
+  if (!cache.has(nome)) { const m = BUILD[nome](); suaviza(m.body); suaviza(m.glass, 30); if (m.reb) { suaviza(m.reb.body); suaviza(m.reb.glass, 30); } cache.set(nome, m); }
   return cache.get(nome);
 }
 
