@@ -66,9 +66,9 @@ for (const w of ['orcamento', 'stats', 'transporte', 'metas', 'camadas', 'expand
   // as janelas abrem pela categoria Administração (e as configurações pelo botão de cima)
   if (w === 'config') await p.click('#tb-right [data-w=config]');
   else {
-    const [g, t] = { orcamento: [0, 'w_orcamento'], stats: [3, 'w_stats'], transporte: [2, 'w_transporte'], metas: [3, 'w_metas'], camadas: [4, 'w_camadas'], expandir: [4, 'w_expandir'] }[w];
+    const [gn, t] = { orcamento: ['Economia', 'w_orcamento'], stats: ['Estatísticas', 'w_stats'], transporte: ['Serviços', 'w_transporte'], metas: ['Estatísticas', 'w_metas'], camadas: ['Informações', 'w_camadas'], expandir: ['Informações', 'w_expandir'] }[w];
     if (await p.evaluate(() => window.__bc.UI.catOpen !== 'admin')) await p.click('.cat[data-c=admin]');
-    await p.click(`.dr-groups [data-g="${g}"]`); await p.click(`.tool[data-t=${t}]`);
+    await p.click(`.dr-groups button:text-is("${gn}")`); await p.click(`.tool[data-t=${t}]`);
   }
   await p.waitForTimeout(250);
   const t = await p.evaluate(() => document.querySelector('#windows .win h2')?.textContent);
