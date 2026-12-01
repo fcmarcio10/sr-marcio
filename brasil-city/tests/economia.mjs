@@ -61,7 +61,8 @@ const t1 = await p.evaluate(() => {
   const dist = longe ? Math.abs(longe.x - cx) + Math.abs(longe.z - row) : 0;
   const a = { longe: longe && longe.pw, iso: iso && iso.pw, dist, placed: !!longe && !!iso, fim1, fim2, fim3 };
   // liga a rede separada por rua: passa a ter energia
-  if (fim3) W.__road(fim3[0], fim3[1], fim3[0], fim2[1], 1);
+  a.liga = fim3 ? W.__road(fim3[0], fim3[1], fim3[0], fim2[1], 1) : 'sem';
+  if (a.liga !== 'ok' && fim3) a.liga2 = W.__road(fim3[0] + 2, fim3[1], fim3[0] + 2, fim2[1], 1);
   servicos.updateNetworks();
   a.isoLigada = iso && iso.pw;
   // déficit: rede isolada só com uma torre eólica, um posto de saúde e várias siderúrgicas
@@ -81,7 +82,7 @@ const t1 = await p.evaluate(() => {
 });
 ok('1a. energia chega longe da usina pelas ruas (sem fios)', t1.placed && t1.longe === true, `distância ${t1.dist} lotes ` + JSON.stringify([t1.fim1, t1.fim2, t1.fim3]));
 ok('1b. rede sem ligação por rua não recebe energia', t1.iso === false);
-ok('1c. ligou a rua: passou a ter energia', t1.isoLigada === true);
+ok('1c. ligou a rua: passou a ter energia', t1.isoLigada === true, JSON.stringify({ liga: t1.liga, liga2: t1.liga2 }));
 ok('1d. déficit real e racionamento (posto de saúde primeiro, indústria por último)', t1.def.eol && t1.def.ubs === true && t1.def.semLuz > 0 && +t1.def.dem > +t1.def.mw, JSON.stringify(t1.def));
 
 // ---------- 2. água ----------
@@ -138,7 +139,8 @@ const t3 = await p.evaluate(() => {
   // do outro lado: um posto de saúde e uma fazenda
   let vert = W.__road(fimX, z, fimX, z - 10, 1); if (vert !== 'ok') vert = W.__road(fimX, z, fimX, z + 10, 1);
   const dz = vert === 'ok' && G.road[fimX + (z - 6) * 128] ? -6 : 6;
-  let ubs = null; for (const k of ['ubs', 'creche', 'delegacia', 'poco']) { ubs = W.__place(k, fimX - 4, z - 12, fimX + 5, z + 12); if (ubs) break; }
+  let ubs = null; W.Sim && window.__bc.servicos.refreshAccess();
+  for (const k of ['ubs', 'creche', 'delegacia', 'poco']) { for (let t = 0; t < 4 && !ubs; t++) { const b2 = W.__place(k, fimX - 4, z - 12, fimX + 5, z + 12); if (!b2) break; window.__bc.servicos.refreshAccess(); if (b2.acc >= 0 && Net.comp[b2.acc] === Net.comp[fimX + z * 128]) ubs = b2; else { b2.__descartar = true; } } if (ubs) break; }
   if (ubs) { ubs.prog = 1; ubs.st = 1; }
   servicos.updateNetworks();
   const mesmo = ubs ? Net.comp[ubs.acc] === Net.comp[G.highwayTiles[0]] : false;
@@ -266,7 +268,7 @@ const t6c = await p.evaluate(() => {
   return saiu;
 });
 // o trânsito anda em passos de 0,1 s e o relógio real corre junto (quem travar sai depois de 30 s)
-for (let k = 0; k < 120; k++) { const fim = await p.evaluate(() => { const W = window.__bc; for (let n = 0; n < 60; n++) { W.Traffic.update(0.1); W.Peds.update(0.1); } return W.__totExp() > W.__exp.e0; }); if (fim) break; await p.waitForTimeout(400); }
+for (let k = 0; k < 120; k++) { const fim = await p.evaluate(() => { const W = window.__bc; W.Sim.speed = 1; for (let n = 0; n < 60; n++) W.Sim.tick(0.1); W.Sim.speed = 0; return W.__totExp() > W.__exp.e0; }); if (fim) break; await p.waitForTimeout(400); }
 const t6cb = await p.evaluate(() => {
   const W = window.__bc; const { Rec, G } = W; const { m0, e0, mDepois, saiu } = W.__exp;
   const vv = Rec.viagens.filter((v) => v.fora && !v.imp);
