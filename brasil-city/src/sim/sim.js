@@ -14,7 +14,8 @@ import { Net } from '../roads/pathfinding.js';
 import { Weather } from '../env/weather.js';
 import { Objectives } from './objectives.js';
 import { Bus } from '../core/util.js';
-import { Rec } from './recursos.js';
+import { Rec, ligaCongestao } from './recursos.js';
+import { Mob } from './mobilidade.js';
 
 export const Sim = {
   speed: 1, acc: 0, settings: null, totalMin: 0, lastHour: -1,
@@ -29,6 +30,8 @@ export const Sim = {
     computeDemand();
     updateMaps();
     Rec.init();
+    ligaCongestao(() => Econ.congestion);
+    Mob.init();
     Trips.day = -1; Trips.placesVer = -1; Trips.popAt = 0;
     Transit.ver = -1;
   },
@@ -54,6 +57,7 @@ export const Sim = {
     if (G.minute >= MIN_PER_DAY) { G.minute = 0; this.daily(); G.day++; }
     const m = G.minute;
     constructionStep(1);
+    Mob.minuto();
     Incidents.update(1);
     Weather.update(1);
     if (m % 10 === 0) {
@@ -86,6 +90,7 @@ export const Sim = {
     Traffic.hourly(1);
     Incidents.garbageHour();
     computeDemand();
+    Mob.congestao = Econ.congestion;
     Rec.hora();
     updateCommerce();
     updateHappiness(1);
@@ -124,6 +129,7 @@ export const Sim = {
     fin.yesterday = fin.today; fin.today = { inc: {}, exp: {} };
     fin.lastIncome = inc; fin.lastExpense = exp;
     Rec.dia();
+    Mob.dia();
     const demo = Pop.daily((bid) => { const b = G.buildings.get(bid); return b ? covOf(b).saude : 0.3; });
     const tr = Trips.today;
     G.history.push({

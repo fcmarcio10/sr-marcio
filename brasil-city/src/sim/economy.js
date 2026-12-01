@@ -290,7 +290,7 @@ export function financeHour() {
       incCat.res += v;
     }
     if (m.jobs && !m.svc && m.jobType !== 'pub') {
-      const eff = (b.workers || 0) * (b.pw ? 1 : 0.35) * (b.wa ? 1 : 0.7);
+      const eff = (b.workers || 0) * (b.freq ?? 1) * (b.pw ? 1 : 0.35) * (b.wa ? 1 : 0.7);
       let k = BASE_JOB[m.jobType] * eff / 24;
       if (m.jobType === 'com') k *= (b.sales ?? 0.7) * (0.35 + 0.65 * (b.abast ?? Econ.goods.supplyK ?? 1));
       if (m.jobType === 'ind') k *= Econ.goods.exportOk ? 1.1 : 0.8;

@@ -1,5 +1,6 @@
 // Junta tudo: cena 3D, mapa, simulação, clima, chuva, sons e o laço principal do jogo.
 import { Lavouras } from './env/lavouras.js';
+import { Rotas } from './env/rotas.js';
 import * as THREE from 'three';
 import { GRID, ZONES, TILE, HALF } from './core/config.js';
 import { G, idx } from './core/state.js';
@@ -73,6 +74,7 @@ export const Game = {
     this.roads.update(999);
     Props.init(R.scene, s);
     Lavouras.init(R.scene);
+    Rotas.init(R.scene);
     FX.init(R.scene, s);
     Incidents.clear();
     this.zoneDirty = true;
@@ -174,6 +176,7 @@ export const Game = {
     Props.update(Cam.target);
     Props.frame();
     Lavouras.update(dt);
+    Rotas.update(dt);
     Traffic.render(R.camera.position);
     Peds.render(R.camera.position);
     FX.update(dt, Cam.target, Sim.speed);

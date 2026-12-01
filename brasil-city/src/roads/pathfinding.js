@@ -82,6 +82,8 @@ export function findPath(from, to, opts = {}) {
       if (j === prev && !opts.allowUturn) continue;
       let c = tileCost(j);
       if (avoid && avoid.has(j)) c += 60;
+      // veículo pesado foge das ruas residenciais (só entra nelas no começo e no fim)
+      if (opts.pesado && j !== to && ROAD_TYPES[G.road[j]].cls === 1) c *= 3.5;
       // penalidade por curva
       if (prev >= 0) {
         const pd = (i - prev === -GRID) ? 0 : (i - prev === 1) ? 1 : (i - prev === GRID) ? 2 : 3;
@@ -156,4 +158,19 @@ export function roadDistances(from, maxD) {
     }
   }
   return res;
+}
+
+// Rotas guardadas: o mesmo trajeto pedido várias vezes não é recalculado (vale enquanto as ruas não
+// mudam e por 40 s de relógio; o trânsito pesado faz a rota ser refeita na hora certa).
+const cacheRotas = new Map();
+export function rotaGuardada(from, to, opts = {}) {
+  const k = from * 40000 + to + (opts.pesado ? 0.5 : 0);
+  const agora = performance.now();
+  const c = cacheRotas.get(k);
+  if (c && c.ver === Roads.version && agora - c.t < 40000) { Net.cacheHits = (Net.cacheHits || 0) + 1; return c.p ? c.p.slice() : null; }
+  const p = findPath(from, to, opts);
+  if (cacheRotas.size > 4000) cacheRotas.clear();
+  cacheRotas.set(k, { p, ver: Roads.version, t: agora });
+  Net.cacheMiss = (Net.cacheMiss || 0) + 1;
+  return p ? p.slice() : null;
 }

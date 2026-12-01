@@ -2,6 +2,7 @@
 // transporte, metas, expansão, configurações).
 import { RES } from '../sim/recursos.js';
 import { PainelEco } from './painelEconomia.js';
+import { Rotas } from '../env/rotas.js';
 import { GRID, ROAD_TYPES, ZONES, SECTORS, SECTOR, TILE, HALF, REGIONS, SCENARIOS } from '../core/config.js';
 import { G, idx, cx, cz, tileH } from '../core/state.js';
 import { fmtMoney, fmtInt, fmtPct, Bus } from '../core/util.js';
@@ -53,15 +54,16 @@ export const Info = {
     this.el.innerHTML = `<button class="close" data-act="close">${ICON.fechar}</button>` + html;
     this.el.classList.remove('hidden');
   },
-  close() { this.el.classList.add('hidden'); this.cur = null; if (Overlay.highlight) Overlay.clearCoverage(); },
+  close() { this.el.classList.add('hidden'); this.cur = null; Rotas.seleciona(null); if (Overlay.highlight) Overlay.clearCoverage(); },
   refresh() {
     if (!this.cur) return;
     const c = this.cur;
     if (c.kind === 'b') { const b = G.buildings.get(c.b.id); if (b) this.building(b, true); else this.close(); }
     else if (c.kind === 'r') this.road(c.i, true);
     else if (c.kind === 'c') this.citizen(c.c, true);
+    else if (c.kind === 'a') { const ag = c.v || c.p; if (ag && !ag.dead) this.agent(c.v ? { v: c.v } : { p: c.p }); }
   },
-  tick(dt) { this.timer += dt; if (this.timer > 1) { this.timer = 0; if (this.cur && this.cur.kind !== 'a') this.refresh(); } },
+  tick(dt) { this.timer += dt; if (this.timer > 1) { this.timer = 0; if (this.cur) this.refresh(); } },
   building(b, keep) {
     const m = MODEL_BY_ID(b.m);
     const c = covOf(b);
@@ -80,7 +82,13 @@ export const Info = {
       h += `<div>Valor do terreno</div><div>${pct(lv)}</div>`;
     } else h += `<div>Custo de manutenção</div><div>${fmtMoney(m.manut * (G.budget[budgetKey(m.svc.tipo)] || 100) / 100)}/dia</div>`;
     if (m.households) h += `<div>Famílias</div><div>${b.residentsHH || 0} / ${m.households}</div><div>Moradores</div><div>${b.residents || 0}</div>`;
-    if (m.jobs) h += `<div>Empregos ocupados</div><div>${b.workers || 0} / ${m.jobs}</div>`;
+    if (m.jobs) {
+      const pres = b.presentes || 0, cont = b.workers || 0;
+      h += `<div>Vagas de emprego</div><div>${m.jobs}</div><div>Funcionários contratados</div><div>${cont}</div><div>Presentes agora</div><div>${pres}</div><div>Ausentes agora</div><div>${Math.max(0, cont - pres)}</div>`;
+      if (b.freq !== undefined) h += `<div>Frequência de ontem</div><div>${pct(b.freq)}${b.ontem && b.ontem.atrasos ? ' · ' + b.ontem.atrasos + ' atrasos' : ''}</div>`;
+      if (cont < m.jobs) h += `<div>Precisa contratar</div><div>${m.jobs - cont}</div>`;
+    }
+    if (m.jobType === 'com' && !m.svc && b.receitaHoje !== undefined) h += `<div>Clientes hoje</div><div>${b.clientesHoje || 0}${b.ontem ? ' (ontem ' + b.ontem.clientes + ')' : ''}</div><div>Vendas hoje</div><div>${fmtMoney(b.receitaHoje || 0)}</div>${b.faltasHoje ? `<div>Clientes sem produto</div><div>${b.faltasHoje}</div>` : ''}${b.entregasHoje ? `<div>Entregas recebidas hoje</div><div>${b.entregasHoje}</div>` : ''}`;
     if (m.jobType === 'com' && !m.svc) h += `<div>Movimento de clientes</div><div>${pct(Math.min(1, b.sales ?? 0))}</div><div>Prateleiras abastecidas</div><div>${pct(b.abast ?? 1)}</div>` + (b.est ? Object.entries(b.est).map(([k, q]) => `<div>Estoque de ${RES[k].nome.toLowerCase()}</div><div>${fmtN1(q)} ${RES[k].un}</div>`).join('') : '');
     if (m.jobType === 'ind' && !m.svc && b.est) h += `<div>Produtos prontos</div><div>${fmtN1(b.est.industrializados || 0)} t</div>`;
     h += '</div>';
@@ -182,24 +190,43 @@ export const Info = {
   agent({ v, p }) {
     let h;
     const trip = v ? v.trip : p.trip;
+    const rec = trip && trip.rec;
+    Rotas.seleciona(v ? { v } : { p });
+    const nomeB = (id) => { const b = G.buildings.get(id); return b ? MODEL_BY_ID(b.m).nome : '—'; };
+    const agora = G.day * 1440 + G.minute;
     if (v) {
-      const tipos = { popular: 'Carro popular', sedan: 'Sedã', suv: 'SUV', picape: 'Picape', moto: 'Moto', van: 'Van', entrega: 'Veículo de entrega', caminhao: 'Caminhão', onibus: 'Ônibus urbano', policia: 'Viatura da polícia', ambulancia: 'Ambulância', bombeiros: 'Caminhão de bombeiros', lixo: 'Caminhão de lixo' };
-      h = `<h2>${tipos[v.type]}</h2><div class="sub">${v.kind === 'bus' ? (G.lines.find((l) => l.id === v.line)?.nome || 'Linha') + ` · ${v.load || 0} passageiros` : v.kind === 'carga' ? 'Transporte de mercadorias' : v.kind === 'servico' ? (v.siren ? 'Em atendimento de emergência' : 'Em serviço') : 'Viagem particular'}</div><div class="kv">`;
+      const tipos = { popular: 'Carro popular', sedan: 'Sedã', suv: 'SUV', picape: 'Caminhonete', moto: 'Moto', van: 'Van de entrega', entrega: 'Caminhão pequeno', caminhao: 'Caminhão grande', onibus: 'Ônibus urbano', policia: 'Viatura da polícia', ambulancia: 'Ambulância', bombeiros: 'Caminhão de bombeiros', lixo: 'Caminhão de lixo' };
+      const cg = v.carga, vg = cg && cg.viagem;
+      h = `<h2>${tipos[v.type]}${cg && cg.refrigerado ? ' refrigerado' : ''}</h2><div class="sub">${v.kind === 'bus' ? (G.lines.find((l) => l.id === v.line)?.nome || 'Linha') + ` · ${v.load || 0} passageiros` : v.kind === 'carga' ? 'Transporte de mercadorias' : v.kind === 'servico' ? (v.siren ? 'Em atendimento de emergência' : 'Em serviço') : 'Viagem particular'}</div><div class="kv">`;
       h += `<div>Velocidade</div><div>${Math.round(v.speed * 3.6)} km/h</div>`;
-      h += `<div>Faltam</div><div>${Math.max(0, v.path.length - v.pi)} lotes</div>`;
+      const prox = v.path[Math.min(v.path.length - 1, v.pi + 1)];
+      h += `<div>Próximo ponto</div><div>lote ${prox % GRID}, ${(prox / GRID) | 0}</div>`;
+      h += `<div>Faltam</div><div>${Math.max(0, v.path.length - v.pi)} lotes · uns ${Math.max(1, Math.round((v.path.length - v.pi) * 14 / Math.max(3, v.speed || 6)))} s</div>`;
+      if (cg) {
+        h += `<div>Carga</div><div>${(cg.q * 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} kg de ${RES[cg.res] ? RES[cg.res].nome.toLowerCase() : cg.res}${cg.capacidade ? ' (cabe ' + cg.capacidade.toLocaleString('pt-BR') + ' kg)' : ''}</div>`;
+        if (vg) {
+          h += `<div>Saiu de</div><div>${vg.de ? esc(nomeB(vg.de)) : 'Fora da cidade (rodovia)'}</div>`;
+          if (vg.paradas) h += `<div>Paradas</div><div>${Math.min(vg.idx + 1, vg.paradas.length)} de ${vg.paradas.length}</div>` + vg.paradas.map((q, k) => `<div>${k + 1}. ${esc(nomeB(q.b.id))}</div><div>${(q.q * 1000).toFixed(0)} kg ${q.ok ? '· entregue' : k === vg.idx ? '· próxima' : ''}</div>`).join('');
+          else h += `<div>Vai para</div><div>${vg.para ? esc(nomeB(vg.para)) : 'Fora da cidade (exportação)'}</div>`;
+          h += `<div>Estado</div><div>${esc(vg.estado || (v.dwell > 0 ? 'descarregando' : 'a caminho'))}</div>`;
+        }
+      }
+      if (v.desviou) h += `<div>Desvios de trânsito</div><div>${v.desviou}</div>`;
       if (v.stuck > 3) h += `<div>Parado há</div><div>${Math.round(v.stuck)} s</div>`;
       h += '</div>';
     } else {
-      h = `<h2>Pedestre</h2><div class="sub">${p.waiting ? 'Esperando para atravessar' : p.state === 'stop' ? 'Esperando o ônibus' : 'Caminhando pela calçada'}</div>`;
+      h = `<h2>Pedestre</h2><div class="sub">${p.waiting ? 'Esperando para atravessar na faixa' : p.state === 'stop' ? 'Esperando o ônibus' : p.crossing ? 'Atravessando na faixa' : 'Caminhando pela calçada'}</div>`;
     }
     if (trip) {
       const from = G.buildings.get(trip.from), to = G.buildings.get(trip.to);
       h += `<div class="sec">Viagem</div><div class="list"><div class="it" data-act="cit" data-id="${trip.c}"><span>${esc(Pop.name(trip.c))}</span><span>${Trips.tname(trip.type)}</span></div>`;
-      if (from) h += `<div class="it" data-act="bld" data-id="${from.id}"><span>Saiu de</span><span>${esc(MODEL_BY_ID(from.m).nome)}</span></div>`;
-      if (to) h += `<div class="it" data-act="bld" data-id="${to.id}"><span>Vai para</span><span>${esc(MODEL_BY_ID(to.m).nome)}</span></div>`;
+      if (from) h += `<div class="it" data-act="bld" data-id="${from.id}"><span>Origem</span><span>${esc(MODEL_BY_ID(from.m).nome)}</span></div>`;
+      if (to) h += `<div class="it" data-act="bld" data-id="${to.id}"><span>Destino</span><span>${esc(MODEL_BY_ID(to.m).nome)}</span></div>`;
       h += '</div>';
+      if (rec) h += `<div class="kv"><div>Meio de transporte</div><div>${{ pe: 'A pé', carro: 'Carro', moto: 'Moto', onibus: 'Ônibus' }[rec.modo] || rec.modo}</div><div>Estado</div><div>${esc(rec.estado)}</div><div>Chegada prevista</div><div>${rec.fim ? 'chegou' : rec.eta > agora ? 'em ' + (rec.eta - agora) + ' min' : 'agora'}</div>${rec.vaga ? `<div>Estacionamento</div><div>${rec.vaga.lot ? 'estacionamento' : rec.vaga.garagem ? 'garagem do lugar' : 'vaga na rua'}</div>` : ''}</div>`;
     }
-    this.show('a', h, {});
+    h += '<div class="muted" style="margin-top:6px">A rota aparece no mapa: laranja entregas, azul trabalho, verde compras.</div>';
+    this.show('a', h, v ? { v } : { p });
   },
   tile(x, z) {
     const i = idx(x, z);
@@ -325,6 +352,7 @@ export const Windows = {
       if (!canAfford(price)) this.ui.notice('Dinheiro insuficiente para comprar esta área.', 'ruim');
       else { G.unlocked[k] = 1; addMoney(-price, 'Compra de área'); this.ui.notice('Nova área comprada! A cidade pode crescer para lá.', 'bom'); this.render(); }
     } else if (act === 'goto') { centerOn(+a.dataset.x, +a.dataset.z, 600); }
+    else if (act === 'rotas') { Rotas.camada = !Rotas.camada; Rotas.t = 1; this.render(); }
     else if (act === 'layer') { this.ui.setOverlay(a.dataset.id === this.ui.overlay ? null : a.dataset.id); }
   },
   w_orcamento() {

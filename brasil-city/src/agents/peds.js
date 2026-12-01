@@ -136,8 +136,8 @@ function montaWalk(path, fromB, fromTile, toB, toPoint, fromPoint, allowMid, tro
     if (ex.length) cur = ex[0];
   }
   // porta de origem
-  if (fromB) pts.push([fromB.wx, fromB.wz, 0]);
-  else if (fromPoint) pts.push([fromPoint[0], fromPoint[1], 0]);
+  if (fromPoint) pts.push([fromPoint[0], fromPoint[1], 0]);
+  else if (fromB) pts.push([fromB.wx, fromB.wz, 0]);
   pts.push([...cornerPos(fromTile, cur[0], cur[1]), 0]);
   for (let k = 0; k < path.length; k++) {
     const i = path[k];

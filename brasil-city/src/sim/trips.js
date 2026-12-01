@@ -1,7 +1,7 @@
 // Rotina dos habitantes: cada pessoa tem horários (trabalho, escola, padaria, compras, lazer) e
 // cada saída vira uma viagem a pé, de ônibus ou de carro. Uma amostra das viagens aparece na tela.
 import { GRID } from '../core/config.js';
-import { G } from '../core/state.js';
+import { G, cx, cz } from '../core/state.js';
 import { Pop } from './population.js';
 import { MODEL_BY_ID } from '../buildings/catalog.js';
 import { ST_OK } from '../buildings/buildings.js';
@@ -11,9 +11,10 @@ import { Transit } from '../agents/transit.js';
 import { sameComp, connectedToOutside } from '../roads/pathfinding.js';
 import { Econ } from './economy.js';
 import { mulberry32, hash1 } from '../core/util.js';
+import { Mob, portaDe } from './mobilidade.js';
 
-export const T_WORK = 1, T_HOME = 2, T_SCHOOL = 3, T_SHOP = 4, T_LEISURE = 5, T_BAKERY = 6, T_JOBHUNT = 7;
-const TNOMES = { 1: 'indo trabalhar', 2: 'voltando para casa', 3: 'indo para a escola', 4: 'indo às compras', 5: 'saindo para passear', 6: 'indo à padaria', 7: 'procurando emprego' };
+export const T_WORK = 1, T_HOME = 2, T_SCHOOL = 3, T_SHOP = 4, T_LEISURE = 5, T_BAKERY = 6, T_JOBHUNT = 7, T_FARMACIA = 8, T_ACADEMIA = 9, T_RESTAURANTE = 10;
+const TNOMES = { 1: 'indo trabalhar', 2: 'voltando para casa', 3: 'indo para a escola', 4: 'indo ao mercado', 5: 'saindo para passear', 6: 'indo à padaria', 7: 'procurando emprego', 8: 'indo à farmácia', 9: 'indo à academia', 10: 'indo comer fora' };
 
 export const Trips = {
   evMin: new Uint16Array(0), evCit: new Int32Array(0), evType: new Uint8Array(0), n: 0, ptr: 0, day: -1,
@@ -30,7 +31,8 @@ export const Trips = {
     const day = G.day, dow = this.dow();
     const weekend = dow === 0 || dow === 6;
     const from = G.minute;
-    const add = (m, c, t) => { m = Math.round(m); if (m >= from && m < 1440) evs.push(m, c, t); };
+    const add = (m, c, t) => { m = Math.round(m); if (m >= from && m < 1440) { evs.push(m, c, t); return true; } return false; };
+    this.entrada = this.entrada || new Map();
     for (let c = 0; c < Pop.n; c++) {
       if (!Pop.alive[c]) continue;
       const s = Pop.seed[c];
@@ -43,8 +45,13 @@ export const Trips = {
         let start = jt === 'ind' ? 330 + r(2) * 90 : jt === 'off' ? 450 + r(2) * 80 : 420 + r(2) * 120;
         if (r(3) < 0.05) start = 1260 + r(4) * 60;
         const dur = 480 + r(5) * 90;
-        add(start - 25 - r(6) * 30, c, T_WORK);
-        add(Math.min(1430, start + dur), c, T_HOME);
+        if (add(start - 25 - r(6) * 30, c, T_WORK)) this.entrada.set(c, Math.round(start));
+        const fim = Math.min(1400, start + dur);
+        // na volta do trabalho, às vezes passa no mercado ou come fora antes de ir para casa
+        const desvio = r(20);
+        if (desvio < 0.18 && fim < 1300) { add(fim, c, T_SHOP); add(fim + 35 + r(21) * 30, c, T_HOME); }
+        else if (desvio < 0.24 && fim < 1300) { add(fim, c, T_RESTAURANTE); add(fim + 60 + r(21) * 40, c, T_HOME); }
+        else add(fim, c, T_HOME);
       } else if (Pop.school[c] >= 0 && !weekend) {
         if (a === 2) { add(1110 + r(2) * 30, c, T_SCHOOL); add(1350 + r(3) * 25, c, T_HOME); }
         else if (r(7) < 0.6) { add(400 + r(2) * 30, c, T_SCHOOL); add(720 + r(3) * 30, c, T_HOME); }
@@ -53,7 +60,13 @@ export const Trips = {
         const t = 540 + r(9) * 180; add(t, c, T_JOBHUNT); add(t + 60 + r(10) * 90, c, T_HOME);
       }
       if (a === 4 && r(11) < 0.55) { const t = 380 + r(12) * 110; add(t, c, T_BAKERY); add(t + 25 + r(13) * 30, c, T_HOME); }
-      if (a >= 2 && r(14) < (weekend ? 0.35 : 0.12)) { const t = (weekend ? 560 : 900) + r(15) * 300; add(t, c, T_SHOP); add(t + 50 + r(16) * 80, c, T_HOME); }
+      // cada pessoa tem o seu jeito: umas compram um pouco todo dia, outras fazem a compra grande da semana
+      const diario = hash1(s, 77) < 0.3;
+      const pCompra = diario ? (weekend ? 0.35 : 0.22) : (dow === ((s % 7) | 0) ? 0.85 : 0.04);
+      if (a >= 2 && r(14) < pCompra) { const t = (weekend ? 560 : 900) + r(15) * 300; add(t, c, T_SHOP); add(t + 50 + r(16) * 80, c, T_HOME); }
+      if (a >= 2 && r(22) < (a === 4 ? 0.07 : 0.025)) { const t = 600 + r(23) * 480; add(t, c, T_FARMACIA); add(t + 30 + r(24) * 30, c, T_HOME); }
+      if ((a === 2 || a === 3) && hash1(s, 91) < 0.18 && r(25) < (weekend ? 0.3 : 0.55)) { const t = (r(26) < 0.4 ? 360 : 1110) + r(27) * 90; add(t, c, T_ACADEMIA); add(t + 70 + r(28) * 30, c, T_HOME); }
+      if (a >= 2 && r(29) < (weekend ? 0.12 : 0.05)) { const t = 720 + r(30) * 30 + (r(31) < 0.5 ? 0 : 420); add(t, c, T_RESTAURANTE); add(t + 70 + r(32) * 40, c, T_HOME); }
       if (a >= 1 && a <= 3 && r(17) < (weekend ? 0.3 : 0.16)) { const t = 1110 + r(18) * 140; add(t, c, T_LEISURE); add(Math.min(1435, t + 90 + r(19) * 100), c, T_HOME); }
     }
     const n = evs.length / 3;
@@ -122,74 +135,101 @@ export const Trips = {
     let from = home, to = null;
     if (type === T_WORK) to = G.buildings.get(Pop.work[c]);
     else if (type === T_SCHOOL) to = G.buildings.get(Pop.school[c]);
-    else if (type === T_BAKERY) to = this.nearPlace(this.places.bakery.length ? this.places.bakery : this.places.com, home, 25);
-    else if (type === T_SHOP) to = this.nearPlace(this.places.com, home, 45);
-    else if (type === T_LEISURE) to = this.nearPlace(this.places.leisure.length ? this.places.leisure : this.places.com, home, 50);
+    else if (type === T_BAKERY || type === T_SHOP || type === T_FARMACIA || type === T_ACADEMIA || type === T_RESTAURANTE) {
+      // compras na volta do trabalho saem do trabalho
+      const doTrab = Pop._lastDest && Pop._lastDest.get(c);
+      if (doTrab && G.buildings.get(doTrab)) from = G.buildings.get(doTrab);
+      to = Mob.escolheLoja(c, type, from);
+    }
+    else if (type === T_LEISURE) to = Mob.escolheLoja(c, T_LEISURE, home) || this.nearPlace(this.places.com, home, 50);
     else if (type === T_JOBHUNT) to = this.nearPlace(this.places.com, home, 60);
     else if (type === T_HOME) {
       from = Pop._lastDest && Pop._lastDest.get(c) ? G.buildings.get(Pop._lastDest.get(c)) : null;
       to = home;
       if (!from || from === home) return;
-      // volta buscando o carro no estacionamento
-      const lotId = Pop._parked && Pop._parked.get(c);
-      if (lotId) { Pop._parked.delete(c); const lot = G.buildings.get(lotId); if (lot) { lot.occ = Math.max(0, (lot.occ || 1) - 1); if (lot.acc >= 0) from = lot; } }
+      // volta buscando o carro onde estacionou
+      const vaga = Pop._parked && Pop._parked.get(c);
+      if (vaga) { Pop._parked.delete(c); Mob.liberaVaga(vaga); if (vaga.lot) { const lot = G.buildings.get(vaga.lot); if (lot && lot.acc >= 0) from = lot; } }
     }
     if (!to || to === from || from.acc < 0 || to.acc < 0) { if (to && (from.acc < 0 || to.acc < 0)) this.today.fail++; return; }
     (Pop._lastDest ||= new Map());
     if (type === T_HOME) Pop._lastDest.delete(c); else Pop._lastDest.set(c, to.id);
     this.today.total++;
     const dist = Math.abs(to.x - from.x) + Math.abs(to.z - from.z);
-    // escolha do meio de transporte
+    // escolha do meio de transporte: distância, carro/moto, ônibus, renda, trânsito
     const hasCar = Pop.car[c] && Pop.age[c] >= 2;
+    const ehMoto = hasCar && (Pop.wealth[c] <= 1 ? hash1(Pop.seed[c], 5) < 0.45 : hash1(Pop.seed[c], 5) < 0.12);
     const bus = dist > 6 ? Transit.route(from, to) : null;
+    const pobre = Mob.familia(Pop.hh[c]).saldo < 60;
     let mode;
-    if (dist <= 12) mode = 'walk';
-    else if (bus && (!hasCar || dist > 22 && this.rng() < 0.4 + (Econ.congestion > 0.4 ? 0.25 : 0))) mode = 'bus';
-    else if (hasCar && sameComp(from.acc, to.acc)) mode = 'car';
+    if (dist <= 10 || (dist <= 16 && hash1(Pop.seed[c], 9) < 0.35)) mode = 'walk';
+    else if (bus && (!hasCar || pobre || dist > 22 && this.rng() < 0.4 + (Econ.congestion > 0.4 ? 0.25 : 0))) mode = 'bus';
+    else if (hasCar && sameComp(from.acc, to.acc)) mode = ehMoto ? 'moto' : 'car';
     else if (bus) mode = 'bus';
     else if (dist <= 45) mode = 'walk';
+    else if (type === T_WORK || type === T_HOME) mode = 'carona'; // carona ou lotação (não aparece na tela)
     else { this.today.fail++; home.mobFail = (home.mobFail || 0) + 1; return; }
-    // estimativa do tempo de viagem (para a satisfação)
-    const speed = mode === 'car' ? 9 * (1 - Econ.congestion * 0.6) : mode === 'bus' ? 6 * (1 - Econ.congestion * 0.5) : 1.3;
-    const minutes = dist * 14 / speed / 60 + (mode === 'bus' ? 8 : 0);
-    if (type === T_WORK) { this.today.commuteSum += minutes; this.today.commuteN++; }
-    this.today[mode === 'walk' ? 'walk' : mode]++;
-    const trip = { c, type, from: from.id, to: to.id, mode };
-    if (mode === 'car') {
-      this.counts.car++;
-      // estaciona no estacionamento perto do destino, se houver vaga
-      let destTile = to.acc;
-      if (type !== T_HOME && this.places.parking.length) {
-        for (const lot of this.places.parking) {
-          const vag = MODEL_BY_ID(lot.m).svc.vagas;
-          if ((lot.occ || 0) < vag && Math.abs(lot.x - to.x) + Math.abs(lot.z - to.z) <= 5) { lot.occ = (lot.occ || 0) + 1; (Pop._parked ||= new Map()).set(c, lot.id); destTile = lot.acc; lot.usedToday = (lot.usedToday || 0) + 1; break; }
-        }
+    if (type === T_WORK) to.esperados = (to.esperados || 0) + 1;
+    const modo = mode;
+    // estacionamento antes de chegar (carro); moto para em qualquer canto
+    let vaga = null;
+    if (mode === 'car' && type !== T_HOME) {
+      vaga = Mob.procuraVaga(to, this.places.parking);
+      if (!vaga) {
+        Mob.hoje.semVaga++;
+        // sem vaga: vai a outro lugar do mesmo tipo (compras) ou deixa o carro e vai de ônibus/a pé
+        const alt = type !== T_WORK && type !== T_SCHOOL ? Mob.escolheLoja(c, type, from, to.id) : null;
+        if (alt && alt.acc >= 0) { to = alt; vaga = Mob.procuraVaga(to, this.places.parking); }
+        if (!vaga) { if (bus) mode = 'bus'; else mode = 'walk'; }
       }
+      if (vaga) (Pop._parked ||= new Map()).set(c, vaga);
+    }
+    (Pop._lastDest ||= new Map());
+    if (type === T_HOME) Pop._lastDest.delete(c); else Pop._lastDest.set(c, to.id);
+    const membros = home._res ? home._res.filter((q) => Pop.hh[q] === Pop.hh[c]).length : 1;
+    const rec = Mob.inicia(c, type, from, to, { walk: 'pe', car: 'carro', moto: 'moto', bus: 'onibus', carona: 'carro' }[mode], { membros, entrada: type === T_WORK ? this.entrada && this.entrada.get(c) : undefined, vaga });
+    void modo;
+    const minutes = rec.eta - rec.inicio;
+    if (type === T_WORK) { this.today.commuteSum += minutes; this.today.commuteN++; }
+    this.today[mode === 'walk' ? 'walk' : mode === 'bus' ? 'bus' : 'car']++;
+    const trip = { c, type, from: from.id, to: to.id, mode, rec };
+    const chega = () => Mob.chegou(rec);
+    const aPe = (de, deTile, dePonto) => {
+      // última parte a pé até a porta (do estacionamento, da vaga ou do ponto)
+      const w = buildWalk(de, deTile, to.acc, null, portaDe(to), dePonto);
+      const p = w ? Peds.spawn(w, { trip, onArrive: chega }) : null;
+      if (!p) chega(); else rec.estado = 'caminhando até a entrada';
+    };
+    if (mode === 'car' || mode === 'moto') {
+      this.counts.car++;
+      const destTile = vaga ? vaga.tile : to.acc;
       if (this.rng() < this.sampleP('car', settings)) {
         const pick = this.rng();
-        const vt = pick < 0.42 ? 'popular' : pick < 0.64 ? 'sedan' : pick < 0.78 ? 'suv' : pick < 0.88 ? 'picape' : 'moto';
-        const v = Traffic.spawn(vt, from.acc, destTile, { trip });
-        if (v) v.scale = 1 / Math.max(0.01, this.sampleP('car', settings) || 0.01);
+        const vt = mode === 'moto' ? 'moto' : pick < 0.5 ? 'popular' : pick < 0.74 ? 'sedan' : pick < 0.9 ? 'suv' : 'picape';
+        const v = Traffic.spawn(vt, from.acc, destTile, { trip, onArrive: (vv, abort) => { if (abort) { chega(); return; } rec.estado = 'estacionou'; if (vaga && (vaga.lot || vaga.rua !== undefined)) { const lot = vaga.lot ? G.buildings.get(vaga.lot) : null; aPe(lot, destTile, lot ? null : [cx(destTile % GRID), cz((destTile / GRID) | 0)]); } else chega(); } });
+        if (v) { v.scale = 1 / Math.max(0.01, this.sampleP('car', settings) || 0.01); rec.visual = true; rec.veh = v; }
       }
     } else if (mode === 'walk') {
       this.counts.ped++;
       if (this.rng() < this.sampleP('ped', settings)) {
-        const w = buildWalk(from, from.acc, to.acc, to);
-        if (w) Peds.spawn(w, { trip });
+        const w = buildWalk(from, from.acc, to.acc, null, portaDe(to), portaDe(from));
+        const p = w ? Peds.spawn(w, { trip, onArrive: chega }) : null;
+        if (p) { rec.visual = true; rec.ped = p; }
       }
     } else if (mode === 'bus') {
       this.counts.ped++;
+      rec.estado = 'indo ao ponto';
       const visual = this.rng() < this.sampleP('ped', settings);
-      let p = null;
       if (visual) {
         const sp = Transit.stopPos(bus.from);
-        const w = buildWalk(from, from.acc, bus.from, null, [sp[0] + (this.rng() - 0.5) * 3, sp[1] + (this.rng() - 0.5) * 3]);
+        const w = buildWalk(from, from.acc, bus.from, null, [sp[0] + (this.rng() - 0.5) * 3, sp[1] + (this.rng() - 0.5) * 3], portaDe(from));
         if (w) {
-          p = Peds.spawn(w, { trip, kind: 'tostop' });
+          const p = Peds.spawn(w, { trip, kind: 'tostop' });
           if (p) {
+            rec.visual = true; rec.ped = p;
             p.destStop = bus.to;
-            p.onArrive = (pp) => { const s = G.stops.get(bus.from); if (s) s.peds.push(pp); };
-            p.onAlight = (stop) => { const sp2 = Transit.stopPos(stop); const w2 = buildWalk(null, stop, to.acc, to, null, sp2); if (w2) Peds.spawn(w2, {}); };
+            p.onArrive = (pp) => { rec.estado = 'esperando o ônibus'; const s = G.stops.get(bus.from); if (s) s.peds.push(pp); };
+            p.onAlight = (stop) => { rec.estado = 'desceu do ônibus'; rec.desceu = true; const sp2 = Transit.stopPos(stop); aPe(null, stop, sp2); };
           }
         }
       }

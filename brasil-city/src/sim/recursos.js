@@ -34,6 +34,7 @@ export const RES = {
 export const CARGA = Object.keys(RES).filter((k) => RES[k].grupo !== 'rede');
 const CAP_CAMINHAO = 18;        // toneladas por caminhão grande
 const CAP_VUC = 6;              // caminhão pequeno de entrega para as lojas
+const CAP_VAN = 1.6;            // van de entrega
 const MAX_VIAGENS = 36;         // caminhões de carga ao mesmo tempo
 const FRETE_KM = 2.6;           // R$ por tonelada por km
 // consumo de cada morador por dia
@@ -74,7 +75,7 @@ export const Rec = {
     updateComponents();
     this.limpaSaidas();
     produzir(1 / 24);
-    vendasDoComercio(1 / 24);
+    abastecimentoDasLojas();
     obrasPedemMateriais();
     this.despacha();
     combustivelTermo(1 / 24);
@@ -91,10 +92,16 @@ export const Rec = {
   limpaSaidas() {
     // viagens cujo caminhão sumiu sem avisar (ex.: rua demolida) devolvem a carga
     this.viagens = this.viagens.filter((v) => {
-      if (v.veh && v.veh.dead && !v.fim) { devolve(v); return false; }
+      if (!v.rota && v.veh && v.veh.dead && !v.fim) { devolve(v); return false; }
       return !v.fim;
     });
-    G.rec.transito = this.viagens.filter((v) => v.de).map((v) => ({ de: v.de, res: v.res, q: v.q }));
+    // o que está na estrada (para devolver ao fornecedor se o jogo for salvo agora)
+    G.rec.transito = [];
+    for (const v of this.viagens) {
+      if (!v.de) continue;
+      if (v.rota) { for (const p of v.paradas) if (!p.ok) G.rec.transito.push({ de: v.de, res: p.k, q: p.q }); }
+      else G.rec.transito.push({ de: v.de, res: v.res, q: v.q });
+    }
   },
   // ---------- despacho dos caminhões ----------
   despacha() {
@@ -151,33 +158,130 @@ export const Rec = {
       const k = Object.keys(a.est).sort((x, y) => a.est[y] - a.est[x])[0];
       if (k && a.est[k] >= 4) { if (this.exporta(a, k, Math.min(CAP_CAMINHAO, a.est[k]))) livres--; }
     }
-    // 4) lojas e postos pedem mercadoria (centro de distribuição > fábrica > indústria do bairro > de fora)
+    // 4) lojas e postos fazem pedidos (estoque baixo x velocidade de venda x espaço x preço x distância);
+    //    os pedidos de um mesmo fornecedor viram UMA rota com várias paradas (até 5 lojas por veículo)
     lojas.sort((a, b) => abastK(a) - abastK(b));
     const fontesLoja = [...armazens, ...prods, ...privadas];
+    const porFonte = new Map(), deFora = [];
     for (const l of lojas) {
-      if (livres <= 0) break;
       for (const k of lojaProdutos(MODEL_BY_ID(l.m))) {
         const tem = (l.est[k] || 0) + chegando(l, k), cap = capLoja(l, k);
-        if (tem > cap * 0.35) continue;
+        // venda dos últimos dias define o ponto de pedido (quem vende mais pede antes)
+        const giro = Math.max(0.05, ((l.ontem && l.ontem.clientes) || 3) * 0.002);
+        if (tem > Math.max(cap * 0.35, giro * 2)) continue;
         const quer = Math.min(CAP_VUC, cap - tem);
-        if (quer < 0.3) continue;
-        const fonte = melhorFonte(k, l, fontesLoja, Math.min(quer, 1));
-        if (fonte) { if (this.envia(fonte, l, k, Math.min(quer, fonte.est[k]), 'entrega')) livres--; }
-        else if (fora >= 0 && Net.comp[fora] === comp(l)) { if (this.importa(l, k, quer, true)) livres--; }
-        if (livres <= 0) break;
+        if (quer < 0.25) continue;
+        const fonte = melhorFonte(k, l, fontesLoja, Math.min(quer, 0.5));
+        if (fonte) { let g = porFonte.get(fonte); if (!g) { g = []; porFonte.set(fonte, g); } g.push({ b: l, k, q: quer }); }
+        else if (fora >= 0 && Net.comp[fora] === comp(l)) deFora.push({ b: l, k, q: quer });
       }
     }
+    for (const [fonte, pedidos] of porFonte) {
+      while (pedidos.length && livres > 0) { if (this.rotaEntrega(fonte, pedidos)) livres--; else break; }
+    }
+    while (deFora.length && livres > 0) { if (this.rotaEntrega(null, deFora)) livres--; else break; }
+  },
+  // monta uma rota de entrega: escolhe o veículo pela carga, ordena as paradas (vizinho mais perto)
+  // e tira do pedido o que foi carregado. A carga sai do estoque na hora e entra em cada loja na chegada.
+  rotaEntrega(fonte, pedidos) {
+    const fora = fonte ? -1 : saida();
+    const ini = fonte ? fonte.acc : fora;
+    if (ini < 0) return false;
+    let px = fonte ? fonte.x : ini % 128, pz = fonte ? fonte.z : (ini / 128) | 0;
+    const paradas = [];
+    let total = 0;
+    const alimentos = pedidos.some((p) => p.k === 'alimentos');
+    const cap = pedidos.reduce((a, p) => a + p.q, 0) <= 1.6 ? CAP_VAN : CAP_VUC;
+    while (pedidos.length && paradas.length < 5) {
+      let bi = -1, bd = 1e9;
+      for (let k = 0; k < pedidos.length; k++) { const p = pedidos[k]; const d = Math.abs(p.b.x - px) + Math.abs(p.b.z - pz); if (d < bd) { bd = d; bi = k; } }
+      const p = pedidos[bi];
+      let q = Math.min(p.q, cap - total);
+      if (fonte) q = Math.min(q, (fonte.est[p.k] || 0) - paradas.filter((x) => x.k === p.k).reduce((a, x) => a + x.q, 0));
+      if (q < 0.1) { pedidos.splice(bi, 1); continue; }
+      q = Math.round(q * 100) / 100;
+      paradas.push({ b: p.b, k: p.k, q });
+      total += q; pedidos.splice(bi, 1);
+      px = p.b.x; pz = p.b.z;
+      if (total >= cap - 0.1) break;
+    }
+    if (!paradas.length) return false;
+    // veículo: van (até 1,6 t), caminhão pequeno refrigerado para alimentos, caminhão pequeno (até 6 t)
+    const tipo = cap === CAP_VAN ? 'van' : 'entrega';
+    const v = { de: fonte ? fonte.id : null, fora: !fonte, imp: !fonte, privado: !fonte, res: paradas[0].k, q: total, tipo, paradas, idx: 0, t0: G.day * 1440 + G.minute, refrigerado: alimentos, capacidade: cap * 1000, rota: true, km: 0, estado: 'carregando' };
+    const ok = this.proximaPerna(v, ini);
+    if (!ok) return false;
+    // a carga sai do fornecedor (ou é comprada fora) agora
+    if (fonte) for (const p of paradas) fonte.est[p.k] -= p.q;
+    else for (const p of paradas) { const preco = this.precoImport(p.k) * p.q; G.rec.impHoje[p.k] = (G.rec.impHoje[p.k] || 0) + p.q; this.hoje.imp[p.k] += p.q; this.hoje.impValor += preco; p.preco = preco; }
+    for (const p of paradas) { p.b.vem = p.b.vem || {}; p.b.vem[p.k] = (p.b.vem[p.k] || 0) + p.q; }
+    this.viagens.push(v); this.hoje.viagens++;
+    return true;
+  },
+  proximaPerna(v, deTile, espera = 0) {
+    const p = v.paradas[v.idx];
+    const para = p ? p.b : (v.de ? G.buildings.get(v.de) : null);
+    const destTile = p ? p.b.acc : para ? para.acc : saida();
+    if (destTile < 0 || destTile === deTile && !p) { v.fim = true; return true; }
+    const veh = Traffic.spawn(v.tipo, deTile, destTile, { kind: 'carga', color: v.refrigerado ? new THREE.Color(0.95, 0.96, 0.98) : corCarga(v.res), park: true, onArrive: (vv, abort) => this.chegaParada(v, abort) });
+    if (!veh) {
+      // rua ocupada na saída: tenta de novo em alguns segundos
+      if (v.idx === 0 && !v.veh) return false;
+      setTimeout(() => { if (!v.fim) { if (!this.proximaPerna(v, deTile, espera)) this.fimRota(v, true); } }, 1500);
+      return true;
+    }
+    if (espera) veh.dwell = espera; // descarregando antes de sair
+    v.veh = veh; v.para = para ? para.id : null; v.estado = p ? (espera ? 'descarregando' : 'a caminho da parada ' + (v.idx + 1)) : 'voltando vazio';
+    v.km += (veh.path ? veh.path.length : 0) * 0.014;
+    veh.carga = { res: v.res, q: v.paradas.slice(v.idx).reduce((a, x) => a + x.q, 0), capacidade: v.capacidade, paradas: v.paradas.length, parada: v.idx + 1, refrigerado: v.refrigerado, viagem: v };
+    veh.eta = (veh.path ? veh.path.length : 10) * 14 / 8;
+    return true;
+  },
+  chegaParada(v, abort) {
+    if (v.fim) return;
+    const p = v.paradas[v.idx];
+    if (abort) { this.fimRota(v, true); return; }
+    if (!p) { this.fimRota(v, false); return; } // voltou para a base
+    // descarrega: entra no estoque da loja e a loja paga o fornecedor (prefeitura ou de fora)
+    const b = G.buildings.get(p.b.id);
+    if (b) {
+      if (b.vem) b.vem[p.k] = Math.max(0, (b.vem[p.k] || 0) - p.q);
+      addEst(b, p.k, p.q);
+      const valor = (p.preco !== undefined ? p.preco : (Rec.preco[p.k] || RES[p.k].preco) * p.q);
+      b.caixa = (b.caixa || 0) - valor;
+      if (v.de && !v.fora) { const de = G.buildings.get(v.de); const m = de && MODEL_BY_ID(de.m); if (m && m.prod) addMoney(valor, 'Venda de mercadorias às lojas'); }
+      b.entregasHoje = (b.entregasHoje || 0) + 1;
+      this.hoje.entregas++;
+      Bus.emit('carga-entregue', { para: b.id, res: p.k, q: p.q });
+    }
+    p.ok = true;
+    v.idx++;
+    const aqui = p.b.acc;
+    // próxima parada (ou volta à base) depois de ~6 s descarregando
+    if (!this.proximaPerna(v, aqui, 6)) this.fimRota(v, false);
+  },
+  fimRota(v, abort) {
+    if (v.fim) return;
+    v.fim = true;
+    // o que não foi entregue volta para o fornecedor
+    const de = v.de ? G.buildings.get(v.de) : null;
+    for (const p of v.paradas) if (!p.ok) { if (p.b.vem) p.b.vem[p.k] = Math.max(0, (p.b.vem[p.k] || 0) - p.q); if (de) addEst(de, p.k, p.q); }
+    // combustível e manutenção da frota da prefeitura (o trânsito parado encarece)
+    if (de && MODEL_BY_ID(de.m).prod) { const custo = v.km * 3.2 * (1 + (Econ_congestao() || 0)); addMoney(-custo, 'Combustível e manutenção da frota'); this.hoje.frete += custo; }
+    v.estado = abort ? 'interrompida' : 'concluída';
   },
   // ---------- uma viagem ----------
   envia(de, para, k, q, tipo) {
     q = Math.round(q * 10) / 10;
     if (q <= 0 || (de.est[k] || 0) < q - 1e-6) return false;
-    const v = { de: de.id, para: para.id, res: k, q, tipo, t0: G.day * 1440 + G.minute };
+    // veículo pela carga: caminhonete (até 2 t), caminhão pequeno (até 6 t) ou caminhão grande
+    if (tipo === 'caminhao') tipo = q <= 2 ? 'picape' : q <= CAP_VUC ? 'entrega' : 'caminhao';
+    const v = { de: de.id, para: para.id, res: k, q, tipo, t0: G.day * 1440 + G.minute, capacidade: { picape: 2000, entrega: 6000, caminhao: 18000, van: 1600 }[tipo] || 6000, estado: 'a caminho' };
     const veh = Traffic.spawn(tipo, de.acc, para.acc, { kind: 'carga', color: corCarga(k), park: true, onArrive: (vv, abort) => this.chega(v, abort) });
     if (!veh) return false;
     de.est[k] -= q;
     para.vem = para.vem || {}; para.vem[k] = (para.vem[k] || 0) + q;
-    v.veh = veh; veh.carga = { res: k, q };
+    v.veh = veh; veh.carga = { res: k, q, capacidade: v.capacidade, viagem: v };
     this.viagens.push(v); this.hoje.viagens++;
     return true;
   },
@@ -365,7 +469,8 @@ function produzir(dt) {
       const P = m.prod;
       if (P.tipo === 'armazem') { b.ritmo = b.pw ? 1 : 0.5; b.motivo = b.pw ? '' : 'Sem energia: carga e descarga mais lenta'; continue; }
       // trabalhadores, energia e água
-      const trab = Math.min(1, (b.workers || 0) / Math.max(1, m.jobs));
+      // trabalhadores que de fato vieram trabalhar (frequência de ontem)
+      const trab = Math.min(1, (b.workers || 0) / Math.max(1, m.jobs)) * (b.freq ?? 1);
       let r = trab, motivo = '';
       if (trab < 0.05) motivo = 'Sem trabalhadores';
       if (!b.pw) { r = 0; motivo = 'Sem energia'; }
@@ -409,13 +514,19 @@ function produzir(dt) {
     }
     // indústria particular do bairro: transforma trabalho em produtos industrializados
     if (m.jobType === 'ind' && !m.svc) {
-      const q = (b.workers || 0) * 0.016 * (b.pw ? 1 : 0.3) * (b.wa ? 1 : 0.7) * dt;
+      const q = (b.workers || 0) * (b.freq ?? 1) * 0.016 * (b.pw ? 1 : 0.3) * (b.wa ? 1 : 0.7) * dt;
       if (totalEst(b) < capDe(b)) { addEst(b, 'industrializados', q); H.prod.industrializados += q; }
     }
   }
 }
-// ---------- consumo da população nas lojas ----------
-function vendasDoComercio(dt) {
+// ---------- abastecimento médio das lojas (as vendas acontecem quando o cliente chega: mobilidade.js) ----------
+function abastecimentoDasLojas() {
+  let t = 0, n = 0;
+  for (const b of G.buildings.values()) { const m = MODEL_BY_ID(b.m); if (b.st !== ST_OK || !lojaRecebe(m)) continue; if (!b.est) iniciaPredio(b); let a = 0, k2 = 0; for (const k of lojaProdutos(m)) { a += Math.min(1, (b.est[k] || 0) / Math.max(0.01, capLoja(b, k) * 0.25)); k2++; } const nivel = k2 ? a / k2 : 1; b.abast = b.abast === undefined ? nivel : Math.min(b.abast, nivel) * 0.5 + b.abast * 0.5; t += b.abast; n++; }
+  Rec.abastCidade = n ? t / n : 1;
+}
+// ---------- consumo da população nas lojas (antigo, sem uso: agora cada compra é uma viagem) ----------
+export function vendasDoComercio(dt) {
   const H = Rec.hoje;
   let moradores = 0;
   for (const b of G.buildings.values()) moradores += b.residents || 0;
@@ -504,3 +615,7 @@ function combustivelTermo(dt) {
   }
 }
 void solarFactor;
+
+let _cong = () => 0;
+export function ligaCongestao(f) { _cong = f; }
+function Econ_congestao() { return _cong(); }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GRID, TILE, ROAD_TYPES, DX, DZ, OPP } from '../core/config.js';
 import { G, cx, cz } from '../core/state.js';
 import { Roads, conn, oneWay, isIntersection, effectiveCtrl, CTRL_SIGNAL, CTRL_STOP, CTRL_ROUND, hasBump, smartSignal, neighbor } from '../roads/roads.js';
-import { findPath, Net } from '../roads/pathfinding.js';
+import { findPath, Net, rotaGuardada } from '../roads/pathfinding.js';
 import { roadSurfaceH } from '../roads/roadmesh.js';
 import { VTYPES, WHEELS, buildVehicleGeometry, buildWheelGeometry } from './vehmodels.js';
 import { makeVCMaterial, makeCarMaterial, makeCarGlassMaterial } from '../engine/materials.js';
@@ -342,7 +342,8 @@ export const Traffic = {
   },
   spawn(type, from, to, opts = {}) {
     if (from < 0 || to < 0 || from === to) return null;
-    let path = opts.path || findPath(from, to);
+    const pesado = type === 'caminhao' || type === 'onibus' || type === 'lixo';
+    let path = opts.path || rotaGuardada(from, to, { pesado });
     if (!path || path.length < 2) return null;
     const VT = VTYPES[type];
     const v = {
@@ -350,7 +351,7 @@ export const Traffic = {
       x: 0, z: 0, hx: 0, hz: 1, y: 0, lane: 0, off: 0, seg: null, nseg: null,
       wait: 0, stuck: 0, granted: -1, color: opts.color || randomCarColor(), trip: opts.trip || null,
       kind: opts.kind || 'car', onArrive: opts.onArrive || null, onStop: opts.onStop || null, siren: !!opts.siren,
-      park: opts.park !== false, fade: 1, t0: performance.now(), free: 0, born: G.minute, stopWait: 0, roundEnter: 0, mission: opts.mission || null, line: opts.line || null, passengers: opts.passengers || 0,
+      park: opts.park !== false, pesado, fade: 1, t0: performance.now(), free: 0, born: G.minute, stopWait: 0, roundEnter: 0, mission: opts.mission || null, line: opts.line || null, passengers: opts.passengers || 0,
       drv: 0.9 + Math.random() * 0.18, odo: 0, brake: 0, pitch: 0
     };
     v.mk = this.modelKey(type, v.id);
@@ -632,6 +633,9 @@ export const Traffic = {
     const ti = v.seg.i;
     this.speedAcc[ti] += v.speed / Math.max(1, T.speed / 3.6) * dt;
     this.speedCnt[ti] += dt;
+    // trânsito pesado à frente: de vez em quando procura um caminho melhor (não a cada quadro)
+    v.chkCong = (v.chkCong || (2 + (v.id % 7))) - dt;
+    if (v.chkCong <= 0) { v.chkCong = 6 + (v.id % 5); this.desvia(v); }
     // travado há muito tempo: tenta outro caminho; depois desiste
     if (v.stuck > 40 && !v.rerouted) { v.rerouted = true; this.reroute(v, false); }
     // parado há mais de 30 segundos de verdade (relógio real, não o do jogo): sai da rua.
@@ -640,6 +644,30 @@ export const Traffic = {
     if (v.speed > 0.5) v.paradoReal = 0;
     else if (!v.hold) v.paradoReal = (v.paradoReal || 0) + (v.waitRed ? Math.min(this.realDtPasso || 0, dt) : (this.realDtPasso || 0));
     if (v.paradoReal > PARADO_MAX) { this.stats.despawnedStuck++; const mt = this.stats.motivos || (this.stats.motivos = {}); const k = (v.why || 'fila') + (v.blocker ? ':' + (v.blocker.why || 'x') : ''); mt[k] = (mt[k] || 0) + 1; v.removendo = true; v.removidoEm = performance.now(); v.fade = 1; this.release(v, true); v.dead = false; }
+  },
+  // desvio: se os próximos lotes estão congestionados, refaz a rota evitando-os (se o caminho novo for melhor)
+  desvia(v) {
+    if (v.kind === 'bus' || v.line || v.dwell > 0 || !v.seg || v.seg.inter || v.removendo) return false;
+    const resto = v.path.length - v.pi;
+    if (resto < 6) return false;
+    let pior = 0; const evita = new Set();
+    for (let k = v.pi + 1; k < Math.min(v.path.length - 1, v.pi + 6); k++) { const cg = Net.congestion[v.path[k]]; if (cg > 0.55) evita.add(v.path[k]); pior = Math.max(pior, cg); }
+    if (pior < 0.6 || v.speed > 4) return false;
+    const cur = v.path[v.pi], dest = v.path[v.path.length - 1];
+    const p = findPath(cur, dest, { avoid: evita, pesado: v.pesado });
+    if (!p || p.length < 2) return false;
+    // só troca se o caminho novo de fato foge do trecho parado
+    let usa = 0; for (const i of p) if (evita.has(i)) usa++;
+    if (usa >= evita.size) return false;
+    if (v.seg.inter) return false;
+    if (v.reqI >= 0) { const I = Inter.get(v.reqI); if (I) I.approach.delete(v); v.reqI = -1; }
+    const s0 = v.s;
+    v.path = p; v.pi = 0;
+    v.seg = this.makeSeg(v, 0); v.s = Math.min(s0, v.seg.len * 0.5);
+    v.nseg = this.makeSeg(v, 1);
+    v.desviou = (v.desviou || 0) + 1;
+    this.stats.desviosCong = (this.stats.desviosCong || 0) + 1;
+    return true;
   },
   advance(v) {
     // saiu do trecho atual

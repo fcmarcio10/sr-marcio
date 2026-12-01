@@ -12,6 +12,10 @@ import { isBridge } from '../roads/roads.js';
 import { Traffic } from '../agents/traffic.js';
 import { Peds } from '../agents/peds.js';
 import { Econ } from '../sim/economy.js';
+import { Mob, MOTIVO } from '../sim/mobilidade.js';
+import { Rotas } from '../env/rotas.js';
+import { Trips } from '../sim/trips.js';
+import { Pop } from '../sim/population.js';
 
 const pct = (v) => fmtPct(v, 0);
 const n1 = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('pt-BR');
@@ -128,6 +132,45 @@ export const PainelEco = {
       const redes = [...(S.redes || new Map()).values()].filter((r) => r.n > 0).sort((a, b) => b.wdem - a.wdem);
       h += `<div class="kv"><div>Déficit de água</div><div class="${W.deficit > 1 ? 'neg' : 'pos'}">${fmtInt(W.deficit || 0)} m³/dia</div></div>` + tabela(['Rede de ruas', 'Produção', 'Reservatório', 'Pedido', 'Atendido'], redes.map((r, k) => [`Rede ${k + 1}`, `${fmtInt(r.agua)} m³/dia`, `${fmtInt(r.guardado || 0)} m³`, `${fmtInt(r.wdem)} m³/dia`, r.wdem ? pct(Math.min(1, (r.usado || 0) / r.wdem)) : '—']));
     }
+    return [h, 'wide'];
+  },
+  w_mobilidade() {
+    const tab = ['geral', 'trab', 'compras', 'entregas', 'mapa'].includes(this.tab) ? this.tab : 'geral';
+    const R = Mob.resumo();
+    const H = R.H, O = R.O;
+    let h = '<h2>Mobilidade e rotas</h2><div class="sub">Cada viagem tem motivo, origem, destino e rota pelas ruas, calçadas e pontes.</div>';
+    h += abas('mobilidade', tab, [['geral', 'Resumo'], ['trab', 'Trabalhadores'], ['compras', 'Compras'], ['entregas', 'Entregas'], ['mapa', 'Rotas no mapa']]);
+    const pend = Math.max(0, Trips.n - Trips.ptr);
+    const vis = Traffic.list.filter((v) => v.trip).length + Peds.list.filter((p) => p.trip).length;
+    if (tab === 'geral') {
+      const M = H.porModo, tot = Math.max(1, M.pe + M.carro + M.moto + M.onibus);
+      h += `<div class="grid2"><div class="kv"><div>Viagens em andamento</div><div>${fmtInt(R.ativas)}</div><div>Na tela agora</div><div>${fmtInt(vis)} pessoas e veículos</div><div>Viagens que ainda vão sair hoje</div><div>${fmtInt(pend)}</div><div>Viagens feitas hoje</div><div>${fmtInt(H.chegadas)}</div><div>Tempo médio casa-trabalho</div><div>${Math.round(R.tempo)} min</div><div>Congestionamento médio</div><div>${pct(Econ.congestion)}</div><div>Desvios por trânsito</div><div>${fmtInt(Traffic.stats.desviosCong || 0)}</div></div>`;
+      h += `<div class="kv"><div>A pé</div><div>${pct(M.pe / tot)}</div><div>De carro</div><div>${pct(M.carro / tot)}</div><div>De moto</div><div>${pct(M.moto / tot)}</div><div>De ônibus</div><div>${pct(M.onibus / tot)}</div><div>Passageiros de ônibus hoje</div><div>${fmtInt(G.stats.busRidersToday || 0)}</div><div>Sem vaga para estacionar</div><div>${fmtInt(H.semVaga)}</div></div></div>`;
+      h += tabela(['Motivo', 'Viagens hoje'], Object.entries(H.porMotivo).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, fmtInt(n)]));
+    }
+    if (tab === 'trab') {
+      const emp = predios((m, b) => m.jobs > 0 && b.st === ST_OK && (b.workers || 0) > 0).sort((a, b) => (b.workers || 0) - (a.workers || 0)).slice(0, 30);
+      h += `<div class="kv"><div>Trabalhadores a caminho agora</div><div>${fmtInt(R.trab)}</div><div>Atrasos hoje</div><div>${fmtInt(H.atrasos)}</div><div>Empregados na cidade</div><div>${fmtInt(Pop.stats.workers || 0)}</div></div>`;
+      h += tabela(['Lugar', 'Vagas', 'Contratados', 'Presentes', 'Ausentes', 'Frequência de ontem'], emp.map((b) => { const m = MODEL_BY_ID(b.m); return [ir(b), m.jobs, b.workers || 0, b.presentes || 0, Math.max(0, (b.workers || 0) - (b.presentes || 0)), b.freq !== undefined ? pct(b.freq) : '—']; }));
+    }
+    if (tab === 'compras') {
+      const lojas = predios((m, b) => m.jobType === 'com' && !m.svc && b.st === ST_OK).sort((a, b) => (b.receitaHoje || 0) - (a.receitaHoje || 0)).slice(0, 30);
+      h += `<div class="kv"><div>Pessoas indo às compras agora</div><div>${fmtInt(R.compras)}</div><div>Compras feitas hoje</div><div>${fmtInt(H.compras)} (${fmtMoney(H.valorCompras)})</div><div>Clientes que não acharam o produto</div><div>${fmtInt(H.semProduto)}</div><div>Trocaram de loja</div><div>${fmtInt(H.trocouLoja)}</div></div>`;
+      h += tabela(['Loja', 'Clientes hoje', 'Vendas hoje', 'Estoque', 'Sem produto'], lojas.map((b) => [ir(b), b.clientesHoje || 0, fmtMoney(b.receitaHoje || 0), estStr(b), b.faltasHoje || 0]));
+    }
+    if (tab === 'entregas') {
+      const vs = Rec.viagens.filter((v) => !v.fim);
+      const nome = (id) => { const b = G.buildings.get(id); return b ? esc(MODEL_BY_ID(b.m).nome) : '—'; };
+      h += `<div class="kv"><div>Veículos de entrega na rua</div><div>${vs.length}</div><div>Mercadoria sendo levada</div><div>${n1(R.carga)} t</div><div>Entregas concluídas hoje</div><div>${fmtInt(Rec.hoje.entregas)}</div><div>Combustível e frete hoje</div><div>${fmtMoney(Rec.hoje.frete)}</div></div>`;
+      const nomeV = { van: 'Van', entrega: 'Caminhão pequeno', caminhao: 'Caminhão grande', picape: 'Caminhonete' };
+      h += tabela(['Veículo', 'Carga', 'Saiu de', 'Destino', 'Estado'], vs.slice(0, 40).map((v) => [nomeV[v.tipo] || v.tipo + (v.refrigerado ? ' refrigerado' : ''), `${n1(v.q)} t ${RES[v.res].nome.toLowerCase()}`, v.de ? nome(v.de) : 'Rodovia', v.paradas ? `${v.paradas.length} lojas (parada ${Math.min(v.idx + 1, v.paradas.length)})` : v.para ? nome(v.para) : 'Exportação', esc(v.estado || 'a caminho')]), 'Nenhuma entrega na rua agora.');
+    }
+    if (tab === 'mapa') {
+      h += `<div class="row" style="margin:8px 0"><button class="btn ${Rotas.camada ? 'on' : ''}" data-act="rotas">${Rotas.camada ? 'Esconder' : 'Mostrar'} as rotas no mapa</button></div>`;
+      h += '<div class="kv"><div style="color:#ff8c1a">Laranja</div><div>Entregas de mercadorias</div><div style="color:#4a8cff">Azul</div><div>Trabalhadores</div><div style="color:#40d95a">Verde</div><div>Compras, padaria, farmácia, restaurante</div><div style="color:#ffd826">Amarelo</div><div>Ônibus</div><div style="color:#d9d9d9">Cinza</div><div>Escola, lazer e outras</div></div>';
+      h += '<div class="muted" style="margin-top:6px">Clique num carro, caminhão ou pessoa para ver só a rota dela, com a origem e o destino marcados.</div>';
+    }
+    void MOTIVO;
     return [h, 'wide'];
   },
   w_transito() {

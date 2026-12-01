@@ -156,6 +156,11 @@ export function buildCategories() {
         win('agua', 'Produção', ICON.agua, 'Produção e reservatórios.', { tab: 'prod' }), win('agua', 'Consumo', ICON.agua, 'Quanto a cidade pede.', { tab: 'cons' }),
         win('agua', 'Abastecimento', ICON.agua, 'Cada rede de ruas e quanto recebe.', { tab: 'abs' })
       ] },
+      { nome: 'Mobilidade e rotas', items: [
+        win('mobilidade', 'Resumo', ICON.onibus, 'Viagens em andamento, meios de transporte, tempo médio e congestionamento.', { tab: 'geral' }), win('mobilidade', 'Trabalhadores', ICON.emprego, 'Contratados, presentes, ausentes e frequência em cada lugar.', { tab: 'trab' }),
+        win('mobilidade', 'Compras', ICON.loja || ICON.construcoes, 'Clientes, vendas, estoque e falta de produtos nas lojas.', { tab: 'compras' }), win('mobilidade', 'Entregas', ICON.fabrica, 'Vans e caminhões de entrega na rua e suas paradas.', { tab: 'entregas' }),
+        win('mobilidade', 'Rotas no mapa', ICON.camadas, 'Liga ou desliga as linhas das rotas no mapa (desligado por padrão).', { tab: 'mapa' })
+      ] },
       { nome: 'Transporte e trânsito', items: [
         win('transito', 'Congestionamentos', ICON.semaforo, 'Pontos mais lentos da cidade.', { tab: 'cong' }), win('transito', 'Fluxo', ICON.semaforo, 'Veículos e pedestres na rua.', { tab: 'fluxo' }),
         win('transito', 'Linhas', ICON.onibus, 'Linhas de ônibus.', { tab: 'linhas' }), win('transito', 'Estado das pontes', ICON.vias, 'Movimento das pontes e o que passa por elas.', { tab: 'pontes' })
