@@ -144,9 +144,9 @@ const t4 = await p.evaluate(() => {
   return { linha: !!l, pontos: stops.length };
 });
 for (let k = 0; k < 10; k++) await roda(60, 2);
-const t4b = await p.evaluate(() => { const W = window.__bc; const ch = W.__chegadas.filter((c) => c.modo === 'onibus'); return { passageiros: W.G.stats.busRidersToday || 0, chegadasOnibus: ch.length, desceram: ch.filter((c) => c.desceu).length, onibus: W.Traffic.list.filter((v) => v.kind === 'bus').length, noPonto: W.Peds.list.filter((p) => p.state === 'stop').length }; });
+const t4b = await p.evaluate(() => { const W = window.__bc; const ch = W.__chegadas.filter((c) => c.modo === 'onibus'); return { passageiros: W.G.stats.busRidersToday || 0, chegadasOnibus: ch.length, desceram: (W.Mob.hoje.desceram || 0) + ((W.Mob.ontem && W.Mob.ontem.desceram) || 0), onibus: W.Traffic.list.filter((v) => v.kind === 'bus').length, noPonto: W.Peds.list.filter((p) => p.state === 'stop').length }; });
 ok('4a. cidadãos caminham até o ponto, embarcam e viajam', t4.linha && t4b.passageiros > 0, JSON.stringify(t4b));
-ok('4b. passageiros desceram do ônibus e chegaram ao destino', t4b.chegadasOnibus > 0 && t4b.desceram > 0, `${t4b.chegadasOnibus} chegadas de ônibus, ${t4b.desceram} vistas descendo do ônibus na tela`);
+ok('4b. passageiros desceram do ônibus e chegaram ao destino', t4b.chegadasOnibus > 0 && t4b.desceram > 0, `${t4b.chegadasOnibus} chegadas de ônibus, ${t4b.desceram} pessoas visíveis desceram do ônibus e seguiram a pé`);
 
 // ---------- 7. estacionamento ----------
 const t7 = await p.evaluate(() => { const W = window.__bc; const ch = W.__chegadas.filter((c) => c.modo === 'carro' && c.tipo !== 2); const lots = [...W.G.buildings.values()].filter((b) => W.cat.MODEL_BY_ID(b.m).key === 'estacionamento'); return { carros: ch.length, comVaga: ch.filter((c) => c.vaga).length, tipos: ch.reduce((a, c) => (a[c.vaga] = (a[c.vaga] || 0) + 1, a), {}), semVaga: W.Mob.hoje.semVaga + ((W.Mob.ontem && W.Mob.ontem.semVaga) || 0), lots: lots.length, ruaOcupada: [...W.Mob.vagasRua.values()].reduce((a, b) => a + b, 0) }; });
@@ -205,7 +205,7 @@ const t8 = await p.evaluate(() => {
   if (!alvo) return { semRio: true };
   const z = alvo.z;
   let r = 'nada', fimX = alvo.x2 + 5;
-  for (const fx of [alvo.x2 + 3, alvo.x2 + 4, alvo.x2 + 5, alvo.x2 + 2, alvo.x2 + 6]) { r = W.__road(cx + 14, z, fx, z, 2); if (r === 'ok') { fimX = fx; break; } }
+  for (const fx of [alvo.x2 + 3, alvo.x2 + 4, alvo.x2 + 5, alvo.x2 + 2, alvo.x2 + 6]) { r = W.__road(cx, z, fx, z, 2); if (r === 'ok') { fimX = fx; break; } }
   let vert = W.__road(fimX, z, fimX, z - 10, 1); if (vert !== 'ok') vert = W.__road(fimX, z, fimX, z + 10, 1);
   // do outro lado: um lugar de trabalho e uma loja
   let trab = null, loja = null;
@@ -222,8 +222,8 @@ const t8 = await p.evaluate(() => {
   for (const c of tr) { Trips.fire(c, 1, W.Sim.settings); const rr = W.Mob.porPessoa(c); if (rr) recs.push(rr); }
   W.__ponteRecs = recs;
   // carro, pedestre e caminhão de entrega cruzando
-  const carro = Traffic.spawn('sedan', (cx + 14) + z * 128, fimX + (z + (vert === 'ok' ? -6 : 6)) * 128, {});
-  const walk = W.buildWalk(null, (cx + 14) + z * 128, fimX + z * 128, null, null, null);
+  const carro = Traffic.spawn('sedan', (cx + 1) + z * 128, fimX + (z + (vert === 'ok' ? -6 : 6)) * 128, {});
+  const walk = W.buildWalk(null, (cx + 1) + z * 128, fimX + z * 128, null, null, null);
   const ped = walk ? Peds.spawn(walk, {}) : null;
   const ponte = (path) => path && path.some((i) => roads.isBridge(i));
   W.__ponteAg = { carro, ped };

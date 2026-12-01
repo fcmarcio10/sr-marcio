@@ -229,7 +229,7 @@ export const Trips = {
             rec.visual = true; rec.ped = p;
             p.destStop = bus.to;
             p.onArrive = (pp) => { rec.estado = 'esperando o ônibus'; const s = G.stops.get(bus.from); if (s) s.peds.push(pp); };
-            p.onAlight = (stop) => { rec.estado = 'desceu do ônibus'; rec.desceu = true; const sp2 = Transit.stopPos(stop); aPe(null, stop, sp2); };
+            p.onAlight = (stop) => { rec.estado = 'desceu do ônibus'; rec.desceu = true; Mob.hoje.desceram = (Mob.hoje.desceram || 0) + 1; const sp2 = Transit.stopPos(stop); aPe(null, stop, sp2); };
           }
         }
       }
