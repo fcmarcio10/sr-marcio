@@ -47,6 +47,7 @@ export const Sim = {
       if (steps >= 40) this.acc = 0;
       Trips.update(dt, this.settings, speed);
       updateSignals(agentDt);
+      Traffic._dtQuadro = dt;
       Traffic.update(agentDt);
       Peds.update(agentDt);
       Traffic.updateCongestion(agentDt);

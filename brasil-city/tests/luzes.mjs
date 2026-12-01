@@ -103,10 +103,12 @@ ok('9. nenhuma luz azul no teto de quem não está em emergência', tempo.giroSe
 // dia sem chuva: faróis apagados; dia com neblina: acesos
 const dia = await p.evaluate(async () => {
   const { G, Traffic, Weather, Cam } = window.__bc; G.minute = 12 * 60;
+  const row = window.__lz.row;
+  for (let k = 0; k < 6; k++) Traffic.spawn(['popular', 'sedan', 'suv'][k % 3], (row - 2 - k * 2) * 128 + 40, (row - 19) * 128 + 40);
   await new Promise((r) => setTimeout(r, 2500));
   const brancos = () => { const col = Traffic.glow.instanceColor.array; let n = 0; for (let k = 0; k < Traffic.glow.count; k++) if (col[k * 3] > 0.3 && col[k * 3 + 2] > 0.3 && col[k * 3 + 1] > 0.3) n++; return n; };
   const a = brancos();
-  Weather.force('neblina'); await new Promise((r) => setTimeout(r, 6000));
+  Weather.force('neblina'); Weather.fog = 1; await new Promise((r) => setTimeout(r, 2500));
   const bq = brancos(); Weather.force('limpo');
   G.minute = 21 * 60; void Cam;
   return { a, bq };

@@ -77,6 +77,16 @@ function palma(B, R, topo, n, comp, cor, caida = 0.7) {
     }
   }
 }
+// versão leve para longe: tronco e uma ou duas copas (de perto entra a árvore completa)
+function treeGeoSimples(kind) {
+  const B = new GeoBuilder();
+  const cor = { ipe_amarelo: '#e8b818', ipe_roxo: '#b0559a', jacaranda: '#8a6fd0', cinamomo: '#5d9a3e' }[kind] || '#3a7530';
+  if (kind === 'palmeira_imperial' || kind === 'buriti' || kind === 'acai') { const h = kind === 'palmeira_imperial' ? 12 : 8.5; B.beam([0, 0, 0], [0, h, 0], 0.28, '#a8a090', 5); B.blob(0, h, 0, 3.0, 0.9, 3.0, '#4b8a32', 6, 3); }
+  else if (kind === 'araucaria') { B.beam([0, 0, 0], [0, 12, 0], 0.32, '#6a4a34', 5); B.blob(0, 11.5, 0, 3.6, 1.2, 3.6, '#2c5a2a', 7, 3); }
+  else if (kind === 'pinheiro') { B.beam([0, 0, 0], [0, 2, 0], 0.25, '#6b4a30', 5); B.cone(0, 1.5, 0, 2.6, 7, '#2f5a2e', 8); }
+  else { const big = kind === 'figueira' || kind === 'seringueira' || kind === 'castanheira'; const h = kind === 'castanheira' ? 8 : big ? 4.2 : 3.2; B.beam([0, 0, 0], [0, h, 0], big ? 0.5 : 0.25, '#6b4a30', 5); B.blob(0, h + 1.6, 0, big ? 4.6 : 3, big ? 2.8 : 2.2, big ? 4.6 : 3, cor, 7, 4, 0.2, 2); }
+  return suaviza(B.build(), 75);
+}
 function treeGeo(kind) {
   const B = new GeoBuilder();
   const R = rnd(kind.length * 31 + kind.charCodeAt(0));
@@ -118,6 +128,60 @@ function treeGeo(kind) {
   }
   // copas com sombreamento macio (sem facetas), troncos continuam com quinas
   return suaviza(B.build(), 75);
+}
+// ---------- mobiliário urbano ----------
+function lixeiraGeo() {
+  // lixeira laranja de poste (padrão das prefeituras) com tampa basculante
+  const B = new GeoBuilder();
+  B.beam([0, 0, 0], [0, 1.05, 0], 0.04, '#5c6066', 5);
+  B.cyl(0, 0.55, 0.22, 0.22, 0.52, '#e8731c', 10, false);
+  B.cyl(0, 1.07, 0.22, 0.23, 0.05, '#c75e14', 10);
+  B.box(0, 0.6, 0.0, 0.08, 0.3, 0.06, '#5c6066');
+  return B.build();
+}
+function bancoGeo() {
+  // banco de praça: pés de concreto e assento/encosto de ripas de madeira
+  const B = new GeoBuilder();
+  for (const x of [-0.75, 0.75]) B.box(x, 0, 0, 0.12, 0.45, 0.45, '#a8a7a2');
+  for (let k = 0; k < 3; k++) B.box(0, 0.45, -0.15 + k * 0.15, 1.8, 0.05, 0.12, '#8a5a35');
+  for (let k = 0; k < 2; k++) B.box(0, 0.62 + k * 0.17, -0.27, 1.8, 0.12, 0.04, '#8a5a35');
+  for (const x of [-0.75, 0.75]) B.box(x, 0.45, -0.27, 0.08, 0.45, 0.06, '#5c6066');
+  return B.build();
+}
+function hidranteGeo() {
+  // hidrante de coluna vermelho com tampas laterais
+  const B = new GeoBuilder();
+  B.cyl(0, 0, 0, 0.16, 0.08, '#8a1a14', 10);
+  B.cyl(0, 0.08, 0, 0.12, 0.55, '#c8221a', 10);
+  B.cone(0, 0.63, 0, 0.14, 0.14, '#c8221a', 10);
+  for (const s of [-1, 1]) B.beam([s * 0.1, 0.4, 0], [s * 0.22, 0.4, 0], 0.06, '#d8d8d0', 6);
+  B.beam([0, 0.4, 0.1], [0, 0.4, 0.2], 0.07, '#d8d8d0', 6);
+  return B.build();
+}
+function bueiroGeo() {
+  // boca de lobo na sarjeta: grelha de ferro e a abertura escura no meio-fio
+  const B = new GeoBuilder();
+  B.box(0, 0.0, 0, 1.0, 0.03, 0.5, '#2a2b2d');
+  for (let k = 0; k < 7; k++) B.box(-0.42 + k * 0.14, 0.03, 0, 0.05, 0.015, 0.46, '#4a4c50');
+  B.box(0, 0.03, 0.27, 1.0, 0.1, 0.04, '#18191a');
+  return B.build();
+}
+function tampaGeo() {
+  // tampa de bueiro redonda de ferro fundido, com relevo
+  const B = new GeoBuilder();
+  B.cyl(0, 0, 0, 0.42, 0.025, '#3c3d40', 14, true, '#45474b');
+  for (let k = 0; k < 4; k++) B.box(0, 0.026, -0.27 + k * 0.18, 0.62, 0.008, 0.05, '#2e2f32');
+  return B.build();
+}
+function placaRuaGeo() {
+  // placa de nome de rua (azul com letras brancas) no alto de um poste fino
+  const B = new GeoBuilder();
+  B.beam([0, 0, 0], [0, 2.9, 0], 0.035, '#6c7076', 5);
+  B.box(0.45, 2.55, 0, 0.9, 0.24, 0.03, '#1f4f9e');
+  B.box(0.45, 2.62, 0.02, 0.7, 0.05, 0.005, '#f2f2ee');
+  B.box(0.45, 2.53, 0.02, 0.55, 0.05, 0.005, '#f2f2ee');
+  B.box(0, 2.25, 0.45, 0.03, 0.24, 0.9, '#1f4f9e');
+  return B.build();
 }
 function lampGeo(kind) {
   const B = new GeoBuilder();
@@ -202,11 +266,13 @@ export const Props = {
       m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true;
       scene.add(m); this.meshes[name] = m; return m;
     };
-    for (const k of this.treeKinds) mk('t_' + k, treeGeo(k), 9000, true, treeMat).receiveShadow = false;
+    for (const k of this.treeKinds) { mk('t_' + k, treeGeo(k), 9000, true, treeMat).receiveShadow = false; mk('tl_' + k, treeGeoSimples(k), 9000, true, treeMat).receiveShadow = false; }
     mk('lamp', lampGeo('simples'), 5000); mk('lamp2', lampGeo('duplo'), 2000);
     mk('signal', signalGeo(), 2000); mk('stop', stopSignGeo(), 2000, false); mk('vel', speedSignGeo(), 2000, false);
     mk('shelter', shelterGeo(), 600); mk('pole', poleGeo(), 4000);
     mk('rock1', rockGeo(1), 6000); mk('rock2', rockGeo(2), 6000);
+    mk('lixeira', lixeiraGeo(), 4000, false); mk('banco', bancoGeo(), 2500); mk('hidrante', hidranteGeo(), 2500, false);
+    mk('bueiro', bueiroGeo(), 6000, false); mk('tampa', tampaGeo(), 4000, false); mk('placaRua', placaRuaGeo(), 2500, false);
     // luzes: lâmpadas e manchas de luz no chão
     const g1 = new THREE.PlaneGeometry(1, 1); g1.rotateX(-Math.PI / 2);
     const pool = new THREE.MeshBasicMaterial({ map: radialTex(), color: 0xffd9a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 });
@@ -248,6 +314,8 @@ export const Props = {
     };
     const near = (x, z) => { const dx = x - camPos.x, dz = z - camPos.z; return dx * dx + dz * dz < D2; };
     const dens = this.settings.trees;
+    // árvores completas só até perto (qualidade da vegetação acompanha a das construções)
+    const treeD2 = (this.settings.lodDist * 0.55) ** 2;
     const lines = [];
     this.lampPos = [];
     const kinds = this.treeKinds;
@@ -263,9 +331,10 @@ export const Props = {
           if (hash2(x, z, 20 + k) > dens) continue;
           const px = ox + (hash2(x, z, 2 + k) - 0.5) * TILE * 0.75, pz = oz + (hash2(x, z, 5 + k) - 0.5) * TILE * 0.75;
           const kind = kinds[((tv - 1) % 6 + k) % kinds.length];
-          const far = (px - camPos.x) ** 2 + (pz - camPos.z) ** 2 > lodT;
+          const d2t = (px - camPos.x) ** 2 + (pz - camPos.z) ** 2;
+          const far = d2t > lodT;
           if (far && k > 0) continue;
-          put('t_' + kind, px, heightAt(px, pz) - 0.2, pz, hash2(x, z, 9 + k) * 6.28, (0.75 + hash2(x, z, 11 + k) * 0.5) * (mata ? 1.3 : flora ? 0.42 : 1));
+          put((d2t > treeD2 ? 'tl_' : 't_') + kind, px, heightAt(px, pz) - 0.2, pz, hash2(x, z, 9 + k) * 6.28, (0.75 + hash2(x, z, 11 + k) * 0.5) * (mata ? 1.3 : flora ? 0.42 : 1));
         }
       }
       // pedras nas encostas íngremes e nos barrancos de rio
@@ -337,6 +406,21 @@ export const Props = {
           const px = ns ? ox + side * off : ox - 4, pz = ns ? oz - 4 : oz + side * off;
           put('vel', px, roadSurfaceH(px, pz) + 0.2, pz, ns ? (side > 0 ? Math.PI : 0) : (side > 0 ? -Math.PI / 2 : Math.PI / 2));
         }
+        // mobiliário da calçada e da sarjeta (escolhido pela posição: não muda de lugar)
+        if (T.sidewalk && !bridge) {
+          const along = ns ? z : x;
+          const curb = (sd) => [ns ? ox + sd * (a + 0.45) : ox, ns ? oz : oz + sd * (a + 0.45)];
+          const rotS = (sd) => ns ? (sd > 0 ? -Math.PI / 2 : Math.PI / 2) : (sd > 0 ? Math.PI : 0);
+          // boca de lobo na sarjeta dos dois lados, a cada dois lotes
+          if (along % 2 === 1) for (const sd of [-1, 1]) { const px = ns ? ox + sd * (a - 0.3) : ox + 3.5, pz = ns ? oz + 3.5 : oz + sd * (a - 0.3); put('bueiro', px, roadSurfaceH(px, pz) + 0.005, pz, rotS(sd)); }
+          // tampa de bueiro no meio da pista
+          if (hash2(x, z, 71) < 0.18) { const px = ox + (ns ? (hash2(x, z, 72) - 0.5) * a : 2), pz = oz + (ns ? 2 : (hash2(x, z, 72) - 0.5) * a); put('tampa', px, roadSurfaceH(px, pz) + 0.004, pz, hash2(x, z, 73) * 6); }
+          // lixeira e hidrante na calçada, perto do meio-fio
+          if (hash2(x, z, 74) < 0.3) { const sd = hash2(x, z, 75) < 0.5 ? 1 : -1; const [px, pz] = curb(sd); const p2x = ns ? px : px - 5, p2z = ns ? pz - 5 : pz; put('lixeira', p2x, roadSurfaceH(p2x, p2z) + 0.2, p2z, rotS(sd)); }
+          if (hash2(x, z, 76) < 0.12) { const sd = hash2(x, z, 77) < 0.5 ? 1 : -1; const [px, pz] = curb(sd); const p2x = ns ? px : px + 4.5, p2z = ns ? pz + 4.5 : pz; put('hidrante', p2x, roadSurfaceH(p2x, p2z) + 0.2, p2z, rotS(sd)); }
+          // bancos onde a calçada é larga e o bairro é de comércio ou praça
+          if (lv > 0.4 && H - a > 3 && hash2(x, z, 78) < 0.16) { const sd = hash2(x, z, 79) < 0.5 ? 1 : -1; const off = a + (H - a) * 0.62; const px = ns ? ox + sd * off : ox - 2, pz = ns ? oz - 2 : oz + sd * off; put('banco', px, roadSurfaceH(px, pz) + 0.2, pz, rotS(-sd)); }
+        }
         // árvores na calçada nos bairros valorizados
         if (T.sidewalk && T.cls <= 3 && lv > 0.48 && hash2(x, z, 31) < 0.55 * dens) {
           const side = ((ns ? z : x) % 2 === 0) ? -1 : 1;
@@ -348,6 +432,8 @@ export const Props = {
       }
       if (isIntersection(i)) {
         const ctrl = effectiveCtrl(i);
+        // placa com o nome da rua num canto do cruzamento
+        if (T.sidewalk && hash2(x, z, 80) < 0.7) { const d = Math.floor(hash2(x, z, 81) * 4); const sx = d & 1 ? 1 : -1, sz = d & 2 ? 1 : -1; const px = ox + sx * (a + 1.1), pz = oz + sz * (a + 1.1); put('placaRua', px, roadSurfaceH(px, pz) + 0.2, pz, (d * Math.PI) / 2); }
         if (ctrl === CTRL_SIGNAL) {
           const I = interAt(i);
           for (let d = 0; d < 4; d++) {

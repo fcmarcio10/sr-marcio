@@ -220,7 +220,8 @@ export const Peds = {
       const ok = ax === 0 ? (I.phase === 3 && I.t < 15) : (I.phase === 0 && I.t < 15);
       if (!ok) return false;
     }
-    for (const v of I.inside) { const s = v.seg && v.seg.i === c.tile ? v.seg : null; if (s && (s.inSide === c.arm || s.outSide === c.arm)) return false; }
+    // carros dentro do cruzamento ou que já receberam a vez e estão chegando (trecho seguinte)
+    for (const v of I.inside) { const s = v.seg && v.seg.i === c.tile ? v.seg : v.nseg && v.nseg.i === c.tile ? v.nseg : null; if (s && (s.inSide === c.arm || s.outSide === c.arm)) return false; }
     for (const [v, a] of I.approach) {
       if ((a.in === c.arm && a.d < 10 && a.sp > 0.6) || (a.out === c.arm && a.d < 6 && a.sp > 1)) return false;
       // sem semáforo: carro parado esperando há mais de 3 s na faixa tem a vez (o pedestre aguarda ele passar)

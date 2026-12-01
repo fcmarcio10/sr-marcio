@@ -80,10 +80,10 @@ o que vai sair e quanto custa, clique ou arraste para escolher e confirme (Enter
 ## Configurações
 
 Gráficos (qualidade Baixa, Média, Alta e Ultra; escala e resolução máxima; sombras; distância de desenho;
-nível de detalhe; texturas; oclusão de ambiente; reflexos; água; vegetação; efeitos de clima; iluminação;
+qualidade das construções e dos veículos; luzes dos veículos; texturas; oclusão de ambiente; reflexos; água; vegetação; efeitos de clima; iluminação;
 antisserrilhado; neblina; desfoque de movimento e profundidade de campo opcionais; limite de 30, 60, 90, 120
-quadros por segundo ou sem limite), Áudio (geral, música, efeitos, ambiente, veículos, clima, interface e
-mudo), Jogo (clima automático ou fixo, minimapa) e Indicadores (FPS, memória, objetos desenhados, veículos e
+quadros por segundo ou sem limite), Áudio (geral, música, carros, motos, caminhões, ônibus, sirenes, ambiente urbano,
+natureza, clima, construção, efeitos, interface e mudo), Jogo (clima automático ou fixo, minimapa) e Indicadores (FPS, memória, objetos desenhados, veículos e
 pedestres). Tudo muda na hora, fica salvo no navegador e tem o botão "Restaurar padrão".
 
 ## Clima e sons
@@ -92,7 +92,9 @@ Céu limpo, parcialmente nublado, nublado, chuva fraca, chuva moderada, tempesta
 neblina, com nuvens que andam e fazem sombra no chão. A chuva cobre toda a tela em qualquer zoom; o chão
 molha, forma poças e os carros andam com mais cuidado. Os sons mudam com o lugar que a câmera olha
 (pássaros, grilos, vento, cidade, comércio, obras, indústria, rio, mar, mata) e com o clima; cada veículo
-tem o ronco do seu motor. Os sons gravados são efeitos feitos com IA (ElevenLabs) e o resto é sintetizado
+tem o ronco do seu motor (3 ou 4 cilindros, esportivo, diesel, elétrico, motos de vários tipos), com troca de
+marcha, freio-motor e efeito Doppler; sirenes de polícia, ambulância e bombeiros, buzinas por tipo, freio a ar
+e porta do ônibus. Os sons gravados são efeitos feitos com IA (ElevenLabs) e o resto é sintetizado
 no próprio jogo.
 
 ## Modelos 3D
@@ -104,10 +106,22 @@ Prédios e veículos são modelados pelo próprio jogo:
   andares, pilastras, cornijas, marquises e entradas.
 - **Carros** (`src/agents/carros3d.js`): carroceria contínua (capô, para-brisa inclinado, teto, porta-malas),
   vidros transparentes com bancos e painel por dentro, faróis, lanternas, grade, para-choques, retrovisores,
-  placas e rodas com aro de raios; hatch, sedã compacto e médio, SUV, picape, van, VUC, caminhão, ônibus e
-  veículos de serviço.
+  placas no padrão Mercosul e rodas com aro de raios. **60 modelos**: 25 de passeio, 10 motos com piloto,
+  15 utilitários e caminhões (3 carretas articuladas) e 10 ônibus e veículos públicos (ônibus articulado).
+- **Luzes**: faróis e lanternas presos à carroceria, fachos no chão, luz de freio, setas, pisca-alerta, luzes
+  de gabarito e giroflex só em emergência; acendem sozinhos de noite, com chuva forte ou neblina.
+- **Árvores** com galhos e copa de vários tufos, palmeiras com folhas em arco; mobiliário urbano (lixeiras,
+  bancos, hidrantes, bocas de lobo, tampas de bueiro, placas de rua); letreiros com nomes em português.
 - **Direção**: cada veículo segue a rota com o controlador Pure Pursuit num modelo de bicicleta (esterço
   progressivo, as rodas da frente viram, a carroceria inclina na curva e afunda na freada).
+
+## Trânsito
+
+Cada veículo escolhe a faixa antes do cruzamento (direita para virar à direita, esquerda para a esquerda),
+só troca de faixa com espaço, pede a vez no cruzamento e só entra com o caminho e a saída livres. Veículo
+parado há mais de 30 segundos de jogo rodando é retirado só como segurança (a carga volta ao fornecedor).
+Administração > Mobilidade e rotas tem o **modo diagnóstico** (desligado por padrão), que mostra no mapa o
+estado de cada veículo, o caminho, quem está parado há muito tempo e os cruzamentos ocupados.
 
 ## Organização do código (`src/`)
 

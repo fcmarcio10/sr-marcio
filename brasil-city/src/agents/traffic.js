@@ -344,16 +344,19 @@ export const Traffic = {
     if (k + 3 >= path.length) return cur;
     const score = new Float32Array(n);
     const hx = v.hx, hz = v.hz;
+    // "lento" comparado com a velocidade que ele quer andar nesta via (não com a atual, que já caiu atrás do lento)
+    const TT = ROAD_TYPES[G.road[path[k]]];
+    const quer = TT ? TT.speed / 3.6 * v.VT.speedK * (v.drv || 1) : v.speed;
     for (let q = k + 1; q <= Math.min(path.length - 1, k + 3); q++) {
       const l = this.grid.get(path[q]);
       if (!l) continue;
       for (const o of l) {
         if (o === v || o.dead || o.lane >= n || o.hx * hx + o.hz * hz < 0.7) continue;
-        score[o.lane] += o.speed < 2 ? 3 : o.speed < v.speed * 0.6 ? 2 : 0.4;
+        score[o.lane] += o.speed < 2 ? 3 : o.speed < quer * 0.65 ? 2 : 0.4;
       }
     }
     let best = cur;
-    for (let a = 0; a < n; a++) if (score[a] < score[best] - 2.9 && score[a] < 1) best = a;
+    for (let a = 0; a < n; a++) if (score[a] < score[best] - 1.5 && score[a] < 1) best = a;
     if (best === cur) return cur;
     // tem alguém na faixa de destino ao lado ou logo atrás? então espera
     for (const t of [path[k], path[k + 1]]) {
@@ -524,6 +527,9 @@ export const Traffic = {
     // relógio de verdade (segundos reais com o jogo rodando): pausa não conta e cada chamada vale no máximo 0,25 s
     const agora = performance.now();
     this.realDt = this._ultimo ? Math.min(1, Math.max(0, (agora - this._ultimo) / 1000)) : 0;
+    // computador lento: o jogo anda menos que o relógio (quadro limitado a 0,1 s); conta só o tempo em
+    // que a simulação andou de verdade, senão carros parados no sinal seriam retirados cedo demais
+    if (this._dtQuadro) this.realDt = Math.min(this.realDt, this._dtQuadro);
     this._ultimo = agora;
     if (!this.list.length) return;
     // grade espacial
@@ -590,6 +596,8 @@ export const Traffic = {
     if (v.segVer !== Roads.version) {
       v.segVer = Roads.version;
       if (v.nseg && v.granted !== v.nseg.i) { const I = v.reqI >= 0 ? Inter.get(v.reqI) : null; if (I) I.approach.delete(v); v.reqI = -1; v.nseg = this.makeSeg(v, v.pi + 1); }
+      // algum lote do caminho que falta deixou de ser rua: recalcula a rota já (não espera travar)
+      for (let k = v.pi + 1; k < v.path.length; k++) if (!G.road[v.path[k]]) { if (G.road[v.seg.i]) { this.reroute(v, true); this.stats.refeitas = (this.stats.refeitas || 0) + 1; if (v.dead) return; } break; }
     }
     const seg = v.seg;
     const i = seg.i;
@@ -702,7 +710,10 @@ export const Traffic = {
       // detalhe da retirada (para separar congestionamento de erro de navegação)
       const det = this.stats.retDet || (this.stats.retDet = []);
       if (det.length < 60) { const In = v.nseg && v.nseg.inter ? Inter.get(v.nseg.i) : null; det.push({ tipo: v.type, len: +v.len.toFixed(1), why: v.why || '-', dentro: !!(v.seg && v.seg.inter), sinal: In && In.ctrl === CTRL_SIGNAL ? signalState(In, v.nseg.inSide) : -1, noCruz: In ? In.inside.size : -1, bloq: v.blocker ? (v.blocker.why || '-') + (v.blocker.seg && v.blocker.seg.inter ? '@X' : '') + ':' + v.blocker.type : '' }); }
-      v.removendo = true; v.removidoEm = performance.now(); v.fade = 1; this.release(v, true); v.dead = false; }
+      v.removendo = true; v.removidoEm = performance.now(); v.fade = 1; this.release(v, true); v.dead = false;
+      // quem estava parado atrás dele foi vítima do bloqueio (não é erro dele): o tempo parado recomeça
+      for (const o of this.list) { let q = o, n = 0; while (q && q !== v && n++ < 12) q = q.blocker; if (q === v && o !== v) o.paradoReal = Math.min(o.paradoReal || 0, 5); }
+    }
   },
   // desvio: se os próximos lotes estão congestionados, refaz a rota evitando-os (se o caminho novo for melhor)
   desvia(v) {
