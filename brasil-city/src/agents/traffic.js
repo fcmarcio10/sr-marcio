@@ -559,6 +559,12 @@ export const Traffic = {
     // obstáculos: veículos à frente
     const look = Math.max(8, v.speed * v.speed / 8 + 10) * (1 + wet * 0.4);
     let gap = this.gapAhead(v, look);
+    // travamento em círculo (A espera B que espera ... A): quem tem o menor número segue devagar
+    if (v.blocker && v.speed < 0.3) {
+      let o = v.blocker, n = 0, menor = v.id;
+      while (o && o !== v && n < 12) { if (o.id < menor) menor = o.id; o = o.blocker && !o.blocker.dead ? o.blocker : null; n++; }
+      if (o === v && menor === v.id) { gap = Math.max(gap, 2.5); v.blocker = null; }
+    }
     // cruzamento à frente: pede passagem antes de entrar (só quem está na frente da fila)
     const remSeg = seg.len - v.s;
     if (v.nseg && v.nseg.inter) {

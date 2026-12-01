@@ -138,7 +138,7 @@ const t3 = await p.evaluate(() => {
   // do outro lado: um posto de saúde e uma fazenda
   let vert = W.__road(fimX, z, fimX, z - 10, 1); if (vert !== 'ok') vert = W.__road(fimX, z, fimX, z + 10, 1);
   const dz = vert === 'ok' && G.road[fimX + (z - 6) * 128] ? -6 : 6;
-  const ubs = W.__place('ubs', fimX - 3, z - 11, fimX + 4, z + 11);
+  let ubs = null; for (const k of ['ubs', 'creche', 'delegacia', 'poco']) { ubs = W.__place(k, fimX - 4, z - 12, fimX + 5, z + 12); if (ubs) break; }
   if (ubs) { ubs.prog = 1; ubs.st = 1; }
   servicos.updateNetworks();
   const mesmo = ubs ? Net.comp[ubs.acc] === Net.comp[G.highwayTiles[0]] : false;
@@ -160,7 +160,7 @@ const t3 = await p.evaluate(() => {
 if (t3.semRio) ok('3. pontes', false, 'não achou rio no mapa para testar');
 else {
   ok('3a. ponte construída sobre o rio', t3.r === 'ok' && t3.pontes > 0, `${t3.pontes} lotes de ponte, via: ${t3.r}`);
-  ok('3b. energia e água atravessam a ponte', t3.ubsPw === true && t3.ubsWa === true && t3.mesmo);
+  ok('3b. energia e água atravessam a ponte', t3.ubsPw === true && t3.ubsWa === true && t3.mesmo, JSON.stringify({ pw: t3.ubsPw, wa: t3.ubsWa, mesmaRede: t3.mesmo }));
   ok('3c. carro, caminhão e pedestre têm caminho pela ponte', t3.carPonte && t3.truckPonte && t3.pedPonte, JSON.stringify({ car: t3.car, truck: t3.truck, ped: t3.ped, dbg: t3.dbg, alvo: t3.alvo }));
   const t3b = await p.evaluate(async () => {
     const W = window.__bc; const { Traffic, Peds } = W; const P = W.__ponte;
