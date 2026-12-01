@@ -45,12 +45,18 @@ publicado como artefato: https://claude.ai/artifact/CLo8Z3wNtWkdGJTVSGDTme).
 1. Ligue ruas à rodovia (é por ela que chegam moradores e saem as mercadorias).
 2. Marque zonas: residencial (baixa, média, alta), comercial, comercial de alta densidade, uso misto,
    escritórios, industrial e área pública.
-3. Leve energia (usina + ruas ou linhas de energia) e água (captação perto do rio, tratamento e esgoto).
+3. Leve energia e água: tudo o que está ligado por rua (ou ponte) a uma usina e a uma captação recebe,
+   sem fios e sem limite de distância. Quando falta, a cidade raciona (serviços essenciais por último).
+   As estações de água precisam de energia; o reservatório guarda a sobra para as horas de falta.
 4. Construa escolas, postos de saúde, polícia, bombeiros, coleta de lixo e praças: cada serviço tem
    alcance pelas ruas e capacidade limitada.
 5. Crie pontos e linhas de ônibus. Controle cruzamentos (semáforo temporizado ou inteligente, PARE,
    rotatória), mão única e lombadas.
 6. Acompanhe o orçamento (impostos e verbas), as estatísticas e as camadas de informação.
+7. Produza: fazendas (soja, milho, trigo, cana, alimentos), minas e extração (madeira, pedra, areia,
+   ferro, carvão, petróleo) e fábricas que transformam matéria-prima em alimentos, materiais de
+   construção, aço, combustíveis e produtos industrializados. Tudo anda de caminhão pelas ruas; o que
+   falta vem de fora e o que sobra é vendido pela rodovia. Os painéis ficam em Administração.
 
 ## Interface
 
@@ -117,6 +123,7 @@ Prédios e veículos são modelados pelo próprio jogo:
 
 Os testes usam Playwright (com o servidor `npm run dev` ligado):
 
+- `node tests/economia.mjs` — os 8 testes da economia dentro do jogo: energia longe sem fios, água e reservatório, pontes (carro, caminhão, pedestre, energia e água), fazenda > silo > fábrica, indústria e lojas, importação e exportação, pedestres só na faixa e retirada de veículo parado 30 s reais.
 - `node tests/e2e.mjs` — cria uma cidade, simula dois dias e mostra população, empregos, viagens, energia, água.
 - `node tests/ui.mjs` — usa o mouse: barra de ferramentas, ruas, zonas, serviço, painel, janelas, salvar e carregar.
 - `node tests/traffic.mjs` — só trânsito: grade cheia de veículos por 20 minutos, mede chegadas e travamentos.
