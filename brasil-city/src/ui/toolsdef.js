@@ -6,16 +6,31 @@ import { ICON } from './icons.js';
 const svcIcon = { 'Energia': ICON.energia, 'Água e esgoto': ICON.agua, 'Saúde': ICON.saude, 'Educação': ICON.educacao, 'Segurança': ICON.policia, 'Emergência': ICON.bombeiros, 'Limpeza urbana': ICON.lixo, 'Construções': ICON.construcoes, 'Transporte': ICON.onibus, 'Paisagismo': ICON.arvore };
 const svcCor = { 'Energia': '#d49a12', 'Água e esgoto': '#2a78c8', 'Saúde': '#d8433f', 'Educação': '#7b5cc8', 'Segurança': '#2c4f8a', 'Emergência': '#c0392b', 'Limpeza urbana': '#8a6d3b', 'Construções': '#5a7a8a', 'Transporte': '#1e88a5', 'Paisagismo': '#3f8f3a' };
 
+const fmtN = (n) => Math.round(n).toLocaleString('pt-BR');
+const prodCor = { 'Agricultura': '#7ab648', 'Extração': '#9a7a4a', 'Indústria': '#c07a2a', 'Logística': '#e67e22' };
+const prodTool = (m) => ({ id: 'p_' + m.key, tipo: 'place', model: m, nome: m.nome, preco: m.custo, cor: prodCor[m.svc.grupo] || '#557', icon: m.prod.tipo === 'fazenda' ? ICON.arvore : ICON.fabrica, desc: descProd(m) });
+const prodTools = (g, f = () => true) => MODELS.filter((m) => m.prod && m.svc.grupo === g && f(m)).map(prodTool);
+function descProd(m) {
+  const P = m.prod, n = (o) => Object.entries(o).map(([k, q]) => `${q} ${RES_UN[k] || 't'} de ${RES_NOME[k] || k}`).join(' e ');
+  const base = `${m.w}x${m.d} lotes, ${m.jobs} empregos.`;
+  if (P.tipo === 'fazenda') return `Planta, cuida e colhe ${n(Object.fromEntries(Object.entries(P.sai).map(([k, q]) => [k, q * P.ciclo])))} a cada ${P.ciclo} dia${P.ciclo > 1 ? 's' : ''}. Usa água e energia. ${base}`;
+  if (P.tipo === 'extracao') return `Tira ${n(P.sai)} por dia.${P.perto_agua ? ' Precisa ficar na beira da água.' : ''} ${base}`;
+  if (P.tipo === 'fabrica') return `Transforma ${n(P.entra)} em ${n(P.sai)} por dia. Sem insumo, energia ou água, para. ${base}`;
+  return `Guarda até ${P.cap} t. Recebe e despacha caminhões.${P.distribui ? ' Abastece as lojas.' : ''} ${base}`;
+}
+const RES_NOME = { trigo: 'trigo', milho: 'milho', soja: 'soja', cana: 'cana', madeira: 'madeira', pedra: 'pedra', areia: 'areia', ferro: 'minério de ferro', carvao: 'carvão', petroleo: 'petróleo', aco: 'aço', alimentos: 'alimentos', materiais: 'materiais de construção', industrializados: 'produtos industrializados', combustiveis: 'combustíveis' };
+const RES_UN = { madeira: 'm³', areia: 'm³', petroleo: 'm³', combustiveis: 'm³' };
 const placeTool = (m) => ({ id: 'p_' + m.key, tipo: 'place', model: m, nome: m.nome, preco: m.custo, cor: svcCor[m.svc.grupo] || '#557', icon: svcIcon[m.svc.grupo] || ICON.construcoes, desc: descSvc(m) });
 function descSvc(m) {
   const s = m.svc;
   const tam = `${m.w}x${m.d} lotes`;
-  if (s.tipo === 'energia') return `Gera ${s.mw} MW${s.solar ? ' (só de dia)' : s.vento ? ' (conforme o vento)' : ''}. Energia chega pelas ruas e linhas. ${tam}.`;
-  if (s.tipo === 'subestacao') return `Estende a rede elétrica por mais ${s.alcance} lotes.`;
-  if (s.tipo === 'captacao') return s.perto_agua ? `Capta ${s.m3} m³/dia. Precisa ficar perto de rio, lagoa ou mar. ${tam}.` : `Água do subsolo: ${s.m3} m³/dia, em qualquer lugar. Bom para começar a cidade.`;
+  if (s.tipo === 'energia') return `Gera ${s.mw} MW${s.solar ? ' (só de dia)' : s.vento ? ' (conforme o vento)' : s.combustivel ? ' queimando carvão (compra de fora se faltar)' : ''}${s.perto_agua ? '. Precisa ficar na beira de rio ou lagoa' : ''}. A energia vai por todas as ruas ligadas, sem fios. ${tam}.`;
+  if (s.tipo === 'subestacao') return 'Não é mais necessária: a energia vai por todas as ruas ligadas.';
+  if (s.tipo === 'captacao') return s.perto_agua ? `Capta ${s.m3} m³/dia. Precisa ficar perto de rio, lagoa ou mar e precisa de energia. ${tam}.` : `Água do subsolo: ${s.m3} m³/dia, em qualquer lugar. Precisa de energia. Bom para começar a cidade.`;
+  if (s.tipo === 'bombeamento') return `Bombeia mais ${fmtN(s.m3)} m³/dia dos reservatórios para a rede nas horas de maior consumo. Precisa de energia.`;
   if (s.tipo === 'eta') return `Trata ${s.m3} m³/dia de água. Sem tratamento a saúde piora.`;
   if (s.tipo === 'ete') return `Trata ${s.m3} m³/dia de esgoto. Sem ela o esgoto vai para o rio.`;
-  if (s.tipo === 'reservatorio') return `Leva a água mais longe pela rede (${s.alcance} lotes).`;
+  if (s.tipo === 'reservatorio') return `Guarda ${fmtN(s.cap)} m³ da água que sobra e solta quando falta (até ${fmtN(s.vazao)} m³/dia).`;
   if (s.tipo === 'saude') return `Atende ${s.cap} pessoas num raio de ${s.raio} lotes pelas ruas${s.veiculos ? `, ${s.veiculos} ambulâncias` : ''}.`;
   if (s.tipo === 'educacao') return `${['Educação infantil', 'Ensino fundamental', 'Ensino médio', 'Ensino superior'][s.nivel]}: ${s.cap} vagas, raio de ${s.raio} lotes.`;
   if (s.tipo === 'policia') return `Cobre ${s.cap} pessoas, raio de ${s.raio} lotes, ${s.veiculos} viaturas.`;
@@ -38,7 +53,7 @@ const DEMO_DESC = {
   com: 'Lojas, comércios, escritórios e prédios corporativos.',
   ind: 'Galpões, fábricas e indústrias.',
   pub: 'Escolas, postos de saúde, delegacias, bombeiros e prédios públicos.',
-  infra: 'Usinas, estações de água e esgoto, aterros, subestações e linhas de energia.',
+  infra: 'Usinas, estações de água e esgoto e aterros.',
   transp: 'Ruas, avenidas, pontes, pontos de ônibus, terminais e estacionamentos.',
   paisag: 'Árvores, praças, parques, quadras e campos.'
 };
@@ -49,10 +64,9 @@ const sec = (label, items) => items.map((t, k) => (k === 0 ? { ...t, sec: label 
 export function buildCategories() {
   const roadT = (t) => ({ id: 'r_' + t.key, tipo: 'road', road: t.id, nome: t.nome, preco: t.cost, unidade: '/lote', cor: '#4a5560', icon: ICON.vias, desc: `${t.lanes.length * 2} faixas, ${t.speed} km/h. Pontes: atravesse a água em linha reta (4x o preço).` });
   const RT = Object.values(ROAD_TYPES);
-  const byGroup = (g) => MODELS.filter((m) => m.svc && m.svc.grupo === g && (m.cat === 'pub' || m.cat === 'util')).map(placeTool);
+  const byGroup = (g) => MODELS.filter((m) => m.svc && !m.svc.oculto && m.svc.grupo === g && (m.cat === 'pub' || m.cat === 'util')).map(placeTool);
   const lazer = MODELS.filter((m) => m.cat === 'lazer' && m.svc.grupo === 'Paisagismo');
   const transp = MODELS.filter((m) => m.svc && m.svc.grupo === 'Transporte');
-  const power = { id: 'power', tipo: 'power', nome: 'Linha de energia', preco: 60, unidade: '/lote', cor: '#d49a12', icon: ICON.energia, desc: 'Leva energia por terrenos sem rua. Arraste para desenhar.' };
   const dezone = { id: 'dezone', tipo: 'dezone', nome: 'Remover zona', preco: 0, cor: '#555', icon: ICON.zonas, desc: 'Arraste para tirar o zoneamento (não derruba nada).' };
   return [
     { id: 'construcao', nome: 'Construção', icon: ICON.construcoes, groups: [
@@ -65,8 +79,17 @@ export function buildCategories() {
         ...sec('Área pública', [zoneTool(9)]),
         { ...demolirTool('pub', 'serviços públicos'), sec: 'Remover' }
       ] },
+      { nome: 'Agricultura', items: [
+        ...sec('Fazendas', prodTools('Agricultura', (m) => m.prod.tipo === 'fazenda')),
+        ...sec('Silos e armazéns', prodTools('Agricultura', (m) => m.prod.tipo === 'armazem')),
+        { ...demolirTool('ind', 'produção e indústrias'), sec: 'Remover' }
+      ] },
+      { nome: 'Indústria e extração', items: [
+        ...sec('Extração', prodTools('Extração')), ...sec('Fábricas', prodTools('Indústria')), ...sec('Logística', prodTools('Logística')),
+        { ...demolirTool('ind', 'produção e indústrias'), sec: 'Remover' }
+      ] },
       { nome: 'Infraestrutura', items: [
-        ...sec('Energia', [...byGroup('Energia'), power]), ...sec('Água e esgoto', byGroup('Água e esgoto')), ...sec('Limpeza urbana', byGroup('Limpeza urbana')),
+        ...sec('Energia', byGroup('Energia')), ...sec('Água e esgoto', byGroup('Água e esgoto')), ...sec('Limpeza urbana', byGroup('Limpeza urbana')),
         { ...demolirTool('infra', 'infraestrutura'), sec: 'Remover' }
       ] }
     ] },
@@ -111,6 +134,32 @@ export function buildCategories() {
     ] },
     { id: 'admin', nome: 'Administração', icon: ICON.orcamento, groups: [
       { nome: 'Economia', items: [win('orcamento', 'Orçamento e impostos', ICON.orcamento, 'Receitas, despesas, impostos e empréstimos.')] },
+      { nome: 'Recursos', items: [
+        win('recursos', 'Produção', ICON.stats, 'O que a cidade produz por dia.', { tab: 'prod' }), win('recursos', 'Consumo', ICON.stats, 'O que a cidade gasta por dia.', { tab: 'cons' }),
+        win('recursos', 'Estoques', ICON.stats, 'O que está guardado e o que está na estrada.', { tab: 'est' }), win('recursos', 'Importações', ICON.stats, 'O que a cidade compra de fora.', { tab: 'imp' }),
+        win('recursos', 'Exportações', ICON.stats, 'O que a cidade vende para fora e a balança comercial.', { tab: 'exp' })
+      ] },
+      { nome: 'Agricultura', items: [
+        win('agricultura', 'Fazendas', ICON.arvore, 'Fazendas, trabalhadores e eficiência.', { tab: 'faz' }), win('agricultura', 'Plantações', ICON.arvore, 'Fase de cada lavoura e próxima safra.', { tab: 'plant' }),
+        win('agricultura', 'Silos', ICON.fabrica, 'Grãos guardados.', { tab: 'silo' }), win('agricultura', 'Armazéns', ICON.fabrica, 'Armazéns agrícolas.', { tab: 'arm' })
+      ] },
+      { nome: 'Indústria', items: [
+        win('industria', 'Fábricas', ICON.fabrica, 'Fábricas e minas: trabalhadores, energia, água e eficiência.', { tab: 'fab' }), win('industria', 'Produção', ICON.fabrica, 'Insumos, produtos, estoque, valor e custo.', { tab: 'prod' }),
+        win('industria', 'Cadeias produtivas', ICON.fabrica, 'Da matéria-prima ao produto final.', { tab: 'cad' }), win('industria', 'Logística', ICON.onibus, 'Caminhões de carga e entregas.', { tab: 'log' })
+      ] },
+      { nome: 'Energia', items: [
+        win('energia', 'Geração', ICON.energia, 'Usinas e quanto geram.', { tab: 'ger' }), win('energia', 'Demanda', ICON.energia, 'Quanto cada tipo de construção pede.', { tab: 'dem' }),
+        win('energia', 'Abastecimento', ICON.energia, 'Cada rede de ruas e quanto recebe.', { tab: 'abs' }), win('energia', 'Déficit', ICON.energia, 'Onde falta e quem fica sem energia.', { tab: 'def' })
+      ] },
+      { nome: 'Água', items: [
+        win('agua', 'Captação', ICON.agua, 'Estações de captação e poços.', { tab: 'cap' }), win('agua', 'Tratamento', ICON.agua, 'ETA e ETE.', { tab: 'trat' }),
+        win('agua', 'Produção', ICON.agua, 'Produção e reservatórios.', { tab: 'prod' }), win('agua', 'Consumo', ICON.agua, 'Quanto a cidade pede.', { tab: 'cons' }),
+        win('agua', 'Abastecimento', ICON.agua, 'Cada rede de ruas e quanto recebe.', { tab: 'abs' })
+      ] },
+      { nome: 'Transporte e trânsito', items: [
+        win('transito', 'Congestionamentos', ICON.semaforo, 'Pontos mais lentos da cidade.', { tab: 'cong' }), win('transito', 'Fluxo', ICON.semaforo, 'Veículos e pedestres na rua.', { tab: 'fluxo' }),
+        win('transito', 'Linhas', ICON.onibus, 'Linhas de ônibus.', { tab: 'linhas' }), win('transito', 'Estado das pontes', ICON.vias, 'Movimento das pontes e o que passa por elas.', { tab: 'pontes' })
+      ] },
       { nome: 'População', items: [win('stats', 'População', ICON.pessoas, 'Habitantes, idade, estudo e mudanças.', { tab: 'pop' }), win('stats', 'Empregos e demanda', ICON.emprego, 'Desemprego, vagas e demanda de cada zona.', { tab: 'emp' })] },
       { nome: 'Serviços', items: [win('stats', 'Serviços', ICON.servicos, 'Energia, água, saúde, educação, segurança e lixo.', { tab: 'srv' }), win('transporte', 'Transporte público', ICON.onibus, 'Linhas de ônibus e passageiros.')] },
       { nome: 'Estatísticas', items: [win('stats', 'Estatísticas', ICON.stats, 'Gráficos da cidade ao longo do tempo.'), win('metas', 'Metas', ICON.metas, 'Objetivos da carreira e marcos da cidade.')] },

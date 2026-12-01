@@ -202,17 +202,7 @@ export const Props = {
         }
       }
       if (!G.road[i]) {
-        if (G.misc[i] === 1) {
-          put('pole', ox, heightAt(ox, oz), oz, 0);
-          for (let d = 1; d <= 2; d++) {
-            const nx = x + DX[d], nz = z + DZ[d];
-            if (inb(nx, nz) && G.misc[idx(nx, nz)] === 1) {
-              const ax = ox, az = oz, bx = cx(nx), bz = cz(nz);
-              const ya = heightAt(ax, az) + 10.4, yb = heightAt(bx, bz) + 10.4;
-              for (const s of [-1, 0, 1]) { const ex = d === 2 ? s * 1.2 : 0, ez = d === 1 ? s * 1.2 : 0; sag(lines, [ax + ex, ya, az + ez], [bx + ex, yb, bz + ez], 0.9); }
-            }
-          }
-        }
+        // energia e água chegam pela rede das ruas: sem postes de linha, torres ou fios
         continue;
       }
       // ---- elementos da via ----
@@ -221,6 +211,27 @@ export const Props = {
       const straight = m === 5 || m === 10;
       const bridge = isBridge(i);
       const a = T.asphalt / 2;
+      if (straight && bridge) {
+        // ponte: postes de luz nas calçadas (alternando os lados) e placa na entrada
+        const ns = m === 5;
+        const along = ns ? z : x;
+        if (along % 2 === 0) {
+          const side = (along / 2) % 2 === 0 ? 1 : -1;
+          const off = a + (T.key === 'rodovia' ? 0.6 : 1.3);
+          const px = ns ? ox + side * off : ox, pz = ns ? oz : oz + side * off;
+          const rot = ns ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0);
+          put('lamp', px, roadSurfaceH(px, pz) + 0.28, pz, rot);
+          this.lampPos.push([px - (ns ? side * 2.1 : 0), pz - (ns ? 0 : side * 2.1), 8.4]);
+        }
+        for (const d of ns ? [0, 2] : [1, 3]) {
+          const nx2 = x + DX[d], nz2 = z + DZ[d];
+          if (!inb(nx2, nz2) || isBridge(idx(nx2, nz2)) || !G.road[idx(nx2, nz2)]) continue;
+          // placa de velocidade na cabeceira, do lado direito de quem entra
+          const sgn = d === 0 || d === 3 ? -1 : 1;
+          const px = ns ? ox + a + 1.2 : ox + sgn * (TILE / 2 + 2), pz = ns ? oz + sgn * (TILE / 2 + 2) : oz - a - 1.2;
+          put('vel', px, roadSurfaceH(px, pz) + 0.2, pz, ns ? (sgn > 0 ? 0 : Math.PI) : (sgn > 0 ? Math.PI / 2 : -Math.PI / 2));
+        }
+      }
       if (straight && !bridge) {
         const ns = m === 5;
         const lv = G.landValue[i];
@@ -237,17 +248,6 @@ export const Props = {
           put('lamp', px, roadSurfaceH(px, pz) + 0.2, pz, rot);
           const lx = px - (ns ? side * 2.1 : 0), lz = pz - (ns ? 0 : side * 2.1);
           this.lampPos.push([lx, lz, 8.4]);
-          if (fio) {
-            const nx = x + (ns ? 0 : 1), nz = z + (ns ? 1 : 0);
-            if (inb(nx, nz)) {
-              const j = idx(nx, nz);
-              if (G.road[j] && (conn(j) === m) && G.landValue[j] < 0.42) {
-                const qx = ns ? cx(nx) + off : cx(nx), qz = ns ? cz(nz) : cz(nz) + off;
-                const ya = roadSurfaceH(px, pz) + 7.8, yb = roadSurfaceH(qx, qz) + 7.8;
-                for (const s2 of [-0.6, 0.6]) sag(lines, [px + (ns ? s2 : 0), ya, pz + (ns ? 0 : s2)], [qx + (ns ? s2 : 0), yb, qz + (ns ? 0 : s2)], 0.45);
-              }
-            }
-          }
         }
         // placa de velocidade máxima (regulamentação R-19) de vez em quando
         if (T.sidewalk && (x * 3 + z * 5) % 11 === 0) {

@@ -6,7 +6,7 @@ import { MODEL_BY_ID } from '../buildings/catalog.js';
 import { accessTile, linkTo, Roads } from '../roads/roads.js';
 import { roadDistances, updateComponents, Net } from '../roads/pathfinding.js';
 import { ST_OK, ST_OBRA } from '../buildings/buildings.js';
-import { Bus, Heap } from '../core/util.js';
+import { Bus } from '../core/util.js';
 
 export const S = {
   dirtyNet: true, dirtyCov: true,
@@ -22,7 +22,7 @@ export const S = {
 
 export function svcOf(b) { const m = MODEL_BY_ID(b.m); return m.svc || null; }
 export function budgetK(tipo) {
-  const map = { energia: 'energia', subestacao: 'energia', captacao: 'agua', eta: 'agua', ete: 'agua', reservatorio: 'agua', saude: 'saude', educacao: 'educacao', policia: 'seguranca', bombeiros: 'bombeiros', aterro: 'limpeza', coleta: 'limpeza', incinerador: 'limpeza', parque: 'lazer', lazer: 'lazer', terminal: 'transporte', rodoviaria: 'transporte', admin: 'lazer', estacionamento: 'transporte' };
+  const map = { energia: 'energia', subestacao: 'energia', bombeamento: 'agua', captacao: 'agua', eta: 'agua', ete: 'agua', reservatorio: 'agua', saude: 'saude', educacao: 'educacao', policia: 'seguranca', bombeiros: 'bombeiros', aterro: 'limpeza', coleta: 'limpeza', incinerador: 'limpeza', parque: 'lazer', lazer: 'lazer', terminal: 'transporte', rodoviaria: 'transporte', admin: 'lazer', estacionamento: 'transporte' };
   const k = map[tipo];
   return k ? G.budget[k] / 100 : 1;
 }
@@ -47,31 +47,45 @@ export function windFactor() {
   return 0.35 + 0.6 * (0.5 + 0.5 * Math.sin(h * 0.37) * Math.cos(h * 0.11 + G.day));
 }
 
-// Propagação pela rede: ruas + linhas de energia (para energia) / ruas (canos de água)
-function propagate(sources, useLines) {
-  const val = new Float32Array(GRID * GRID);
-  const h = new Heap();
-  for (const [i, v] of sources) if (v > val[i]) { val[i] = v; h.push(i, -v); }
-  while (h.size) {
-    const key = h.peekKey();
-    const i = h.pop();
-    const v = val[i];
-    if (-key < v - 1e-6) continue;
-    if (v - 1 <= 0) continue;
-    const x = i % GRID, z = (i / GRID) | 0;
-    for (let d = 0; d < 4; d++) {
-      const nx = x + DX[d], nz = z + DZ[d];
-      if (!inb(nx, nz)) continue;
-      const j = nz * GRID + nx;
-      const isNet = (G.road[j] && (!G.road[i] || linkTo(i, d))) || (useLines && G.misc[j] === 1);
-      if (!isNet) continue;
-      let nv = v - 1;
-      const relay = S._relay.get(j);
-      if (relay && relay > nv) nv = relay;
-      if (nv > val[j]) { val[j] = nv; h.push(j, -nv); }
-    }
+// ---------- energia e água pela rede das ruas ----------
+// Não há fios, torres nem alcance: tudo que está na mesma rede de ruas (pontes incluídas) divide
+// a mesma energia e a mesma água. Quando falta, a rede raciona por prioridade (serviços essenciais,
+// depois moradias, depois comércio e por último indústria) sempre cortando os mesmos lotes,
+// para não ficar piscando.
+export function compOf(b) {
+  const c = Net.comp;
+  if (b.acc >= 0 && c[b.acc] >= 0) return c[b.acc];
+  for (const t of tilesAround(b)) if (G.road[t] && c[t] >= 0) return c[t];
+  return -1;
+}
+const ESSENCIAL = new Set(['saude', 'bombeiros', 'policia', 'captacao', 'eta', 'ete', 'bombeamento', 'reservatorio', 'admin']);
+export function prioridade(m) {
+  if (m.svc && ESSENCIAL.has(m.svc.tipo)) return 0;
+  if (m.households) return 1;
+  if (m.jobType === 'com' || m.jobType === 'off' || m.cat === 'pub' || m.cat === 'lazer') return 2;
+  return 3;
+}
+const fracId = (id) => (id * 0.6180339887) % 1;
+// divide 'oferta' entre os pedidos [b, qtd, prio]; devolve o que foi entregue
+function raciona(pedidos, oferta, campo) {
+  pedidos.sort((a, b) => a[2] - b[2]);
+  let left = oferta, k = 0;
+  while (k < pedidos.length) {
+    let j = k, dem = 0;
+    while (j < pedidos.length && pedidos[j][2] === pedidos[k][2]) { dem += pedidos[j][1]; j++; }
+    const f = dem <= left ? 1 : Math.max(0, left / dem);
+    for (let n = k; n < j; n++) { const p = pedidos[n]; const ok = f >= 1 || fracId(p[0].id) < f; p[0][campo] = ok; if (ok) left -= p[1]; }
+    left = Math.max(0, left);
+    k = j;
   }
-  return val;
+  return oferta - left;
+}
+export function fontesEnergia(b, s, k) {
+  let mw = s.mw * Math.min(1.2, 0.4 + 0.6 * k);
+  if (s.solar) mw *= solarFactor();
+  if (s.vento) mw *= windFactor();
+  if (s.combustivel) mw *= (b.combOk ?? 1);
+  return mw;
 }
 
 function tilesAround(b) {
@@ -88,61 +102,91 @@ function tilesAround(b) {
 export function updateNetworks() {
   refreshAccess();
   const blds = [...G.buildings.values()];
-  // ---------- energia ----------
-  const pSrc = [], wSrc = [];
-  S._relay = new Map();
-  let supply = 0, wSupply = 0, eta = 0, ete = 0;
+  const agora = G.day * 1440 + G.minute;
+  const dtDias = S._tNet === undefined ? 0 : Math.max(0, Math.min(1, (agora - S._tNet) / 1440));
+  S._tNet = agora;
+  const redes = new Map();
+  const rede = (c) => { let r = redes.get(c); if (!r) { r = { c, mw: 0, dem: 0, ped: [], agua: 0, eta: 0, ete: 0, bomba: 0, resv: [], wdem: 0, wped: [], fontes: 0, n: 0 }; redes.set(c, r); } return r; };
+  // 1) quem está em qual rede e quanto cada usina gera
   for (const b of blds) {
-    const s = svcOf(b); if (!s || b.st !== ST_OK) continue;
-    const k = budgetK(s.tipo);
-    if (s.tipo === 'energia') {
-      let mw = s.mw * Math.min(1.2, 0.4 + 0.6 * k);
-      if (s.solar) mw *= solarFactor();
-      if (s.vento) mw *= windFactor();
-      supply += mw;
-      for (const t of tilesAround(b)) if (G.road[t] || G.misc[t] === 1) pSrc.push([t, s.alcance * Math.min(1.2, 0.5 + 0.5 * k)]);
-    }
-    if (s.tipo === 'subestacao') for (const t of tilesAround(b)) if (G.road[t] || G.misc[t] === 1) S._relay.set(t, s.alcance);
-    if (s.tipo === 'captacao') {
-      wSupply += s.m3 * Math.min(1.2, 0.4 + 0.6 * k);
-      for (const t of tilesAround(b)) if (G.road[t]) wSrc.push([t, s.alcance]);
-    }
-    if (s.tipo === 'eta') eta += s.m3 * Math.min(1.2, 0.4 + 0.6 * k);
-    if (s.tipo === 'ete') ete += s.m3 * Math.min(1.2, 0.4 + 0.6 * k);
-  }
-  S.powerTile = propagate(pSrc, true);
-  const pRelay = S._relay;
-  S._relay = new Map();
-  for (const b of blds) { const s = svcOf(b); if (s && s.tipo === 'reservatorio' && b.st === ST_OK) for (const t of tilesAround(b)) if (G.road[t]) S._relay.set(t, s.alcance); }
-  S.waterTile = propagate(wSrc, false);
-  S._relay = pRelay;
-
-  // ligação de cada construção (pela via de acesso ou por qualquer lado encostado na rede)
-  const pConn = [], wConn = [];
-  let demand = 0, wDemand = 0;
-  for (const b of blds) {
-    if (b.st === ST_OBRA && b.prog < 0.5) { b.pw = false; b.wa = false; continue; }
+    b.rede = compOf(b);
     const m = MODEL_BY_ID(b.m);
-    let bp = 0, bw = 0;
-    for (const t of tilesAround(b)) { if (S.powerTile[t] > bp) bp = S.powerTile[t]; if (G.road[t] && S.waterTile[t] > bw) bw = S.waterTile[t]; }
-    const occ = occupancy(b, m);
-    const kw = (m.kw * occ + (m.svc ? 30 : 0)) / 1000;
-    const m3 = m.agua * occ + (m.svc ? 2 : 0);
-    if (bp > 0 && !(m.svc && m.svc.tipo === 'energia')) { pConn.push([b, bp, kw]); demand += kw; }
-    else if (m.svc && m.svc.tipo === 'energia') b.pw = true;
-    else b.pw = false;
-    if (bw > 0) { wConn.push([b, bw, m3]); wDemand += m3; } else b.wa = false;
+    const s = m.svc;
+    if (b.rede < 0) continue;
+    const r = rede(b.rede); r.n++;
+    if (s && b.st === ST_OK && s.tipo === 'energia') { b.mwNow = fontesEnergia(b, s, budgetK(s.tipo)); r.mw += b.mwNow; r.fontes++; }
   }
-  // racionamento: quem está mais perto da fonte recebe primeiro
-  pConn.sort((a, b) => b[1] - a[1]);
-  let left = supply;
-  for (const [b, , kw] of pConn) { if (left >= kw) { b.pw = true; left -= kw; } else b.pw = false; }
-  wConn.sort((a, b) => b[1] - a[1]);
-  let wl = wSupply;
-  for (const [b, , m3] of wConn) { if (wl >= m3) { b.wa = true; wl -= m3; } else b.wa = false; }
-  const used = wSupply - wl;
-  S.power = { supply, demand, served: supply - left };
-  S.water = { supply: wSupply, demand: wDemand, used, eta, ete, treated: used > 0 ? Math.min(1, eta / used) : 1, sewageTreated: used > 0 ? Math.min(1, ete / (used * 0.8)) : 1 };
+  // 2) energia: consumo de cada construção (as estações de água também precisam de energia)
+  for (const b of blds) {
+    const m = MODEL_BY_ID(b.m);
+    if (b.st === ST_OBRA && b.prog < 0.5) { b.pw = false; b.wa = false; continue; }
+    if (m.svc && m.svc.tipo === 'energia') { b.pw = b.rede >= 0 || b.st === ST_OK; continue; }
+    if (b.rede < 0) { b.pw = false; continue; }
+    const occ = occupancy(b, m);
+    const kw = (m.kw * occ + (m.svc ? 30 : 0) + (m.prod ? (m.prod.kw || 0) * (b.ritmo ?? 1) : 0)) / 1000;
+    const r = redes.get(b.rede);
+    r.dem += kw; r.ped.push([b, kw, prioridade(m)]);
+  }
+  let supply = 0, demand = 0, served = 0;
+  for (const r of redes.values()) {
+    r.servido = raciona(r.ped, r.mw, 'pw');
+    supply += r.mw; demand += r.dem; served += r.servido;
+  }
+  // 3) água: captação e bombas só funcionam com energia
+  for (const b of blds) {
+    const m = MODEL_BY_ID(b.m); const s = m.svc;
+    if (!s || b.st !== ST_OK || b.rede < 0) continue;
+    const r = redes.get(b.rede);
+    const k = Math.min(1.2, 0.4 + 0.6 * budgetK(s.tipo));
+    const ligada = b.pw ? 1 : 0;
+    if (s.tipo === 'captacao') { b.m3Now = s.m3 * k * ligada; r.agua += b.m3Now; }
+    if (s.tipo === 'eta') r.eta += s.m3 * k * ligada;
+    if (s.tipo === 'ete') r.ete += s.m3 * k * ligada;
+    if (s.tipo === 'bombeamento') r.bomba += s.m3 * k * ligada;
+    if (s.tipo === 'reservatorio') { if (b.estoque === undefined) b.estoque = s.cap * 0.5; r.resv.push(b); }
+  }
+  for (const b of blds) {
+    const m = MODEL_BY_ID(b.m);
+    if (b.st === ST_OBRA && b.prog < 0.5) continue;
+    if (b.rede < 0) { b.wa = false; continue; }
+    const occ = occupancy(b, m);
+    const m3 = m.agua * occ + (m.svc ? 2 : 0) + (m.prod ? (m.prod.agua || 0) * (b.ritmo ?? 1) : 0);
+    const r = redes.get(b.rede);
+    r.wdem += m3; r.wped.push([b, m3, prioridade(m)]);
+  }
+  let wSupply = 0, wDemand = 0, used = 0, eta = 0, ete = 0, estoque = 0, estoqueCap = 0;
+  for (const r of redes.values()) {
+    // reservatórios: guardam a sobra e soltam na falta (vazão limitada pelas bombas)
+    let guardado = 0, cap = 0;
+    for (const b of r.resv) { const s = MODEL_BY_ID(b.m).svc; guardado += b.estoque; cap += s.cap; }
+    const vazao = r.resv.reduce((a, b) => a + MODEL_BY_ID(b.m).svc.vazao * (b.pw ? 1 : 0.4), 0) + r.bomba;
+    let oferta = r.agua;
+    const falta = r.wdem - r.agua;
+    let solta = 0, enche = 0;
+    if (falta > 0 && guardado > 0) solta = Math.min(falta, vazao, dtDias > 0 ? guardado / dtDias : falta);
+    if (falta < 0 && cap > guardado) enche = Math.min(-falta, vazao, dtDias > 0 ? (cap - guardado) / dtDias : 0);
+    oferta += solta;
+    r.solta = solta; r.enche = enche;
+    const usado = raciona(r.wped, oferta, 'wa');
+    const delta = (enche - solta) * dtDias;
+    if (delta && guardado + delta >= 0) for (const b of r.resv) { const c = MODEL_BY_ID(b.m).svc.cap; b.estoque = Math.max(0, Math.min(c, b.estoque + delta * (cap ? c / cap : 0))); }
+    r.guardado = r.resv.reduce((a, b) => a + b.estoque, 0); r.cap = cap;
+    r.usado = usado;
+    wSupply += r.agua; wDemand += r.wdem; used += usado; eta += r.eta; ete += r.ete; estoque += r.guardado; estoqueCap += cap;
+  }
+  // 4) mapas de rede (pelas ruas) para o crescimento e para a camada de informação
+  const pT = new Float32Array(GRID * GRID), wT = new Float32Array(GRID * GRID);
+  for (let i = 0; i < GRID * GRID; i++) {
+    if (!G.road[i]) continue;
+    const r = redes.get(Net.comp[i]); if (!r) continue;
+    if (r.mw > 0) pT[i] = r.dem > 0 ? Math.max(0.05, Math.min(1, r.servido / r.dem)) : 1;
+    if (r.agua > 0 || r.guardado > 0) wT[i] = r.wdem > 0 ? Math.max(0.05, Math.min(1, r.usado / r.wdem)) : 1;
+  }
+  S.powerTile = pT; S.waterTile = wT;
+  S.redes = redes;
+  S.power = { supply, demand, served, deficit: Math.max(0, demand - supply), redes: redes.size };
+  S.water = { supply: wSupply, demand: wDemand, used, eta, ete, estoque, estoqueCap, deficit: Math.max(0, wDemand - used),
+    treated: used > 0 ? Math.min(1, eta / used) : 1, sewageTreated: used > 0 ? Math.min(1, ete / (used * 0.8)) : 1 };
   for (const b of blds) b.se = b.wa && S.water.sewageTreated > 0.5;
   S.dirtyNet = false;
   Bus.emit('networks-updated');
@@ -219,7 +263,7 @@ export function lotHasUtilities(x, z) {
     const nx = x + DX[d], nz = z + DZ[d];
     if (!inb(nx, nz)) continue;
     const j = idx(nx, nz);
-    if (S.powerTile[j] > 0) p = true;
+    if (G.road[j] && S.powerTile[j] > 0) p = true;
     if (G.road[j] && S.waterTile[j] > 0) w = true;
   }
   return { p, w };

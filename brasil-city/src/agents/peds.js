@@ -5,22 +5,14 @@ import { GRID, TILE, ROAD_TYPES, DX, DZ, OPP } from '../core/config.js';
 import { G, cx, cz } from '../core/state.js';
 import { conn, isIntersection, neighbor, effectiveCtrl, CTRL_SIGNAL } from '../roads/roads.js';
 import { findWalkPath } from '../roads/pathfinding.js';
-import { roadSurfaceH } from '../roads/roadmesh.js';
+import { roadSurfaceH, cruzaOff } from '../roads/roadmesh.js';
 import { Inter, interAt, Traffic, dirBetween } from './traffic.js';
 import { GeoBuilder } from '../engine/geobuilder.js';
 import { makeVCMaterial } from '../engine/materials.js';
 
 const H = TILE / 2;
 
-function sideOff(i) {
-  const T = ROAD_TYPES[G.road[i]];
-  let A = T.asphalt;
-  if (isIntersection(i) || !isStraight(i)) {
-    const m = conn(i);
-    for (let d = 0; d < 4; d++) if (m & (1 << d)) A = Math.max(A, ROAD_TYPES[G.road[neighbor(i, d)]].asphalt);
-  }
-  return A / 2 + (H - A / 2) * 0.5;
-}
+function sideOff(i) { return cruzaOff(i); }
 function isStraight(i) { const m = conn(i); return m === 5 || m === 10; }
 function cornerPos(i, sx, sz) {
   const x = cx(i % GRID), z = cz((i / GRID) | 0);
@@ -93,10 +85,48 @@ function doorCorner(roadTile, b, toward) {
   return [[toward ?? 1, Math.sign(dz) || 1], [-(toward ?? 1), Math.sign(dz) || 1]];
 }
 
-// Monta a lista de pontos (com travessias) para ir de uma construção a outra pelas calçadas
+// Monta a lista de pontos (com travessias) para ir de uma construção a outra pelas calçadas.
+// Só se atravessa a rua na faixa de pedestre dos cruzamentos: se a porta do destino fica do outro
+// lado no meio da quadra, a pessoa anda até a esquina mais próxima, atravessa na faixa e volta.
 export function buildWalk(fromB, fromTile, toTile, toB, toPoint, fromPoint) {
   const path = findWalkPath(fromTile, toTile, 120);
   if (!path) return null;
+  let r = montaWalk(path, fromB, fromTile, toB, toPoint, fromPoint, false);
+  if (r && r.falhou !== undefined) {
+    const k = r.falhou;
+    const desvio = ateEsquina(path[k], k > 0 ? path[k - 1] : -1);
+    if (desvio) {
+      const ida = desvio, volta = desvio.slice(0, -1).reverse();
+      const p2 = path.slice(0, k + 1).concat(ida, volta, [path[k]]);
+      r = montaWalk(p2, fromB, fromTile, toB, toPoint, fromPoint, false, k + ida.length);
+    }
+    if (!r || r.falhou !== undefined) r = montaWalk(path, fromB, fromTile, toB, toPoint, fromPoint, true);
+  }
+  return r && r.falhou === undefined ? r : null;
+}
+// lotes do lote i (exclusive) até o cruzamento mais próximo seguindo a rua, sem voltar por 'veio'
+function ateEsquina(i, veio) {
+  const m = conn(i);
+  if (m !== 5 && m !== 10) return null;
+  let best = null;
+  for (const d of m === 5 ? [0, 2] : [1, 3]) {
+    const seq = [];
+    let j = i;
+    for (let n = 0; n < 16; n++) {
+      j = neighbor(j, d);
+      if (j < 0 || !G.road[j]) break;
+      seq.push(j);
+      const mj = conn(j);
+      // esquina com faixa: cruzamento ou curva (fim de rua não serve)
+      const curva = mj !== m && [3, 6, 12, 9].includes(mj);
+      if (isIntersection(j) || curva) { if (!best || seq.length < best.length) best = seq.slice(); break; }
+      if (mj !== m) break;
+    }
+  }
+  void veio;
+  return best;
+}
+function montaWalk(path, fromB, fromTile, toB, toPoint, fromPoint, allowMid, troca = -1) {
   const pts = [], crosses = [];
   const startOpts = fromB ? doorCorner(fromTile, fromB) : [[1, 1], [1, -1], [-1, 1], [-1, -1]];
   let cur = startOpts[0];
@@ -113,11 +143,11 @@ export function buildWalk(fromB, fromTile, toTile, toB, toPoint, fromPoint) {
     const i = path[k];
     const last = k === path.length - 1;
     let targets;
-    if (!last) targets = exitCorners(dirBetween(i, path[k + 1]), cur);
+    if (!last) { targets = exitCorners(dirBetween(i, path[k + 1]), cur); if (k === troca) targets = [targets[1]]; }
     else if (toB) targets = doorCorner(i, toB, cur[1]);
     else targets = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
-    const r = cornerRoute(i, cur, targets, last || k === 0);
-    if (!r) return null;
+    const r = cornerRoute(i, cur, targets, allowMid);
+    if (!r) return { falhou: k };
     for (const st of r.steps) {
       if (st.cross >= 0) crosses.push({ at: pts.length - 1, tile: i, arm: st.cross, inter: isIntersection(i) });
       pts.push([...cornerPos(i, st.c[0], st.c[1]), st.cross >= 0 ? 1 : 0]);
@@ -191,7 +221,12 @@ export const Peds = {
       if (!ok) return false;
     }
     for (const v of I.inside) { const s = v.seg && v.seg.i === c.tile ? v.seg : null; if (s && (s.inSide === c.arm || s.outSide === c.arm)) return false; }
-    for (const [v, a] of I.approach) { if ((a.in === c.arm && a.d < 10 && a.sp > 0.6) || (a.out === c.arm && a.d < 6 && a.sp > 1)) return false; }
+    for (const [v, a] of I.approach) {
+      if ((a.in === c.arm && a.d < 10 && a.sp > 0.6) || (a.out === c.arm && a.d < 6 && a.sp > 1)) return false;
+      // sem semáforo: carro parado esperando há mais de 3 s na faixa tem a vez (o pedestre aguarda ele passar)
+      if (I.ctrl !== CTRL_SIGNAL && (a.in === c.arm || a.out === c.arm) && a.d < 5 && a.sp < 0.6 && Traffic.clock - a.since > 3 && p.wait < 25) return false;
+      void v;
+    }
     return true;
   },
   update(dt) {

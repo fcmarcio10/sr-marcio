@@ -1,5 +1,6 @@
 // Economia e qualidade de vida: impostos, despesas, demanda, valor do terreno, poluição,
 // criminalidade, ruído, satisfação, mudanças para dentro e para fora da cidade.
+import { Rec } from './recursos.js';
 import { GRID, ZONES, ROAD_TYPES, BRIDGE_COST_MULT } from '../core/config.js';
 import { G, idx, inb } from '../core/state.js';
 import { MODEL_BY_ID } from '../buildings/catalog.js';
@@ -104,7 +105,7 @@ export function updateMaps() {
     const s = m.svc;
     const polv = (s && s.poluicao) || m.poluicao || (m.cat === 'ind' ? 1.5 : 0);
     if (polv) splat(pol, cx0, cz0, 6 + polv * 1.5, 0.12 * polv * (b.workers ? 0.4 + 0.6 * (b.workers / Math.max(1, m.jobs)) : 0.5));
-    if (m.cat === 'ind') splat(noi, cx0, cz0, 5, 0.25);
+    if (m.cat === 'ind' || m.cat === 'prod') splat(noi, cx0, cz0, 5, 0.25);
     if (m.cat === 'com' && m.w * m.d >= 4) splat(noi, cx0, cz0, 4, 0.12);
     // lazer e serviços valorizam
     if (s && (s.tipo === 'parque' || s.tipo === 'lazer')) splat(lv, cx0, cz0, s.raio ? Math.min(14, s.raio * 0.6) : 8, (s.lazer || 0.2) * 0.55);
@@ -112,7 +113,7 @@ export function updateMaps() {
     if (s && (s.tipo === 'saude' || s.tipo === 'educacao' || s.tipo === 'policia')) splat(lv, cx0, cz0, 12, 0.06);
     if (m.cat === 'com') splat(lv, cx0, cz0, 7, 0.035);
     if (m.cat === 'corp') splat(lv, cx0, cz0, 9, 0.05);
-    if (m.cat === 'ind') splat(lv, cx0, cz0, 7, -0.09);
+    if (m.cat === 'ind' || (m.cat === 'prod' && m.g.t !== 'fazenda')) splat(lv, cx0, cz0, 7, -0.09);
     if (s && (s.tipo === 'aterro' || s.tipo === 'incinerador' || s.tipo === 'ete')) splat(lv, cx0, cz0, 10, -0.18);
     // crime: desemprego, pobreza, abandono, satisfação baixa
     if (m.households && b.residents) {
@@ -291,7 +292,7 @@ export function financeHour() {
     if (m.jobs && !m.svc && m.jobType !== 'pub') {
       const eff = (b.workers || 0) * (b.pw ? 1 : 0.35) * (b.wa ? 1 : 0.7);
       let k = BASE_JOB[m.jobType] * eff / 24;
-      if (m.jobType === 'com') k *= (b.sales ?? 0.7) * (Econ.goods.supplyK ?? 1);
+      if (m.jobType === 'com') k *= (b.sales ?? 0.7) * (0.35 + 0.65 * (b.abast ?? Econ.goods.supplyK ?? 1));
       if (m.jobType === 'ind') k *= Econ.goods.exportOk ? 1.1 : 0.8;
       const rate = m.jobType === 'ind' ? T.ind : m.jobType === 'off' ? T.off : T.com;
       incCat[m.jobType === 'ind' ? 'ind' : m.jobType === 'off' ? 'off' : 'com'] += k * rate / 100;
@@ -299,7 +300,7 @@ export function financeHour() {
     if (m.manut) {
       const s = m.svc;
       const k = s ? budgetK(s.tipo) : 1;
-      const cat = s ? ({ energia: 'Energia', subestacao: 'Energia', captacao: 'Água e esgoto', eta: 'Água e esgoto', ete: 'Água e esgoto', reservatorio: 'Água e esgoto', saude: 'Saúde', educacao: 'Educação', policia: 'Segurança', bombeiros: 'Bombeiros', aterro: 'Limpeza urbana', coleta: 'Limpeza urbana', incinerador: 'Limpeza urbana', parque: 'Lazer', lazer: 'Lazer', admin: 'Administração', terminal: 'Transporte', rodoviaria: 'Transporte', estacionamento: 'Transporte' }[s.tipo] || 'Outros') : 'Outros';
+      const cat = s ? ({ energia: 'Energia', subestacao: 'Energia', captacao: 'Água e esgoto', eta: 'Água e esgoto', ete: 'Água e esgoto', reservatorio: 'Água e esgoto', saude: 'Saúde', educacao: 'Educação', policia: 'Segurança', bombeiros: 'Bombeiros', aterro: 'Limpeza urbana', coleta: 'Limpeza urbana', incinerador: 'Limpeza urbana', parque: 'Lazer', lazer: 'Lazer', admin: 'Administração', producao: 'Produção (fazendas e fábricas)', bombeamento: 'Água e esgoto', terminal: 'Transporte', rodoviaria: 'Transporte', estacionamento: 'Transporte' }[s.tipo] || 'Outros') : 'Outros';
       const v = (m.manut || 0) * k / 24;
       expCat[cat] = (expCat[cat] || 0) + v;
     }
@@ -315,7 +316,6 @@ export function financeHour() {
   // empréstimos
   for (const L of G.loans) { const j = L.valor * L.juros / 30 / 24; expCat['Juros'] = (expCat['Juros'] || 0) + j; }
   // exportação de mercadorias pela rodovia
-  incCat.exportacao = (Econ.goods.export || 0) * 2.2 / 24;
   incCat.passagens = Econ.transit.fareHour || 0; Econ.transit.fareHour = 0;
   const incNames = { res: 'Imposto residencial', com: 'Imposto comercial', ind: 'Imposto industrial', off: 'Imposto de escritórios', passagens: 'Passagens de ônibus', exportacao: 'Taxa de exportação' };
   for (const [k, v] of Object.entries(incCat)) if (v) { addMoney(v, incNames[k]); inc += v; }
@@ -358,16 +358,15 @@ export function updateCommerce() {
     if (MODEL_BY_ID(b.m).jobType !== 'com' || b.sales === undefined) continue;
     if (lots.some((l) => Math.abs(l.x - b.x) + Math.abs(l.z - b.z) <= 6)) b.sales = Math.min(1.25, b.sales * 1.12);
   }
-  // mercadorias: produção da indústria x necessidade do comércio
-  let prod = 0;
-  for (const b of G.buildings.values()) { const m = MODEL_BY_ID(b.m); if (m.jobType === 'ind' && b.st === ST_OK) prod += (b.workers || 0) * (b.pw ? 1 : 0.4); }
-  const need = Econ.jobs.byType.com * 0.7;
+  // mercadorias: agora vêm do sistema de recursos (caminhões de verdade entre quem produz e as lojas)
+  const R = Rec.ontem || Rec.hoje;
   const outside = G.highwayTiles ? connectedToOutside(G.highwayTiles[0]) : true;
-  Econ.goods.prod = prod; Econ.goods.need = need;
-  Econ.goods.export = outside ? Math.max(0, prod - need) : 0;
-  Econ.goods.import = outside ? Math.max(0, need - prod) : 0;
+  Econ.goods.prod = R.prod.industrializados + R.prod.alimentos;
+  Econ.goods.need = Econ.jobs.byType.com * 0.7;
+  Econ.goods.export = Object.values(R.exp).reduce((a, b) => a + b, 0);
+  Econ.goods.import = Object.values(R.imp).reduce((a, b) => a + b, 0);
   Econ.goods.exportOk = outside;
-  Econ.goods.supplyK = need ? clamp(0.75 + 0.25 * Math.min(1, prod / need) - (outside ? 0 : 0.3), 0.4, 1) : 1;
+  Econ.goods.supplyK = clamp(Rec.abastCidade ?? 1, 0.3, 1);
 }
 
 export function zoneName(z) { return ZONES[z] ? ZONES[z].nome : ''; }

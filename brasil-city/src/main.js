@@ -47,6 +47,12 @@ Object.assign(window.__bc, { roads, bld, cat, growth, Sim, S, Econ, Traffic, Int
 import { R } from './engine/renderer.js';
 import * as THREE from 'three';
 window.__bc.R = R;
+import { Rec, RES } from './sim/recursos.js';
+import { Lavouras } from './env/lavouras.js';
+import * as servicos from './sim/services.js';
+import { buildWalk } from './agents/peds.js';
+import { findPath } from './roads/pathfinding.js';
+Object.assign(window.__bc, { Rec, RES, Lavouras, servicos, buildWalk, findPath });
 // posição na tela de um lote (para testes com o mouse)
 window.__bc.screenOf = (x, z) => { const v = new THREE.Vector3((x + 0.5) * 14 - 896, 0, (z + 0.5) * 14 - 896); v.y = window.__bc.roadH ? window.__bc.roadH(v.x, v.z) : 0; v.project(R.camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; };
 import { roadSurfaceH } from './roads/roadmesh.js';

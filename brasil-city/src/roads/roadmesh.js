@@ -6,9 +6,18 @@ import { C } from '../engine/geobuilder.js';
 import { makeRoadMaterial } from '../engine/materials.js';
 import { Roads, conn, isBridge, oneWay, effectiveCtrl, hasBump, CTRL_ROUND, CTRL_SIGNAL, isIntersection, neighbor } from './roads.js';
 
-export const DECK_H = WATER_LEVEL + 2.2;
+export const DECK_H = WATER_LEVEL + 3.4;
 const CH = 16, NCH = GRID / CH;
 
+// Distância do centro do lote até a linha onde o pedestre anda (calçada) e atravessa (faixa)
+export function cruzaOff(i) {
+  const T = ROAD_TYPES[G.road[i]];
+  let A = T.asphalt;
+  const m = conn(i);
+  const reto = m === 5 || m === 10;
+  if (isIntersection(i) || !reto) for (let d = 0; d < 4; d++) if (m & (1 << d)) { const j = neighbor(i, d); if (j >= 0 && G.road[j]) A = Math.max(A, ROAD_TYPES[G.road[j]].asphalt); }
+  return A / 2 + (TILE / 2 - A / 2) * 0.5;
+}
 // Altura da superfície da via (terreno, ou tabuleiro da ponte com rampa de acesso)
 export function roadSurfaceH(wx, wz) {
   const x = toTile(wx), z = toTile(wz);
@@ -178,6 +187,7 @@ function buildTile(acc, i) {
     }
     // faixas
     if (deg === 2) laneMarks(acc, i, T, ns, ox, oz, h);
+    if (deg === 2) rampaPonte(acc, i, T, ns, ox, oz, h);
     if (hasBump(i)) {
       if (ns) rect(acc, ox - a, oz - 0.8, ox + a, oz + 0.8, Y_MARK + 0.06, '#e8b818', 9, 2);
       else rect(acc, ox - 0.8, oz - a, ox + 0.8, oz + a, Y_MARK + 0.06, '#e8b818', 9, 2);
@@ -303,10 +313,14 @@ function buildTile(acc, i) {
     arcBand(acc, ox, oz, ri + 0.15, ri + 0.4, 0, Math.PI * 2, Y_MARK, COL.white, 3, 24);
   } else if (!hw || ctrl === CTRL_SIGNAL) {
     // faixas de pedestre (zebra) em cada braço
+    // a zebra fica centrada na linha por onde os pedestres atravessam (cruzaOff), fora da pista
+    // da rua transversal; nas vias largas ela avança um pouco no lote vizinho (antes da parada dos carros)
+    const oc = cruzaOff(i);
     for (let d = 0; d < 4; d++) {
       if (!n[d]) continue;
       const w2 = armW[d] / 2 - 0.3;
-      const e0 = h - 3.4, e1 = h - 0.6;
+      const perp = d === 0 || d === 2 ? Math.max(armW[1], armW[3]) : Math.max(armW[0], armW[2]);
+      const e0 = Math.max(perp / 2 + 0.25, oc - 1.3), e1 = Math.max(e0 + 1.2, oc + 1.3);
       const stripes = Math.floor((w2 * 2) / 1.0);
       for (let s = 0; s < stripes; s++) {
         const p0 = -w2 + s * ((w2 * 2) / stripes) + 0.15, p1 = p0 + 0.55;
@@ -359,38 +373,115 @@ function laneMarks(acc, i, T, ns, ox, oz, h) {
   if (ow && T.lanes.length === 1) { /* duas faixas no mesmo sentido */ }
 }
 
+// Ponte: tabuleiro elevado de concreto com longarinas, travessas, pilares no leito do rio, calçadas
+// com meio-fio, guarda-corpo, barreira (nas vias largas), juntas de dilatação, drenos e faixas.
+// O tipo muda com a via: urbana simples (rua), concreto com calçada larga (coletora), vigas e duas
+// pistas (avenida), várias faixas com canteiro (grande avenida) e rodovia com barreira New Jersey.
 function buildBridge(acc, i, T, n) {
   const x = i % GRID, z = (i / GRID) | 0;
   const ox = cx(x), oz = cz(z), h = TILE / 2;
   const ew = n[1] || n[3] || !(n[0] || n[2]);
-  const a = T.asphalt / 2, w = a + 1.4;
+  const hw = T.key === 'rodovia';
+  const a = T.asphalt / 2;
+  const calc = hw ? 0.9 : T.cls >= 3 ? 2.2 : 1.8;     // largura da calçada (ou acostamento)
+  const w = Math.min(h - 0.05, a + calc + 0.35);      // meia-largura total do tabuleiro
   const y = 0.02;
+  const along = ew ? x : z;                           // posição ao longo da ponte (para alternar peças)
   const R = (x0, z0, x1, z1, yy, col, mat) => ew ? rect(acc, ox + x0, oz + z0, ox + x1, oz + z1, yy, col, mat) : rect(acc, ox + z0, oz + x0, ox + z1, oz + x1, yy, col, mat);
+  const Wl = (u0, v0, u1, v1, yb, yt, col, mat = 6) => ew ? wall(acc, ox + u0, oz + v0, ox + u1, oz + v1, yb, yt, col, mat) : wall(acc, ox + v0, oz + u0, ox + v1, oz + u1, yb, yt, col, mat);
+  // ponta da ponte: vizinho no eixo que não é ponte
+  const dA = ew ? 3 : 0, dB = ew ? 1 : 2;
+  const fimA = n[dA] && !isBridge(neighbor(i, dA)), fimB = n[dB] && !isBridge(neighbor(i, dB));
+  // pista
   R(-h, -a, h, a, y + 0.04, COL.asf, 0);
-  R(-h, -w, h, -a, y + 0.2, COL.deck, 1);
-  R(-h, a, h, w, y + 0.2, COL.deck, 1);
-  // laterais do tabuleiro e mureta
-  const deckSide = (s) => {
-    const zz = s * w;
-    if (ew) { wall(acc, ox + (s > 0 ? h : -h), oz + zz, ox + (s > 0 ? -h : h), oz + zz, -1.0, 1.0, COL.barrier, 6); }
-    else { wall(acc, ox + zz, oz + (s > 0 ? -h : h), ox + zz, oz + (s > 0 ? h : -h), -1.0, 1.0, COL.barrier, 6); }
+  // calçadas elevadas com meio-fio
+  const ys = y + 0.26;
+  R(-h, -w + 0.35, h, -a, ys, hw ? COL.deck : COL.side, 1);
+  R(-h, a, h, w - 0.35, ys, hw ? COL.deck : COL.side, 1);
+  Wl(-h, -a, h, -a, y, ys, COL.curb); Wl(h, a, -h, a, y, ys, COL.curb);
+  // laje: borda (cornija) e espessura do tabuleiro
+  const yl = -1.25;
+  for (const s of [-1, 1]) {
+    Wl(-h, s * w, h, s * w, yl, ys + 0.12, '#c4c0b6');
+    R(-h, s * w - (s > 0 ? 0.35 : 0), h, s * w + (s < 0 ? 0.35 : 0), ys + 0.12, '#bdb9af', 1);
+  }
+  // fundo da laje (visto de baixo, sobre a água)
+  const fundo = (u0, u1) => {
+    const cc = C('#8d8a84');
+    const P = ew ? [[ox + u0, oz - w], [ox + u1, oz - w], [ox + u1, oz + w], [ox + u0, oz + w]] : [[ox - w, oz + u0], [ox - w, oz + u1], [ox + w, oz + u1], [ox + w, oz + u0]];
+    const yy = DECK_H + yl;
+    for (const k of [0, 2, 1, 0, 3, 2]) acc.v(P[k][0], yy, P[k][1], cc, 6, 0, -1, 0);
   };
-  deckSide(1); deckSide(-1);
-  // pilar no meio
-  const pw = 1.2;
-  const pil = (px, pz) => {
-    const yb = -DECK_H - 4.5, yt = -0.9;
-    wall(acc, px - pw, pz - pw, px + pw, pz - pw, yb, yt, COL.pillar, 6);
-    wall(acc, px + pw, pz - pw, px + pw, pz + pw, yb, yt, COL.pillar, 6);
-    wall(acc, px + pw, pz + pw, px - pw, pz + pw, yb, yt, COL.pillar, 6);
-    wall(acc, px - pw, pz + pw, px - pw, pz - pw, yb, yt, COL.pillar, 6);
+  fundo(-h, h);
+  // longarinas (vigas ao longo da ponte) por baixo
+  const nv = T.cls >= 3 || hw ? 4 : 3;
+  for (let k = 0; k < nv; k++) {
+    const v = -w + 0.9 + k * (2 * w - 1.8) / (nv - 1);
+    Wl(-h, v - 0.3, h, v - 0.3, yl - 1.1, yl, '#9e9a92'); Wl(h, v + 0.3, -h, v + 0.3, yl - 1.1, yl, '#9e9a92');
+  }
+  // pilares com travessa (a cada dois lotes) apoiados no leito
+  const pil = (u, v, r) => {
+    const yb = -DECK_H - 6, yt = yl - 1.1;
+    const N = 8;
+    for (let k = 0; k < N; k++) {
+      const t0 = k / N * Math.PI * 2, t1 = (k + 1) / N * Math.PI * 2;
+      Wl(u + Math.cos(t0) * r, v + Math.sin(t0) * r, u + Math.cos(t1) * r, v + Math.sin(t1) * r, yb, yt, COL.pillar);
+    }
   };
-  if (((x + z) & 1) === 0) { if (ew) { pil(ox, oz - a + 1); pil(ox, oz + a - 1); } else { pil(ox - a + 1, oz); pil(ox + a - 1, oz); } }
-  // faixa
+  if (along % 2 === 0 && !fimA && !fimB) {
+    const r = T.cls >= 3 || hw ? 0.85 : 0.7;
+    const np = T.cls >= 3 || hw ? 3 : 2;
+    for (let k = 0; k < np; k++) pil(0, -w + 1.4 + k * (2 * w - 2.8) / (np - 1), r);
+    // travessa (viga transversal) em cima dos pilares
+    Wl(-0.75, -w + 0.4, -0.75, w - 0.4, yl - 2.3, yl - 1.1, '#a7a39a'); Wl(0.75, w - 0.4, 0.75, -w + 0.4, yl - 2.3, yl - 1.1, '#a7a39a');
+    Wl(-0.75, -w + 0.4, 0.75, -w + 0.4, yl - 2.3, yl - 1.1, '#a7a39a'); Wl(0.75, w - 0.4, -0.75, w - 0.4, yl - 2.3, yl - 1.1, '#a7a39a');
+  }
+  // juntas de dilatação (a cada dois lotes) e drenos
+  if (along % 2 === 1) { R(h - 0.18, -w + 0.35, h, w - 0.35, y + 0.07, '#26272a', 4); R(h - 0.5, -a + 0.2, h - 0.35, a - 0.2, y + 0.075, '#8f9196', 4); }
+  for (const s of [-1, 1]) R(-0.3, s * (a - 0.35) - 0.15, 0.3, s * (a - 0.35) + 0.15, y + 0.07, '#1e1f22', 4);
+  // guarda-corpo: montantes e corrimão de metal na beira; barreira de concreto nas vias rápidas
+  for (const s of [-1, 1]) {
+    const v = s * (w - 0.22);
+    if (hw) { Wl(-h, v, h, v, ys, ys + 0.9, COL.barrier); continue; }
+    for (let k = 0; k < 7; k++) { const u = -h + 1 + k * 2; Wl(u - 0.06, v, u + 0.06, v, ys, ys + 1.1, '#6d7276', 6); }
+    Wl(-h, v, h, v, ys + 1.02, ys + 1.12, '#7d8286', 6);
+    Wl(-h, v, h, v, ys + 0.5, ys + 0.56, '#7d8286', 6);
+    Wl(-h, v, h, v, ys, ys + 0.16, '#b9b5ab', 6);
+    // barreira entre a pista e a calçada nas avenidas
+    if (T.cls >= 3) { const vb = s * (a + 0.12); Wl(-h, vb, h, vb, y, y + 0.75, COL.barrier); }
+  }
+  // canteiro central (grande avenida) ou barreira (rodovia) no meio
+  if (T.median) { R(-h, -T.median / 2, h, T.median / 2, ys, '#c9c6bd', 1); Wl(-h, -T.median / 2, h, -T.median / 2, y, ys, COL.curb); Wl(h, T.median / 2, -h, T.median / 2, y, ys, COL.curb); }
+  else if (hw) { Wl(-h, 0, h, 0, y, y + 0.8, COL.barrier); }
+  // cabeceira: muro de ala e encontro onde a ponte toca a margem
+  for (const [fim, sgn] of [[fimA, -1], [fimB, 1]]) {
+    if (!fim) continue;
+    const u = sgn * h;
+    Wl(u, -w, u, w, -DECK_H - 2, yl, '#b3afa5');
+    for (const s of [-1, 1]) Wl(u, s * w, u + sgn * 0.01, s * w, -DECK_H - 2, ys + 0.12, '#b3afa5');
+  }
+  // faixas
   const ow = oneWay(i);
   const col = ow ? COL.white : COL.yellow;
-  for (const s of [-h + 0.5, 0.5]) R(s, -0.08, s + 3, 0.08, y + 0.06, col, ow ? 3 : 4);
+  if (!T.median && !hw) for (const s of [-h + 0.5, 0.5]) R(s, -0.08, s + 3, 0.08, y + 0.06, col, ow ? 3 : 4);
   if (T.lanes.length > 1) { const mid = (T.lanes[0] + T.lanes[1]) / 2; for (const sg of [-1, 1]) for (const s of [-h + 0.5, 0.5]) R(s, sg * mid - 0.08, s + 3, sg * mid + 0.08, y + 0.06, COL.white, 3); }
+  R(-h, -a + 0.15, h, -a + 0.3, y + 0.06, COL.white, 3); R(-h, a - 0.3, h, a - 0.15, y + 0.06, COL.white, 3);
+}
+// Muros de ala no lote de terra que encosta na ponte (a rampa sobe até o tabuleiro)
+function rampaPonte(acc, i, T, ns, ox, oz, h) {
+  for (let d = 0; d < 4; d++) {
+    const j = neighbor(i, d);
+    if (j < 0 || !G.road[j] || !isBridge(j)) continue;
+    if (ns !== (d === 0 || d === 2)) continue;
+    const a = T.asphalt / 2 + 1.4;
+    const sg = d === 2 || d === 1 ? 1 : -1;
+    for (const s of [-1, 1]) {
+      const p0 = ns ? [ox + s * a, oz] : [ox, oz + s * a];
+      const p1 = ns ? [ox + s * a, oz + sg * h] : [ox + sg * h, oz + s * a];
+      wall(acc, p0[0], p0[1], p1[0], p1[1], -2.5, 0.9, '#b3afa5', 6);
+      wall(acc, p0[0], p0[1], p1[0], p1[1], 0.82, 0.98, '#d4d0c6', 6);
+    }
+  }
 }
 
 export class RoadRenderer {

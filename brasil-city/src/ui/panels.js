@@ -1,5 +1,7 @@
 // Painel de informações (construção, via, pessoa, veículo) e janelas (orçamento, estatísticas,
 // transporte, metas, expansão, configurações).
+import { RES } from '../sim/recursos.js';
+import { PainelEco } from './painelEconomia.js';
 import { GRID, ROAD_TYPES, ZONES, SECTORS, SECTOR, TILE, HALF, REGIONS, SCENARIOS } from '../core/config.js';
 import { G, idx, cx, cz, tileH } from '../core/state.js';
 import { fmtMoney, fmtInt, fmtPct, Bus } from '../core/util.js';
@@ -66,6 +68,7 @@ export const Info = {
     const lv = G.landValue[idx(b.x, b.z)];
     let h = `<h2>${esc(m.nome)}</h2><div class="sub">${CAT_NOMES[m.cat]}${b.zone ? ' · ' + ZONES[b.zone].nome : ''}</div>`;
     const util = m.cat !== 'lazer' && !(m.svc && ['energia', 'subestacao'].includes(m.svc.tipo));
+    if (m.prod && b.motivo) h += '';
     h += `<div>${tag(b.st === ST_OK, ST_NOMES[b.st], b.st === ST_OBRA)}${util ? (b.pw ? tag(true, 'Energia') : tag(false, 'Sem energia')) + (b.wa ? tag(true, 'Água') : tag(false, 'Sem água')) + (b.wa ? (b.se ? tag(true, 'Esgoto tratado') : tag(false, 'Esgoto sem tratamento', true)) : '') : ''}${b.acc < 0 ? tag(false, 'Sem acesso por rua') : ''}</div>`;
     if (b.st === ST_OBRA) h += `<div class="kv"><div>Obra</div><div>${pct(b.prog)}</div></div>${bar(b.prog, '#f2c230')}`;
     h += '<div class="kv">';
@@ -78,7 +81,8 @@ export const Info = {
     } else h += `<div>Custo de manutenção</div><div>${fmtMoney(m.manut * (G.budget[budgetKey(m.svc.tipo)] || 100) / 100)}/dia</div>`;
     if (m.households) h += `<div>Famílias</div><div>${b.residentsHH || 0} / ${m.households}</div><div>Moradores</div><div>${b.residents || 0}</div>`;
     if (m.jobs) h += `<div>Empregos ocupados</div><div>${b.workers || 0} / ${m.jobs}</div>`;
-    if (m.jobType === 'com' && !m.svc) h += `<div>Movimento de clientes</div><div>${pct(Math.min(1, b.sales ?? 0))}</div>`;
+    if (m.jobType === 'com' && !m.svc) h += `<div>Movimento de clientes</div><div>${pct(Math.min(1, b.sales ?? 0))}</div><div>Prateleiras abastecidas</div><div>${pct(b.abast ?? 1)}</div>` + (b.est ? Object.entries(b.est).map(([k, q]) => `<div>Estoque de ${RES[k].nome.toLowerCase()}</div><div>${fmtN1(q)} ${RES[k].un}</div>`).join('') : '');
+    if (m.jobType === 'ind' && !m.svc && b.est) h += `<div>Produtos prontos</div><div>${fmtN1(b.est.industrializados || 0)} t</div>`;
     h += '</div>';
     if (!m.svc) {
       h += `<div class="sec">Satisfação ${pct(b.hap)}</div>${bar(b.hap, b.hap < 0.35 ? '#ef5350' : b.hap < 0.55 ? '#ffa726' : '#2fbf71')}`;
@@ -96,9 +100,14 @@ export const Info = {
       h += '</div>';
     } else {
       const s = m.svc;
-      h += '<div class="sec">Serviço</div><div class="kv">';
-      if (s.tipo === 'energia') h += `<div>Capacidade</div><div>${s.mw} MW</div><div>Rede da cidade</div><div>${S.power.served.toFixed(1)} / ${S.power.supply.toFixed(1)} MW</div>`;
-      if (s.tipo === 'captacao') h += `<div>Captação</div><div>${fmtInt(s.m3)} m³/dia</div><div>Consumo da cidade</div><div>${fmtInt(S.water.demand)} m³/dia</div>`;
+      if (m.prod) h += prodInfo(b, m);
+      h += `<div class="sec">${m.prod ? 'Rede' : 'Serviço'}</div><div class="kv">`;
+      const R = S.redes && S.redes.get(b.rede);
+      if (m.prod) h += `<div>Energia pedida</div><div>${fmtN1(m.prod.kw * (b.ritmo ?? 1) + m.kw)} kW</div><div>Água pedida</div><div>${fmtInt(m.prod.agua || 0)} m³/dia</div>`;
+      if (s.tipo === 'energia') h += `<div>Gerando agora</div><div>${fmtN1(b.mwNow || 0)} de ${s.mw} MW</div><div>Rede desta rua</div><div>${R ? fmtN1(R.servido) + ' usados de ' + fmtN1(R.mw) + ' MW' : 'sem ligação por rua'}</div>` + (s.combustivel ? `<div>Carvão no pátio</div><div>${fmtN1((b.est && b.est.carvao) || 0)} t</div>` : '');
+      if (s.tipo === 'captacao') h += `<div>Captando</div><div>${fmtInt(b.m3Now || 0)} de ${fmtInt(s.m3)} m³/dia</div><div>Consumo da rede</div><div>${R ? fmtInt(R.wdem) : 0} m³/dia</div>`;
+      if (s.tipo === 'reservatorio') h += `<div>Água guardada</div><div>${fmtInt(b.estoque || 0)} de ${fmtInt(s.cap)} m³</div>${''}<div>Vazão máxima</div><div>${fmtInt(s.vazao)} m³/dia</div>`;
+      if (s.tipo === 'bombeamento') h += `<div>Bombeamento</div><div>${b.pw ? fmtInt(s.m3) : 0} m³/dia</div>`;
       if (s.tipo === 'eta' || s.tipo === 'ete') h += `<div>Capacidade</div><div>${fmtInt(s.m3)} m³/dia</div><div>${s.tipo === 'eta' ? 'Água tratada' : 'Esgoto tratado'}</div><div>${pct(s.tipo === 'eta' ? S.water.treated : S.water.sewageTreated)}</div>`;
       if (s.tipo === 'educacao') h += `<div>Alunos</div><div>${b.students || 0} / ${s.cap}</div><div>Ocupação</div><div>${pct((b.students || 0) / s.cap)}</div><div>Alcance</div><div>${s.raio} lotes pelas ruas</div>`;
       if (['saude', 'policia', 'bombeiros'].includes(s.tipo)) h += `<div>Capacidade</div><div>${fmtInt(s.cap)} pessoas</div><div>Uso</div><div>${pct(b.svcUse || 0)}</div><div>Alcance</div><div>${s.raio} lotes pelas ruas</div>`;
@@ -213,8 +222,28 @@ function occupation(c) {
   if (a <= 1) return 'Fora da escola';
   return 'Desempregado';
 }
+const fmtN1 = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
+const FASES = (f) => f < 0.06 ? 'Colheita feita: palhada' : f < 0.14 ? 'Preparo do solo' : f < 0.22 ? 'Plantio' : f < 0.85 ? 'Crescendo' : 'Pronta para colher';
+function prodInfo(b, m) {
+  const P = m.prod;
+  let h = '<div class="sec">Produção</div>';
+  const ef = b.efic ?? b.ritmo ?? 0;
+  if (P.tipo !== 'armazem') h += `${bar(ef, ef > 0.7 ? '#2fbf71' : ef > 0.3 ? '#ffa726' : '#ef5350')}<div class="kv"><div>Eficiência</div><div>${pct(ef)}${b.motivo ? ' · ' + esc(b.motivo) : ''}</div>`;
+  else h += '<div class="kv">';
+  if (P.tipo === 'fazenda') h += `<div>Lavoura</div><div>${FASES(b.ciclo || 0)} (${pct(b.ciclo || 0)})</div><div>Safra</div><div>${Object.entries(P.sai).map(([k, q]) => fmtInt(q * P.ciclo) + ' ' + RES[k].un + ' de ' + RES[k].nome.toLowerCase()).join(', ')} a cada ${P.ciclo} dia${P.ciclo > 1 ? 's' : ''}</div><div>Safras colhidas</div><div>${b.safras || 0}</div>`;
+  if (P.entra) h += `<div>Insumos</div><div>${Object.entries(P.entra).map(([k, q]) => fmtInt(q) + ' ' + RES[k].un + '/dia de ' + RES[k].nome.toLowerCase()).join(', ')}</div>`;
+  if (P.sai && P.tipo !== 'fazenda') h += `<div>Produz</div><div>${Object.entries(P.sai).map(([k, q]) => fmtInt(q) + ' ' + RES[k].un + '/dia de ' + RES[k].nome.toLowerCase()).join(', ')} (no máximo)</div>`;
+  if (P.aceita) h += `<div>Guarda</div><div>${P.aceita.map((k) => RES[k].nome.toLowerCase()).join(', ')}</div>`;
+  let tot = 0; for (const k in b.est || {}) tot += b.est[k];
+  h += `<div>Estoque</div><div>${fmtN1(tot)} de ${fmtInt(P.cap)} t</div>`;
+  for (const [k, q] of Object.entries(b.est || {})) if (q >= 0.05) h += `<div>· ${RES[k].nome}</div><div>${fmtN1(q)} ${RES[k].un}</div>`;
+  for (const [k, q] of Object.entries(b.vem || {})) if (q >= 0.05) h += `<div>· chegando ${RES[k].nome.toLowerCase()}</div><div>${fmtN1(q)} ${RES[k].un}</div>`;
+  if (b.receitaDia !== undefined) h += `<div>Valor produzido</div><div>${fmtMoney(b.receitaDia)}/dia</div><div>Custo (insumos e manutenção)</div><div>${fmtMoney(b.custoDia || 0)}/dia</div>`;
+  h += '</div>';
+  return h;
+}
 function budgetKey(t) {
-  return { energia: 'energia', subestacao: 'energia', captacao: 'agua', eta: 'agua', ete: 'agua', reservatorio: 'agua', saude: 'saude', educacao: 'educacao', policia: 'seguranca', bombeiros: 'bombeiros', aterro: 'limpeza', coleta: 'limpeza', incinerador: 'limpeza', parque: 'lazer', lazer: 'lazer', terminal: 'transporte', rodoviaria: 'transporte' }[t] || 'lazer';
+  return { producao: 'producao', bombeamento: 'agua', energia: 'energia', subestacao: 'energia', captacao: 'agua', eta: 'agua', ete: 'agua', reservatorio: 'agua', saude: 'saude', educacao: 'educacao', policia: 'seguranca', bombeiros: 'bombeiros', aterro: 'limpeza', coleta: 'limpeza', incinerador: 'limpeza', parque: 'lazer', lazer: 'lazer', terminal: 'transporte', rodoviaria: 'transporte' }[t] || 'lazer';
 }
 
 // ---------------- janelas ----------------
@@ -490,4 +519,5 @@ function chart(id, series) {
   x.fillText(fm(mx), 2, pad / 2 + 4); x.fillText(fm(mn), 2, h - pad / 2);
   x.fillText('Dia ' + data[0].d, pad, h - 2); x.fillText('Dia ' + data[data.length - 1].d, w - 48, h - 2);
 }
+Object.assign(Windows, PainelEco);
 export { REGIONS, SCENARIOS, Bus };

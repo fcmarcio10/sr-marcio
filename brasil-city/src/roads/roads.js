@@ -86,6 +86,7 @@ export function lPath(x0, z0, x1, z1, mode = 'auto') {
   return pts;
 }
 
+function beiraDagua(x, z) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const nx = x + a, nz = z + b; if (nx >= 0 && nz >= 0 && nx < GRID && nz < GRID && G.water[idx(nx, nz)]) return true; } return false; }
 // Avalia um traçado: custo, problemas e lotes que viram ponte
 export function evaluateRoad(pts, type) {
   const T = ROAD_TYPES[type];
@@ -99,7 +100,8 @@ export function evaluateRoad(pts, type) {
     else if (pts.length > 1) { const [nx2, nz2] = pts[1]; dir = nx2 > x ? 1 : nx2 < x ? 3 : nz2 > z ? 2 : 0; }
     if (!G.unlocked[((z >> 4) * (GRID >> 4)) + (x >> 4)] && !G.road[i]) { bad.push([x, z, 'Área ainda não comprada']); continue; }
     if (G.bld[i] >= 0) { bad.push([x, z, 'Há uma construção aqui']); continue; }
-    if (G.misc[i] === 2 && !G.road[i]) { bad.push([x, z, 'Área de preservação']); continue; }
+    // área de preservação: a via pode passar (para chegar à ponte, por exemplo), com compensação ambiental
+    if (G.misc[i] === 2 && !G.road[i]) cost += 350;
     if (G.road[i] === type) { okTiles.push(i); lastDir = dir; continue; }
     if (G.water[i]) {
       if (G.road[i] && !isBridge(i)) { /* já é via */ }
@@ -114,7 +116,8 @@ export function evaluateRoad(pts, type) {
       void ew;
       continue;
     }
-    if (tileSlope(x, z) > 5.5) { bad.push([x, z, 'Terreno muito inclinado']); continue; }
+    // na beira da água (cabeceira de ponte) a rampa pode ser mais forte
+    if (tileSlope(x, z) > (beiraDagua(x, z) ? 12 : 5.5)) { bad.push([x, z, 'Terreno muito inclinado']); continue; }
     const up = G.road[i] ? Math.max(0, T.cost - ROAD_TYPES[G.road[i]].cost * 0.5) : T.cost;
     cost += up + (G.tree[i] ? 40 : 0) + tileSlope(x, z) * 25;
     okTiles.push(i);

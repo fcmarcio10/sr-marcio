@@ -1021,6 +1021,29 @@ function genUtilidade(B, m, P, W, D) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(sx * 2.2, 0, sz * 2.2, 0.6, 16, 0.6, K.concrete);
     B.cyl(0, 16, 0, 4.2, 6, '#d8d4c8', 16, true);
     B.cone(0, 22, 0, 4.3, 1.8, '#2a6fb0', 16);
+  } else if (t === 'hidro') {
+    // barragem de concreto nos fundos, casa de força na frente, condutos forçados e vertedouro
+    B.box(0, 0, -D * 0.3, W - 1, 13, 5, '#b9b5aa', { top: true });
+    B.box(0, 13, -D * 0.3, W - 0.6, 0.6, 6, K.concDark, { top: true });
+    for (let k = 0; k < 9; k++) B.box(-W / 2 + 1.5 + k * (W - 3) / 8, 13.6, -D * 0.3 + 2.6, 0.12, 1.1, 0.12, K.metal);
+    B.beam([-W / 2 + 1.5, 14.6, -D * 0.3 + 2.6], [W / 2 - 1.5, 14.6, -D * 0.3 + 2.6], 0.06, K.metal, 3);
+    for (let k = 0; k < 4; k++) { const x = -W * 0.3 + k * W * 0.2; B.box(x, 2, -D * 0.3 + 2.55, 3, 8, 0.4, '#8a8f92'); }
+    // vertedouro com degraus e água descendo
+    for (let k = 0; k < 6; k++) B.box(W * 0.38, 0, -D * 0.3 + 2.5 + k * 1.2, 6, 11 - k * 1.8, 1.2, '#c8c4b8');
+    B.quad([W * 0.38 - 2.6, 11.1, -D * 0.3 + 2.4], [W * 0.38 + 2.6, 11.1, -D * 0.3 + 2.4], [W * 0.38 + 2.6, 1.2, -D * 0.3 + 9.6], [W * 0.38 - 2.6, 1.2, -D * 0.3 + 9.6], '#d8eef2');
+    for (let k = 0; k < 3; k++) { const x = -W * 0.28 + k * 7; B.beam([x, 9, -D * 0.3 + 2.6], [x, 3, D * 0.02], 1.1, '#6d7478', 10); }
+    B.box(-W * 0.12, 0, D * 0.12, W * 0.55, 9, D * 0.32, '#e0dcd0', { win: { f: [5, 2.4, 4.5, 0], l: [2, 2.4, 4.5, 0], r: [2, 2.4, 4.5, 0] } });
+    B.box(-W * 0.12, 9, D * 0.12, W * 0.57, 0.6, D * 0.34, K.concDark, { top: true });
+    for (let k = 0; k < 3; k++) B.cyl(-W * 0.3 + k * 6, 9.6, D * 0.12, 1.2, 1.4, '#c8a030', 10, true);
+    // pátio de transformadores
+    for (let k = 0; k < 3; k++) { B.box(W * 0.2 + k * 3.2, 0, D * 0.32, 2.2, 2.8, 2.6, '#7f8a8e'); for (let j = 0; j < 3; j++) B.cyl(W * 0.2 + k * 3.2 - 0.7 + j * 0.7, 2.8, D * 0.32, 0.12, 1.2, '#c8a878', 6, true); }
+    fence();
+  } else if (t === 'bomba') {
+    B.box(-1.5, 0, 0.5, 7, 4.2, 6, '#dcd8cc', { win: { f: [2, 1.6, 2.6, 0], l: [1, 1.6, 2.6, 0] } });
+    B.box(-1.5, 4.2, 0.5, 7.4, 0.4, 6.4, '#2a6fb0', { top: true });
+    for (let k = 0; k < 3; k++) { B.beam([2.4, 0.7, -2 + k * 2], [W / 2 - 1, 0.7, -2 + k * 2], 0.35, '#2a6fb0', 8); B.cyl(4.2, 0, -2 + k * 2, 0.6, 1.4, '#3a7fc0', 10, true); }
+    B.beam([-W / 2 + 1, 0.7, -D / 2 + 2], [W / 2 - 1, 0.7, -D / 2 + 2], 0.4, '#2a6fb0', 8);
+    fence();
   } else if (t === 'aterro') {
     const n = 5;
     for (let k = 0; k < n; k++) B.blob(-W * 0.3 + (k % 3) * W * 0.3, 0, -D * 0.2 + Math.floor(k / 3) * D * 0.4, W * 0.18, 4 + k * 0.7, D * 0.18, k % 2 ? '#6b6a4a' : '#7a6a52', 7, 4);
@@ -1078,7 +1101,169 @@ function genLazer(B, m, P, W, D) {
   }
 }
 
-const GENS = { casa: genCasa, geminada: genGeminada, sobrado: genSobrado, predio: genPredio, condominio: genCondominio, loja: genLoja, grande: genGrande, posto: genPosto, escritorio: genEscritorio, industria: genIndustria, publico: genPublico, utilidade: genUtilidade, lazer: genLazer };
+// ---------- produção: fazendas, extração e armazéns ----------
+// área da lavoura (a plantação em si é desenhada à parte e cresce: env/lavouras.js)
+export function campoDe(W, D) { return { x0: -W / 2 + 2.5, x1: W / 2 - 2.5, z0: -D / 2 + 2.5, z1: D / 2 - 17 }; }
+function cercaArame(B, x0, z0, x1, z1, gapX = null) {
+  const lado = (ax, az, bx, bz) => {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3.2));
+    for (let k = 0; k <= n; k++) {
+      const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n;
+      if (gapX !== null && Math.abs(x - gapX) < 3.2 && Math.abs(bz - az) < 0.01) continue;
+      B.box(x, 0, z, 0.16, 1.4, 0.16, '#6b5236', { top: false });
+    }
+    for (const y of [0.55, 1.05, 1.32]) {
+      if (gapX !== null && Math.abs(bz - az) < 0.01) {
+        const xa = Math.min(ax, bx), xb = Math.max(ax, bx);
+        if (gapX - 3 > xa) B.beam([xa, y, az], [gapX - 3, y, az], 0.02, '#8a8a84', 3);
+        if (gapX + 3 < xb) B.beam([gapX + 3, y, az], [xb, y, az], 0.02, '#8a8a84', 3);
+      } else B.beam([ax, y, az], [bx, y, bz], 0.02, '#8a8a84', 3);
+    }
+  };
+  lado(x0, z0, x1, z0); lado(x0, z1, x1, z1, gapX); lado(x0, z0, x0, z1); lado(x1, z0, x1, z1);
+}
+function trator(B, x, z, rot = 0, col = '#2f7d32') {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const P2 = (u, v) => [x + u * c + v * s, z - u * s + v * c];
+  const [ax, az] = P2(0, 0.4);
+  B.box(ax, 0.9, az, 1.6, 1.0, 3.0, col);
+  const [cx, cz] = P2(0, -0.6);
+  B.box(cx, 1.9, cz, 1.4, 1.4, 1.4, '#9fc3d6');
+  B.box(cx, 3.3, cz, 1.6, 0.1, 1.6, col);
+  for (const [u, v, r] of [[-1, -0.8, 0.85], [1, -0.8, 0.85], [-0.9, 1.4, 0.5], [0.9, 1.4, 0.5]]) {
+    const [wx, wz] = P2(u, v);
+    B.beam([wx - 0.2 * c, r, wz + 0.2 * s], [wx + 0.2 * c, r, wz - 0.2 * s], r, '#222222', 10);
+  }
+}
+function genFazenda(B, m, P, W, D) {
+  const g = m.g, C = campoDe(W, D);
+  const solo = g.cultura === 'eucalipto' ? '#6d5638' : g.cultura === 'cana' ? '#6a4a30' : '#7a5636';
+  // terra da lavoura e pátio de cascalho na frente
+  B.quad([C.x0, 0.03, C.z1], [C.x1, 0.03, C.z1], [C.x1, 0.03, C.z0], [C.x0, 0.03, C.z0], solo);
+  B.quad([-W / 2 + 0.5, 0.02, D / 2 - 0.5], [W / 2 - 0.5, 0.02, D / 2 - 0.5], [W / 2 - 0.5, 0.02, C.z1 + 0.5], [-W / 2 + 0.5, 0.02, C.z1 + 0.5], '#a89a7e');
+  // carreador (estradinha de terra) entre a sede e a lavoura
+  B.quad([-2.2, 0.035, D / 2 - 0.5], [2.2, 0.035, D / 2 - 0.5], [2.2, 0.035, C.z1 + 0.6], [-2.2, 0.035, C.z1 + 0.6], '#9a8466');
+  cercaArame(B, -W / 2 + 0.8, -D / 2 + 0.8, W / 2 - 0.8, D / 2 - 0.8, 0);
+  const zf = D / 2 - 8.5;
+  // sede: casa de fazenda com alpendre
+  const hx = -W / 2 + 9;
+  B.box(hx, 0, zf, 10, 3.2, 7, '#f1ead8', { win: { f: [3, 1.3, 1.6, 0.9], l: [1, 1.3, 1.6, 0.9], r: [1, 1.3, 1.6, 0.9] } });
+  B.hip(hx, 3.2, zf, 12.6, 9.6, 2.4, '#a5532f', 0.2);
+  for (let k = 0; k < 5; k++) B.box(hx - 5.6 + k * 2.8, 0, zf + 4.4, 0.25, 3.2, 0.25, '#7a5a3a');
+  B.box(hx, 0, zf + 4.1, 11.6, 0.3, 2.4, '#b9a586');
+  // galpão de máquinas aberto com trator
+  const gx = W / 2 - 10;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(gx + sx * 5, 0, zf + sz * 3.2, 0.3, 4.6, 0.3, '#5d6268');
+  B.gable(gx, 4.6, zf, 11, 7.4, 1.4, K.roofTin, '#c8c4ba', 'x', 0.5);
+  trator(B, gx - 2, zf + 0.4, 0.15, g.cultura === 'cana' ? '#c0392b' : '#2f7d32');
+  B.box(gx + 2.5, 0.4, zf, 2.4, 1.6, 4.2, '#c8a030');
+  // caixa-d'água e pequeno silo
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(-W / 2 + 18 + sx * 1, 0, zf - 1 + sz * 1, 0.2, 7, 0.2, K.metal);
+  B.cyl(-W / 2 + 18, 7, zf - 1, 1.5, 2.2, '#2f6fb5', 12, true);
+  if (g.cultura !== 'horta' && g.cultura !== 'eucalipto') { B.cyl(W / 2 - 20, 0, zf - 1, 2.4, 9, '#d8d8d2', 14, false); B.cone(W / 2 - 20, 9, zf - 1, 2.45, 1.6, '#c0c0ba', 14); }
+  if (g.cultura === 'horta') for (let k = 0; k < 2; k++) {
+    // estufas de plástico
+    const ex = W / 2 - 18 + k * 7;
+    B.arch(ex, 0, zf - 1, 6, 9, 3.2, '#e6efe8', 6);
+  }
+  if (g.cultura === 'eucalipto') {
+    // pilhas de toras
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) B.beam([W / 2 - 24 + k * 0.1, 0.4 + j * 0.62, zf - 3 + k * 1.3], [W / 2 - 16, 0.4 + j * 0.62, zf - 3 + k * 1.3], 0.32, '#8a6440', 6);
+  }
+  for (let k = 0; k < 3; k++) arvoreQuintal(B, hx - 4 + k * 4, D / 2 - 2.5, 0.9);
+}
+function genExtracao(B, m, P, W, D) {
+  const t = m.g.tipo;
+  const chao = t === 'ferro' ? '#8a4a32' : t === 'carvao' ? '#3a3532' : t === 'areal' ? '#d2bd8c' : t === 'petroleo' ? '#8f8466' : '#9d988c';
+  B.quad([-W / 2 + 0.2, 0.02, D / 2 - 0.2], [W / 2 - 0.2, 0.02, D / 2 - 0.2], [W / 2 - 0.2, 0.02, -D / 2 + 0.2], [-W / 2 + 0.2, 0.02, -D / 2 + 0.2], chao);
+  const fence = () => cercaArame(B, -W / 2 + 0.6, -D / 2 + 0.6, W / 2 - 0.6, D / 2 - 0.6, 0);
+  if (t === 'pedreira' || t === 'ferro' || t === 'carvao') {
+    // cava em degraus (bancadas) nos fundos
+    const c1 = t === 'ferro' ? '#7a3e2a' : t === 'carvao' ? '#2b2826' : '#8a857a', c2 = t === 'ferro' ? '#9a5a3e' : t === 'carvao' ? '#46403b' : '#b0aa9c';
+    for (let k = 0; k < 4; k++) {
+      const w = W * (0.8 - k * 0.14), d = D * (0.5 - k * 0.08), y = 0.05 + k * 0.02;
+      B.quad([-w / 2, y, -D * 0.12 + d / 2], [w / 2, y, -D * 0.12 + d / 2], [w / 2, y, -D * 0.12 - d / 2], [-w / 2, y, -D * 0.12 - d / 2], k % 2 ? c1 : c2);
+      B.box(0, 0, -D * 0.12 - d / 2 - 0.6, w, 3.2 - k * 0.6, 1.2, k % 2 ? c2 : c1, { top: true });
+    }
+    // britador / torre da mina, esteira e pilhas
+    if (t === 'pedreira') {
+      B.box(W * 0.25, 0, D * 0.18, 6, 7, 5, '#a9a59a');
+      B.cone(W * 0.25, 7, D * 0.18, 2.2, 2.4, '#7a766c', 8);
+    } else {
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.beam([W * 0.25 + sx * 2.2, 0, D * 0.18 + sz * 2.2], [W * 0.25 + sx * 0.9, 20, D * 0.18 + sz * 0.9], 0.18, '#5a5f64', 4);
+      B.cyl(W * 0.25, 19, D * 0.18, 1.6, 0.6, '#c0392b', 12, true);
+      B.box(W * 0.25, 0, D * 0.18 + 4.5, 7, 5, 4, '#b8b2a4', { win: { f: [2, 1.6, 2.2, 0] } });
+    }
+    B.beam([W * 0.25 - 1, 6, D * 0.18], [-W * 0.18, 9, D * 0.3], 0.55, '#3d4246', 4);
+    const pc = t === 'ferro' ? '#6a2e1e' : t === 'carvao' ? '#1f1c1a' : '#8f8a80';
+    for (let k = 0; k < 3; k++) B.blob(-W * 0.18 - k * 5.5, 0, D * 0.3, 3.4, 3.4 - k * 0.6, 3.4, pc, 8, 4, 0.18, 7 + k);
+    for (let k = 0; k < 2; k++) { B.box(W * 0.05 + k * 4.5, 0.6, D * 0.36, 2.6, 2.2, 5.5, '#e6b520'); B.box(W * 0.05 + k * 4.5, 0.6, D * 0.36 + 3.4, 2.4, 2.4, 1.8, '#e6b520'); }
+  } else if (t === 'areal') {
+    // dragas de areia, esteiras e montes de areia lavada
+    for (let k = 0; k < 4; k++) B.blob(-W * 0.32 + k * W * 0.21, 0, -D * 0.12, 4.2, 4.6 - (k % 2), 4.2, k % 2 ? '#e2cf9e' : '#d4bf8a', 8, 4, 0.12, 3 + k);
+    for (let k = 0; k < 2; k++) B.beam([-W * 0.2 + k * W * 0.4, 0.6, D * 0.25], [-W * 0.32 + k * W * 0.42, 7.2, -D * 0.12], 0.45, '#3d4246', 4);
+    B.box(W * 0.3, 0, D * 0.25, 4.5, 3, 4, '#d8d4c8', { win: { f: [1, 1.6, 2.2, 0] } });
+    B.box(-W * 0.05, 0.6, D * 0.3, 2.6, 2.2, 5.5, '#c0392b');
+  } else if (t === 'petroleo') {
+    // cavalos-de-pau (bombas) e tanques
+    for (let k = 0; k < 3; k++) {
+      const x = -W * 0.32 + k * W * 0.22, z = -D * 0.15 + (k % 2) * 6;
+      B.box(x, 0, z, 2.2, 0.5, 6, K.concrete);
+      B.beam([x - 0.8, 0.5, z], [x, 5.2, z], 0.15, '#3d4246', 4); B.beam([x + 0.8, 0.5, z], [x, 5.2, z], 0.15, '#3d4246', 4);
+      B.beam([x, 5.4, z - 3.2], [x, 5.8, z + 2.4], 0.28, '#e6b520', 6);
+      B.box(x, 4.2, z - 3.4, 1.2, 2.2, 0.6, '#e6b520');
+      B.beam([x, 0.5, z - 3.4], [x, 4.2, z - 3.4], 0.05, '#222222', 3);
+      B.box(x, 0.5, z + 2.4, 1.2, 1.4, 1.6, '#5a5f64');
+    }
+    for (let k = 0; k < 2; k++) { B.cyl(W * 0.3, 0, -D * 0.2 + k * 8, 3, 5, '#e8e6e0', 16, true, '#c8c6c0'); B.beam([W * 0.3 - 3, 5.1, -D * 0.2 + k * 8], [W * 0.3 + 3, 5.1, -D * 0.2 + k * 8], 0.06, K.metal, 3); }
+    B.beam([-W * 0.32, 0.4, D * 0.2], [W * 0.3, 0.4, D * 0.2], 0.25, '#4a4f54', 6);
+  }
+  fence();
+}
+function genArmazem(B, m, P, W, D) {
+  const t = m.g.tipo;
+  B.quad([-W / 2 + 0.1, 0.02, D / 2 - 0.1], [W / 2 - 0.1, 0.02, D / 2 - 0.1], [W / 2 - 0.1, 0.02, -D / 2 + 0.1], [-W / 2 + 0.1, 0.02, -D / 2 + 0.1], '#8f8b82');
+  if (t === 'silo') {
+    // bateria de silos metálicos com torre elevadora e moega
+    for (let k = 0; k < 4; k++) {
+      const x = -W * 0.22 + (k % 2) * W * 0.36, z = -D * 0.2 + Math.floor(k / 2) * D * 0.3;
+      B.cyl(x, 0, z, 4.3, 14, '#d4d6d4', 18, false); B.cone(x, 14, z, 4.35, 2.6, '#bfc2c0', 18);
+      for (let j = 1; j < 6; j++) B.cyl(x, j * 2.4, z, 4.36, 0.12, '#a9acaa', 18, false);
+    }
+    B.box(W * 0.34, 0, -D * 0.05, 2.2, 24, 2.2, '#9da2a6');
+    for (let k = 0; k < 4; k++) { const x = -W * 0.22 + (k % 2) * W * 0.36, z = -D * 0.2 + Math.floor(k / 2) * D * 0.3; B.beam([W * 0.34, 23, -D * 0.05], [x, 16.4, z], 0.22, '#6f7478', 4); }
+    B.box(W * 0.2, 0, D * 0.34, 7, 4.5, 4, '#c8c4ba', {});
+    B.shed(W * 0.2, 4.5, D * 0.34, 7.6, 4.6, 0.8, K.roofTin, '#c8c4ba', 1, 0.3);
+  } else {
+    // armazém agrícola: galpão em arco com portões e caminhão
+    B.box(0, 0, -D * 0.06, W * 0.82, 6.5, D * 0.62, '#d8d2c2', { win: { l: [3, 2, 1.4, 4.4], r: [3, 2, 1.4, 4.4] } });
+    B.arch(0, 6.5, -D * 0.06, W * 0.82, D * 0.62, 4.4, K.roofTin, 8);
+    for (let k = 0; k < 2; k++) portaEnrolar(B, -W * 0.2 + k * W * 0.4, -D * 0.06 + D * 0.31 + 0.05, 4.6, 5, '#8d949a');
+    B.box(W * 0.2, 0.4, D * 0.36, 2.5, 3.0, 6.5, '#e6b520');
+  }
+}
+function genIndustriaProd(B, m, P, W, D) {
+  genIndustria(B, m, P, W, D);
+  const g = m.g, h = g.h || 8, bd = D * (g.bdk || 0.6), bz = g.bz ?? (-D * 0.08);
+  if (g.forno_rot) { B.beam([-W * 0.38, 4.5, -D * 0.42], [W * 0.2, 2.2, -D * 0.42], 2.2, '#8a857a', 12); for (let k = 0; k < 3; k++) B.cyl(-W * 0.3 + k * W * 0.22, 0, -D * 0.42, 0.5, 3.6, K.concrete, 8, true); }
+  if (g.silosAltos) for (let k = 0; k < g.silosAltos; k++) { const x = W * 0.36, z = -D * 0.3 + k * 5.2; B.cyl(x, 0, z, 2.3, h + 12, '#cfcbc0', 14, false); B.cone(x, h + 12, z, 2.35, 1.4, '#b8b4aa', 14); }
+  if (g.altoForno) {
+    const x = W * 0.33, z = -D * 0.32;
+    B.cyl(x, 0, z, 3.4, 18, '#5a4a42', 14, false); B.cyl(x, 18, z, 2.2, 10, '#4a3f3a', 12, false);
+    for (let k = 0; k < 3; k++) { B.cyl(x - 7, 0, z + 5 - k * 5, 2.2, 22, '#7a6a5e', 12, true); B.beam([x - 7, 20, z + 5 - k * 5], [x, 26, z], 0.5, '#4a4f54', 6); }
+  }
+  if (g.torres) for (let k = 0; k < 3; k++) {
+    const x = W * 0.3 - k * 4.5, z = -D * 0.36;
+    B.cyl(x, 0, z, 1.2 + k * 0.2, 20 + k * 6, '#c8c6c0', 10, true);
+    for (let j = 1; j < 5; j++) B.cyl(x, j * 5, z, 1.5 + k * 0.2, 0.25, '#7a7e82', 10, true);
+  }
+  if (g.torres) { B.cyl(-W * 0.4, 0, -D * 0.4, 0.4, 28, '#9da2a6', 8, true); B.cone(-W * 0.4, 28, -D * 0.4, 0.6, 1.6, '#f39c12', 8); }
+  if (g.toras) for (let k = 0; k < 5; k++) for (let j = 0; j < 3; j++) B.beam([-W * 0.42, 0.4 + j * 0.6, -D * 0.42 + k * 1.2], [-W * 0.12, 0.4 + j * 0.6, -D * 0.42 + k * 1.2], 0.3, '#8a6440', 6);
+  if (g.bagaco) B.blob(-W * 0.32, 0, -D * 0.36, 5, 4.2, 4, '#c8b070', 8, 4, 0.15, 5);
+  void bd; void bz;
+}
+
+const GENS = { casa: genCasa, geminada: genGeminada, sobrado: genSobrado, predio: genPredio, condominio: genCondominio, loja: genLoja, grande: genGrande, posto: genPosto, escritorio: genEscritorio, industria: genIndustria, publico: genPublico, utilidade: genUtilidade, lazer: genLazer, fazenda: genFazenda, extracao: genExtracao, armazem: genArmazem, industriaProd: genIndustriaProd };
 
 export function buildModelGeometry(model, variant, region) {
   const B = new GeoBuilder();
@@ -1097,6 +1282,13 @@ export function buildLodGeometry(model, variant, region) {
   const W = model.w * TILE, D = model.d * TILE;
   const P = pal(model, variant, region);
   const h = Math.max(3, model.height * 0.98);
+  if (model.g.t === 'fazenda' || model.g.t === 'extracao') {
+    // de longe: o chão (a lavoura continua sendo desenhada à parte) e a sede
+    const solo = model.g.t === 'fazenda' ? '#7a5636' : '#9d988c';
+    B.quad([-W / 2 + 0.3, 0.03, D / 2 - 0.3], [W / 2 - 0.3, 0.03, D / 2 - 0.3], [W / 2 - 0.3, 0.03, -D / 2 + 0.3], [-W / 2 + 0.3, 0.03, -D / 2 + 0.3], solo);
+    B.box(-W / 2 + 9, 0, D / 2 - 8.5, 10, 5, 7, '#e8e0cc', { top: '#a5532f' });
+    return B.build();
+  }
   const c = ['casa', 'geminada', 'sobrado'].includes(model.g.t) ? P.wall : model.g.t === 'escritorio' ? (model.g.fachada === 'pele' ? K.glassG : (model.g.cor || P.wall)) : model.g.t === 'industria' ? '#c8c4ba' : model.g.t === 'lazer' ? '#5e8f40' : P.wall;
   const k = model.g.t === 'lazer' ? 0.2 : ['casa', 'geminada', 'sobrado'].includes(model.g.t) ? 0.6 : 0.82;
   const wc = model.g.t === 'lazer' || model.g.t === 'utilidade' ? null : [model.g.t === 'escritorio' && model.g.fachada === 'pele' ? 2 : 1, 2.6, 3.0, 0];

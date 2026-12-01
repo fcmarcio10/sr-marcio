@@ -311,7 +311,7 @@ export const Tools = {
       const g = m.svc && m.svc.grupo;
       if (f === 'res') return m.cat === 'casa' || m.cat === 'resid';
       if (f === 'com') return m.cat === 'com' || m.cat === 'corp';
-      if (f === 'ind') return m.cat === 'ind';
+      if (f === 'ind') return m.cat === 'ind' || m.cat === 'prod';
       if (f === 'pub') return m.cat === 'pub';
       if (f === 'infra') return m.cat === 'util';
       if (f === 'transp') return g === 'Transporte';
@@ -511,7 +511,8 @@ export const Tools = {
     if (b) { this.ui.info.building(b); return; }
     const i = idx(t.x, t.z);
     if (G.road[i]) { this.ui.info.road(i); return; }
-    this.ui.info.tile(t.x, t.z);
+    // clique no chão vazio não abre nada (só fecha o que estiver aberto)
+    this.ui.info.close();
   }
 };
 function ctrlName(i) {

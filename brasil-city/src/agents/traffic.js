@@ -468,6 +468,10 @@ export const Traffic = {
     if (!silent && v.onRelease) v.onRelease(v);
   },
   update(dt) {
+    // relógio de verdade (segundos reais com o jogo rodando): pausa não conta e cada chamada vale no máximo 0,25 s
+    const agora = performance.now();
+    this.realDt = this._ultimo ? Math.min(0.25, Math.max(0, (agora - this._ultimo) / 1000)) : 0;
+    this._ultimo = agora;
     if (!this.list.length) return;
     // grade espacial
     this.grid.clear();
@@ -478,6 +482,7 @@ export const Traffic = {
     }
     const sub = Math.max(1, Math.ceil(dt / 0.05));
     const h = dt / sub;
+    this.realDtPasso = this.realDt / sub; // o tempo real é dividido pelos subpassos
     for (let s = 0; s < sub; s++) { this.clock = (this.clock || 0) + h; for (const v of this.list) if (!v.dead) this.step(v, h); }
     this.list = this.list.filter((v) => !v.dead);
   },
@@ -519,6 +524,12 @@ export const Traffic = {
     if (v.parking) {
       v.fade -= dt * 0.9; v.speed = 0;
       if (v.fade <= 0) { this.finish(v); }
+      return;
+    }
+    if (v.removendo) {
+      // parado demais: some devagar (tempo real) e libera a rua
+      v.fade -= Math.max(this.realDtPasso || 0, dt * 0.2) * 1.6; v.speed = 0;
+      if (v.fade <= 0) { this.stats.removidosParados = (this.stats.removidosParados || 0) + 1; this.finish(v, true); }
       return;
     }
     if (v.dwell > 0) { v.dwell -= dt; if (v.dwell <= 0 && v.onDwellEnd) v.onDwellEnd(v); return; }
@@ -590,6 +601,7 @@ export const Traffic = {
       const br = Math.min(9, 2.5 + need * 2.2) * (1 - wet * 0.25);
       v.speed = Math.max(want, v.speed - br * dt);
     }
+    if (v.pane) v.speed = 0; // veículo quebrado (usado nos testes e em panes)
     v.brake = v.speed < prevSp - 0.4 * dt ? Math.min(1, v.brake + dt * 8) : Math.max(0, v.brake - dt * 4);
     v.odo += v.speed * dt;
     // anda
@@ -611,7 +623,11 @@ export const Traffic = {
     this.speedCnt[ti] += dt;
     // travado há muito tempo: tenta outro caminho; depois desiste
     if (v.stuck > 40 && !v.rerouted) { v.rerouted = true; this.reroute(v, false); }
-    if (v.stuck > 150 || (v.stuck > 30 && v.seg.inter)) { this.stats.despawnedStuck++; this.finish(v, true); }
+    // parado há mais de 30 segundos de verdade (relógio real, não o do jogo): sai da rua.
+    // Ônibus no ponto (dwell), carro estacionando e veículo de serviço segurando a posição não contam.
+    if (v.speed > 0.5) v.paradoReal = 0;
+    else if (!v.waitRed && !v.hold) v.paradoReal = (v.paradoReal || 0) + (this.realDtPasso || 0);
+    if (v.paradoReal > PARADO_MAX) { this.stats.despawnedStuck++; const mt = this.stats.motivos || (this.stats.motivos = {}); const k = (v.why || 'fila') + (v.blocker ? ':' + (v.blocker.why || 'x') : ''); mt[k] = (mt[k] || 0) + 1; v.removendo = true; v.removidoEm = performance.now(); v.fade = 1; this.release(v, true); v.dead = false; }
   },
   advance(v) {
     // saiu do trecho atual
@@ -741,7 +757,7 @@ export const Traffic = {
       } else v.pitch = 0;
       _o.position.set(PX, y, PZ);
       _o.rotation.set(v.pitch + v.brake * 0.014 - Math.max(-2, Math.min(2, v.acc || 0)) * 0.005, yaw, v.roll || 0, 'YXZ');
-      const sc = v.parking ? Math.max(0.01, v.fade) : 1;
+      const sc = v.parking || v.removendo ? Math.max(0.01, v.fade) : 1;
       _o.scale.set(sc, sc, sc);
       _o.updateMatrix();
       m.setMatrixAt(k, _o.matrix);
@@ -889,6 +905,7 @@ function setGlow(mesh, k, x, y, z, s, r, g, b) {
 }
 const CAR_COLORS = [[0.95, 0.95, 0.95], [0.95, 0.95, 0.95], [0.95, 0.95, 0.95], [0.7, 0.72, 0.75], [0.7, 0.72, 0.75], [0.45, 0.46, 0.48], [0.08, 0.08, 0.09], [0.08, 0.08, 0.09], [0.6, 0.08, 0.08], [0.12, 0.22, 0.5], [0.85, 0.65, 0.2], [0.25, 0.4, 0.25], [0.5, 0.35, 0.25]];
 const PARK_COL = CAR_COLORS.map((c) => new THREE.Color(c[0], c[1], c[2]));
+export const PARADO_MAX = 30; // segundos reais
 export function randomCarColor() {
   const c = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
   return new THREE.Color(c[0], c[1], c[2]);

@@ -14,17 +14,21 @@ import { Net } from '../roads/pathfinding.js';
 import { Weather } from '../env/weather.js';
 import { Objectives } from './objectives.js';
 import { Bus } from '../core/util.js';
+import { Rec } from './recursos.js';
 
 export const Sim = {
   speed: 1, acc: 0, settings: null, totalMin: 0, lastHour: -1,
   init(settings) {
     this.settings = settings; this.acc = 0;
+    // as antigas linhas de energia saíram: a energia vai pelas ruas
+    for (let i = 0; i < G.misc.length; i++) if (G.misc[i] === 1) G.misc[i] = 0;
     Pop.computeStats();
     refreshAccess();
     updateNetworks();
     updateCoverage(Pop);
     computeDemand();
     updateMaps();
+    Rec.init();
     Trips.day = -1; Trips.placesVer = -1; Trips.popAt = 0;
     Transit.ver = -1;
   },
@@ -32,6 +36,7 @@ export const Sim = {
   tick(dt) {
     const speed = this.speed;
     const agentDt = dt * speed;
+    if (speed <= 0) Traffic._ultimo = 0; // pausado: o relógio real dos veículos para
     if (speed > 0) {
       this.acc += dt * speed / SEC_PER_GAME_MIN;
       let steps = 0;
@@ -57,7 +62,6 @@ export const Sim = {
       if (S.dirtyCov) updateCoverage(Pop);
       growthStep(Econ.demand, G.money);
       Incidents.generate();
-      if (m % 20 === 0) Trips.freight(this.settings);
     }
     if (m % 30 === 0) {
       const mig = migrationStep();
@@ -82,6 +86,7 @@ export const Sim = {
     Traffic.hourly(1);
     Incidents.garbageHour();
     computeDemand();
+    Rec.hora();
     updateCommerce();
     updateHappiness(1);
     if (h % 2 === 0) updateMaps();
@@ -96,7 +101,7 @@ export const Sim = {
     // conselheiro: avisa por que as zonas não crescem
     const bk = Growth.blocked;
     if (bk && h % 4 === 0) {
-      if (bk.energia > 6) Bus.emit('notice', { tipo: 'aviso', txt: `${bk.energia} lotes zoneados esperam energia para crescer. Leve a rede elétrica pelas ruas (usina, subestação ou linha de energia).` });
+      if (bk.energia > 6) Bus.emit('notice', { tipo: 'aviso', txt: `${bk.energia} lotes zoneados esperam energia para crescer. Ligue esses lotes por rua a uma usina: a energia vai por todas as ruas ligadas.` });
       else if (bk.agua > 6) Bus.emit('notice', { tipo: 'aviso', txt: `${bk.agua} lotes de média e alta densidade esperam água. Construa captação ou poço artesiano ligados às ruas.` });
       else if (bk.rodovia > 6) Bus.emit('notice', { tipo: 'aviso', txt: 'Há zonas em ruas que não chegam à rodovia. Sem ligação com o resto do país, ninguém se muda para lá.' });
     }
@@ -118,6 +123,7 @@ export const Sim = {
     const exp = Object.values(fin.today.exp).reduce((a, b) => a + b, 0);
     fin.yesterday = fin.today; fin.today = { inc: {}, exp: {} };
     fin.lastIncome = inc; fin.lastExpense = exp;
+    Rec.dia();
     const demo = Pop.daily((bid) => { const b = G.buildings.get(bid); return b ? covOf(b).saude : 0.3; });
     const tr = Trips.today;
     G.history.push({

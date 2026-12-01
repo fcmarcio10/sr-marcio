@@ -61,8 +61,8 @@ export const Overlay = {
       else if (mode === 'crime') v = G.crime[i];
       else if (mode === 'ruido') v = G.noise[i];
       else if (mode === 'transito') v = G.road[i] ? Net.congestion[i] : null;
-      else if (mode === 'energia') v = G.road[i] || G.misc[i] === 1 ? (S.powerTile[i] > 0 ? 1 : 0) : null;
-      else if (mode === 'agua') v = G.road[i] ? (S.waterTile[i] > 0 ? 1 : 0) : null;
+      else if (mode === 'energia') v = G.road[i] ? S.powerTile[i] : null;
+      else if (mode === 'agua') v = G.road[i] ? S.waterTile[i] : null;
       if (v === null) put(i, G.water[i] ? [0.25, 0.4, 0.55] : neutral);
       else put(i, ramp(v, L.ruim));
     }

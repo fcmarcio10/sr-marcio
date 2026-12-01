@@ -160,15 +160,15 @@ PUB('teatro', 'Teatro municipal', 2, 1, { t: 'publico', tipo: 'teatro' }, { tipo
 
 // ===================== UTILIDADES =====================
 const UT = (key, nome, w, d, g, svc) => M('util', key, nome, [], 2, w, d, g, { svc });
-UT('termeletrica', 'Usina termelétrica', 3, 3, { t: 'utilidade', tipo: 'termo' }, { tipo: 'energia', mw: 30, raio: 0, alcance: 40, custo: 260000, manut: 3200, grupo: 'Energia', poluicao: 6 });
-UT('usina_solar', 'Usina solar', 3, 2, { t: 'utilidade', tipo: 'solar' }, { tipo: 'energia', mw: 12, solar: true, alcance: 30, custo: 210000, manut: 900, grupo: 'Energia' });
-UT('eolica', 'Torre eólica', 1, 1, { t: 'utilidade', tipo: 'eolica', semFundacao: false }, { tipo: 'energia', mw: 3.2, vento: true, alcance: 24, custo: 70000, manut: 300, grupo: 'Energia' });
-UT('subestacao', 'Subestação de energia', 1, 1, { t: 'utilidade', tipo: 'subestacao' }, { tipo: 'subestacao', alcance: 36, custo: 45000, manut: 250, grupo: 'Energia' });
-UT('captacao', 'Estação de captação de água', 2, 1, { t: 'utilidade', tipo: 'captacao' }, { tipo: 'captacao', m3: 3500, alcance: 36, custo: 90000, manut: 700, grupo: 'Água e esgoto', perto_agua: true });
-UT('poco', 'Poço artesiano', 1, 1, { t: 'utilidade', tipo: 'poco' }, { tipo: 'captacao', m3: 700, alcance: 16, custo: 22000, manut: 180, grupo: 'Água e esgoto' });
+UT('termeletrica', 'Usina termelétrica', 3, 3, { t: 'utilidade', tipo: 'termo' }, { tipo: 'energia', mw: 30, combustivel: 'carvao', queima: 0.4, custo: 260000, manut: 3200, grupo: 'Energia', poluicao: 6 });
+UT('usina_solar', 'Usina solar', 3, 2, { t: 'utilidade', tipo: 'solar' }, { tipo: 'energia', mw: 12, solar: true, custo: 210000, manut: 900, grupo: 'Energia' });
+UT('eolica', 'Torre eólica', 1, 1, { t: 'utilidade', tipo: 'eolica', semFundacao: false }, { tipo: 'energia', mw: 3.2, vento: true, custo: 70000, manut: 300, grupo: 'Energia' });
+UT('subestacao', 'Subestação de energia', 1, 1, { t: 'utilidade', tipo: 'subestacao' }, { tipo: 'subestacao', custo: 45000, manut: 250, grupo: 'Energia', oculto: true });
+UT('captacao', 'Estação de captação de água', 2, 1, { t: 'utilidade', tipo: 'captacao' }, { tipo: 'captacao', m3: 3500, custo: 90000, manut: 700, grupo: 'Água e esgoto', perto_agua: true });
+UT('poco', 'Poço artesiano', 1, 1, { t: 'utilidade', tipo: 'poco' }, { tipo: 'captacao', m3: 700, custo: 22000, manut: 180, grupo: 'Água e esgoto' });
 UT('eta', 'Estação de tratamento de água (ETA)', 2, 2, { t: 'utilidade', tipo: 'eta' }, { tipo: 'eta', m3: 4500, custo: 170000, manut: 1300, grupo: 'Água e esgoto' });
 UT('ete', 'Estação de tratamento de esgoto (ETE)', 2, 2, { t: 'utilidade', tipo: 'ete' }, { tipo: 'ete', m3: 4000, custo: 190000, manut: 1400, grupo: 'Água e esgoto' });
-UT('reservatorio', 'Reservatório elevado', 1, 1, { t: 'utilidade', tipo: 'reservatorio' }, { tipo: 'reservatorio', alcance: 36, custo: 40000, manut: 200, grupo: 'Água e esgoto' });
+UT('reservatorio', 'Reservatório elevado', 1, 1, { t: 'utilidade', tipo: 'reservatorio' }, { tipo: 'reservatorio', cap: 6000, vazao: 2500, custo: 40000, manut: 200, grupo: 'Água e esgoto' });
 UT('aterro', 'Aterro sanitário', 3, 3, { t: 'utilidade', tipo: 'aterro' }, { tipo: 'aterro', capTotal: 250000, veiculos: 3, raio: 60, custo: 70000, manut: 800, grupo: 'Limpeza urbana', poluicao: 3 });
 UT('coleta', 'Garagem de coleta de lixo', 2, 1, { t: 'utilidade', tipo: 'coleta' }, { tipo: 'coleta', veiculos: 4, raio: 45, custo: 80000, manut: 900, grupo: 'Limpeza urbana' });
 UT('incinerador', 'Usina de reciclagem e incineração', 2, 2, { t: 'utilidade', tipo: 'incinerador' }, { tipo: 'incinerador', capDia: 6000, veiculos: 2, raio: 50, custo: 340000, manut: 2200, grupo: 'Limpeza urbana', poluicao: 4 });
@@ -182,6 +182,38 @@ LZ('quadra', 'Quadra poliesportiva', 1, 1, { t: 'lazer', tipo: 'quadra', semFund
 LZ('campo', 'Campo de futebol de várzea', 2, 1, { t: 'lazer', tipo: 'campo', semFundacao: true }, { tipo: 'parque', lazer: 0.3, raio: 11, custo: 25000, manut: 100, grupo: 'Paisagismo' });
 LZ('academia_livre', 'Academia ao ar livre', 1, 1, { t: 'lazer', tipo: 'academia', semFundacao: true }, { tipo: 'parque', lazer: 0.18, raio: 8, custo: 12000, manut: 60, grupo: 'Paisagismo' });
 LZ('estacionamento', 'Estacionamento', 1, 1, { t: 'lazer', tipo: 'estacionamento', semFundacao: true }, { tipo: 'estacionamento', vagas: 10, custo: 18000, manut: 50, grupo: 'Transporte' }, []);
+
+// ===================== NOVOS (sempre no fim, para não trocar o número dos modelos salvos) =====================
+UT('hidreletrica', 'Usina hidrelétrica', 3, 2, { t: 'utilidade', tipo: 'hidro' }, { tipo: 'energia', mw: 55, custo: 560000, manut: 2100, grupo: 'Energia', perto_agua: true });
+UT('bombeamento', 'Estação de bombeamento', 1, 1, { t: 'utilidade', tipo: 'bomba' }, { tipo: 'bombeamento', m3: 5000, custo: 38000, manut: 260, grupo: 'Água e esgoto' });
+
+// ===================== PRODUÇÃO: fazendas, extração, fábricas e armazéns (da prefeitura) =====================
+// prod.sai/entra: toneladas (ou m³) por dia a 100%; ciclo: dias da lavoura; cap: estoque do lugar
+const PR = (key, nome, w, d, g, prod, svc) => M('prod', key, nome, [], 2, w, d, g, { prod, svc: { tipo: 'producao', ...svc } });
+PR('fazenda_soja', 'Fazenda de soja', 5, 4, { t: 'fazenda', cultura: 'soja' }, { tipo: 'fazenda', sai: { soja: 34 }, ciclo: 2, cap: 160, kw: 25, agua: 60, func: 10 }, { custo: 95000, manut: 420, grupo: 'Agricultura' });
+PR('fazenda_milho', 'Fazenda de milho', 5, 4, { t: 'fazenda', cultura: 'milho' }, { tipo: 'fazenda', sai: { milho: 40 }, ciclo: 2, cap: 180, kw: 25, agua: 70, func: 10 }, { custo: 90000, manut: 400, grupo: 'Agricultura' });
+PR('fazenda_trigo', 'Fazenda de trigo', 5, 4, { t: 'fazenda', cultura: 'trigo' }, { tipo: 'fazenda', sai: { trigo: 30 }, ciclo: 2, cap: 150, kw: 22, agua: 55, func: 10 }, { custo: 90000, manut: 400, grupo: 'Agricultura' });
+PR('fazenda_cana', 'Canavial', 5, 4, { t: 'fazenda', cultura: 'cana' }, { tipo: 'fazenda', sai: { cana: 120 }, ciclo: 3, cap: 480, kw: 20, agua: 90, func: 12 }, { custo: 85000, manut: 380, grupo: 'Agricultura' });
+PR('fazenda_horta', 'Fazenda de alimentos (hortaliças e frutas)', 4, 3, { t: 'fazenda', cultura: 'horta' }, { tipo: 'fazenda', sai: { alimentos: 9 }, ciclo: 1, cap: 40, kw: 18, agua: 80, func: 14 }, { custo: 70000, manut: 380, grupo: 'Agricultura' });
+PR('silo', 'Silos de grãos', 2, 2, { t: 'armazem', tipo: 'silo' }, { tipo: 'armazem', aceita: ['soja', 'milho', 'trigo'], cap: 900, kw: 30, func: 4 }, { custo: 60000, manut: 260, grupo: 'Agricultura' });
+PR('armazem_agricola', 'Armazém agrícola', 2, 2, { t: 'armazem', tipo: 'agricola' }, { tipo: 'armazem', aceita: ['soja', 'milho', 'trigo', 'cana', 'alimentos', 'madeira'], cap: 700, kw: 20, func: 5 }, { custo: 55000, manut: 240, grupo: 'Agricultura' });
+PR('madeireira', 'Reflorestamento e madeireira', 4, 4, { t: 'fazenda', cultura: 'eucalipto' }, { tipo: 'fazenda', sai: { madeira: 18 }, ciclo: 3, cap: 140, kw: 20, agua: 15, func: 10 }, { custo: 80000, manut: 380, grupo: 'Extração' });
+PR('pedreira', 'Pedreira', 3, 3, { t: 'extracao', tipo: 'pedreira' }, { tipo: 'extracao', sai: { pedra: 26 }, cap: 160, kw: 160, agua: 20, func: 14 }, { custo: 120000, manut: 650, grupo: 'Extração', poluicao: 3 });
+PR('areal', 'Areal (extração de areia)', 3, 2, { t: 'extracao', tipo: 'areal' }, { tipo: 'extracao', sai: { areia: 24 }, cap: 140, kw: 90, agua: 10, func: 10, perto_agua: true }, { custo: 85000, manut: 480, grupo: 'Extração', perto_agua: true });
+PR('mina_ferro', 'Mina de ferro', 3, 3, { t: 'extracao', tipo: 'ferro' }, { tipo: 'extracao', sai: { ferro: 20 }, cap: 160, kw: 260, agua: 40, func: 18 }, { custo: 240000, manut: 1100, grupo: 'Extração', poluicao: 4 });
+PR('mina_carvao', 'Mina de carvão', 3, 3, { t: 'extracao', tipo: 'carvao' }, { tipo: 'extracao', sai: { carvao: 16 }, cap: 140, kw: 220, agua: 30, func: 18 }, { custo: 220000, manut: 1000, grupo: 'Extração', poluicao: 5 });
+PR('poco_petroleo', 'Poços de petróleo', 3, 2, { t: 'extracao', tipo: 'petroleo' }, { tipo: 'extracao', sai: { petroleo: 18 }, cap: 160, kw: 180, agua: 20, func: 10 }, { custo: 300000, manut: 1200, grupo: 'Extração', poluicao: 3 });
+PR('ind_alimenticia', 'Indústria alimentícia (moinho de trigo)', 2, 2, { t: 'industriaProd', telhado: 'duas', h: 9, silos: 3, escritorio: true, docas: 2, cor: '#efe9dc', logo: '#c0392b' }, { tipo: 'fabrica', entra: { trigo: 12 }, sai: { alimentos: 9 }, cap: 120, kw: 320, agua: 60, func: 30 }, { custo: 160000, manut: 800, grupo: 'Indústria' });
+PR('proc_graos', 'Processamento de milho', 2, 2, { t: 'industriaProd', telhado: 'arco', h: 8, silos: 4, docas: 2, cor: '#e6dcc2' }, { tipo: 'fabrica', entra: { milho: 14 }, sai: { alimentos: 8 }, cap: 120, kw: 260, agua: 50, func: 24 }, { custo: 140000, manut: 700, grupo: 'Indústria' });
+PR('usina_etanol', 'Usina de açúcar e etanol', 3, 2, { t: 'industriaProd', telhado: 'duas', h: 10, tanques: 3, chamines: 1, docas: 2, cor: '#e2ddd0', bagaco: true }, { tipo: 'fabrica', entra: { cana: 60 }, sai: { combustiveis: 5, alimentos: 4 }, cap: 260, kw: 120, agua: 140, func: 34 }, { custo: 280000, manut: 1300, grupo: 'Indústria', poluicao: 3 });
+PR('serraria', 'Serraria', 2, 2, { t: 'industriaProd', telhado: 'duas', h: 7, pilhas: 6, docas: 1, cor: '#c8b89a', toras: true }, { tipo: 'fabrica', entra: { madeira: 16 }, sai: { materiais: 12 }, cap: 120, kw: 240, agua: 10, func: 22 }, { custo: 110000, manut: 560, grupo: 'Indústria' });
+PR('fab_cimento', 'Fábrica de cimento', 3, 2, { t: 'industriaProd', telhado: 'plano', h: 12, chamines: 1, docas: 2, cor: '#cfccc4', forno_rot: true, silosAltos: 3 }, { tipo: 'fabrica', entra: { pedra: 20, areia: 6 }, sai: { materiais: 22 }, cap: 200, kw: 620, agua: 40, func: 36 }, { custo: 320000, manut: 1500, grupo: 'Indústria', poluicao: 5 });
+PR('fab_materiais', 'Fábrica de materiais de construção', 2, 2, { t: 'industriaProd', telhado: 'serra', h: 8, pilhas: 6, docas: 2, cor: '#d8cfc0' }, { tipo: 'fabrica', entra: { areia: 12, pedra: 6 }, sai: { materiais: 15 }, cap: 140, kw: 300, agua: 50, func: 28 }, { custo: 150000, manut: 760, grupo: 'Indústria' });
+PR('siderurgica', 'Siderúrgica', 3, 3, { t: 'industriaProd', telhado: 'serra', h: 14, chamines: 3, docas: 3, cor: '#9c9a94', altoForno: true }, { tipo: 'fabrica', entra: { ferro: 16, carvao: 8 }, sai: { aco: 11 }, cap: 220, kw: 900, agua: 120, func: 60 }, { custo: 520000, manut: 2600, grupo: 'Indústria', poluicao: 7 });
+PR('refinaria', 'Refinaria de petróleo', 3, 3, { t: 'industriaProd', telhado: 'plano', h: 7, tanques: 3, chamines: 1, docas: 2, cor: '#d8d8d0', torres: true }, { tipo: 'fabrica', entra: { petroleo: 18 }, sai: { combustiveis: 14 }, cap: 220, kw: 700, agua: 90, func: 44 }, { custo: 600000, manut: 2900, grupo: 'Indústria', poluicao: 6 });
+PR('fab_produtos', 'Fábrica de produtos industrializados', 2, 2, { t: 'industriaProd', telhado: 'serra', h: 9, escritorio: true, docas: 3, cor: '#e4e2dc', logo: '#2e6fb0' }, { tipo: 'fabrica', entra: { aco: 5, madeira: 3 }, sai: { industrializados: 6 }, cap: 100, kw: 520, agua: 30, func: 46 }, { custo: 260000, manut: 1300, grupo: 'Indústria' });
+PR('centro_distribuicao', 'Centro de distribuição', 3, 2, { t: 'industriaProd', telhado: 'plano', h: 11, docas: 6, caminhoes: 3, bwk: 0.85, bdk: 0.5, bz: -4, cor: '#e2e0da', logo: '#e67e22', escritorio: true }, { tipo: 'armazem', aceita: ['alimentos', 'industrializados', 'materiais', 'combustiveis', 'aco'], cap: 1200, kw: 160, agua: 10, func: 30, distribui: true }, { custo: 180000, manut: 900, grupo: 'Logística' });
+PR('galpao_logistico', 'Galpão logístico', 2, 2, { t: 'industriaProd', telhado: 'arco', h: 9, docas: 4, cor: '#d4d0c6' }, { tipo: 'armazem', aceita: ['trigo', 'milho', 'soja', 'cana', 'madeira', 'pedra', 'areia', 'ferro', 'carvao', 'petroleo', 'alimentos', 'materiais', 'industrializados', 'combustiveis', 'aco'], cap: 800, kw: 90, agua: 5, func: 16, distribui: true }, { custo: 120000, manut: 600, grupo: 'Logística' });
 
 // ---------- capacidades derivadas ----------
 for (const m of MODELS) {
@@ -222,6 +254,9 @@ for (const m of MODELS) {
     m.jobs = Math.round(s.manut / 55);
     m.jobType = 'pub';
     m.custo = s.custo; m.manut = s.manut;
+  } else if (m.cat === 'prod') {
+    m.jobs = m.prod.func; m.jobType = 'ind';
+    m.custo = m.svc.custo; m.manut = m.svc.manut;
   } else if (m.cat === 'lazer') {
     m.jobs = m.key === 'parque' ? 6 : 1; m.jobType = 'pub';
     m.custo = m.svc.custo; m.manut = m.svc.manut;
@@ -229,7 +264,10 @@ for (const m of MODELS) {
   // altura aproximada (para nível de detalhe)
   const fh = g.fh || (m.cat === 'corp' ? 3.6 : 2.9);
   m.height = (g.fl || 1) * fh + (g.garagens || 0) * 2.8 + (g.pilotis ? 3.5 : 0) + (m.cat === 'casa' ? 2 : 3);
-  if (g.t === 'industria') m.height = (g.h || 7) + 2.5;
+  if (g.t === 'industria' || g.t === 'industriaProd') m.height = (g.h || 7) + 2.5;
+  if (g.t === 'fazenda') m.height = 9;
+  if (g.t === 'extracao') m.height = 14;
+  if (g.t === 'armazem') m.height = 20;
   if (g.t === 'grande') m.height = (g.fh || 6) * (g.fl || 1) + 2;
   if (g.t === 'utilidade' || g.t === 'publico') m.height = 10;
   if (g.t === 'lazer') m.height = 2;
@@ -248,4 +286,4 @@ export const COUNTS = () => {
   for (const m of MODELS) c[m.cat] = (c[m.cat] || 0) + 1;
   return c;
 };
-export const CAT_NOMES = { casa: 'Residência', resid: 'Edifício residencial', com: 'Comércio', corp: 'Escritórios', ind: 'Indústria e logística', pub: 'Edifício público', util: 'Serviço de utilidade pública', lazer: 'Lazer e áreas públicas' };
+export const CAT_NOMES = { casa: 'Residência', resid: 'Edifício residencial', com: 'Comércio', corp: 'Escritórios', ind: 'Indústria e logística', pub: 'Edifício público', util: 'Serviço de utilidade pública', prod: 'Produção da prefeitura', lazer: 'Lazer e áreas públicas' };
