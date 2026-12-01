@@ -209,7 +209,8 @@ const t8 = await p.evaluate(() => {
   let vert = W.__road(fimX, z, fimX, z - 10, 1); if (vert !== 'ok') vert = W.__road(fimX, z, fimX, z + 10, 1);
   // do outro lado: um lugar de trabalho e uma loja
   let trab = null, loja = null;
-  for (const k of ['ubs', 'creche', 'delegacia']) { trab = W.__place(k, fimX - 4, z - 12, fimX + 5, z + 12); if (trab) break; }
+  for (const k of ['ubs', 'creche', 'delegacia', 'biblioteca', 'poco']) { trab = W.__place(k, fimX - 6, z - 14, fimX + 7, z + 14); if (trab) break; }
+  if (!trab) return { semLugar: true, alvo, r, vert };
   for (const k of ['mercadinho', 'padaria', 'farmacia']) { const m = W.cat.MODEL(k); for (let zz = z - 12; zz <= z + 12 && !loja; zz++) for (let x = fimX - 4; x <= fimX + 5 && !loja; x++) { const rr = W.bld.canPlace(m, x, zz); if (rr.ok) { loja = W.bld.placeBuilding(m, x, zz, rr.face, {}); } } if (loja) break; }
   for (const b of [trab, loja]) if (b) { b.prog = 1; b.st = 1; }
   servicos.updateNetworks(); Rec.hora();
@@ -235,7 +236,7 @@ const t8 = await p.evaluate(() => {
   const fontes = [...G.buildings.values()].filter((b) => b.est && (b.est.alimentos || 0) > 0.5 && W.cat.MODEL_BY_ID(b.m).prod).map((b) => W.cat.MODEL_BY_ID(b.m).key + ':' + Math.round(b.est.alimentos) + ':' + (W.Net.comp[b.acc] === W.Net.comp[loja ? loja.acc : -1]));
   return { viag, estados, fontes, lojaEst: loja && JSON.stringify(loja.est), alvo, r, trab: !!trab, loja: !!loja, trabalhadores: tr.length, recs: recs.length, visuais: recs.filter((q) => q.visual).length, carro: ponte(carro && carro.path), ped: walk ? ponte(walk.tiles) : false, entrega: !!ent, entregaPonte: ent ? ponte(ent.veh && ent.veh.path) : false };
 });
-if (t8.semRio) ok('8. pontes', false, 'sem rio no mapa');
+if (t8.semRio || t8.semLugar) ok('8. pontes', false, JSON.stringify(t8));
 else {
   ok('8a. trabalhadores, carro, pedestre e caminhão de entrega têm rota pela ponte', t8.trab && t8.recs > 0 && t8.carro && t8.ped && t8.entrega && t8.entregaPonte, JSON.stringify(t8));
   const t8b = await p.evaluate(() => { const W = window.__bc; const A = W.__ponteAg; const E = W.__ponteEnt; for (let n = 0; n < 6000; n++) { W.updateSignals(0.25); W.Traffic.update(0.25); W.Peds.update(0.25); if ((!A.carro || A.carro.dead) && (!A.ped || A.ped.dead) && (!E || E.idx >= 1)) break; } for (let m = 0; m < 300; m++) W.Sim.minute(); const T = W.__ponte.trab; return { carro: !A.carro || (A.carro.dead && !A.carro.removendo), ped: !A.ped || A.ped.dead, entrega: E ? E.idx >= 1 : null, lojaEst: W.__ponte.loja ? +(W.__ponte.loja.est.alimentos || 0).toFixed(2) : null, presentesDoOutroLado: T ? T.presentes || 0 : 0, recsFim: W.__ponteRecs.filter((r) => r.fim).length }; });
