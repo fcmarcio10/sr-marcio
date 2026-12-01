@@ -150,6 +150,8 @@ export function makeBuildingMaterial(map = null) {
               float cu = fract(u / 0.24 + row*0.5);
               float cv = fract(v / 0.42 * 2.6);
               float barrel = sin(cu * 3.14159);
+              float fwt = fwidth(u / 0.24);
+              barrel = mix(barrel, 0.63, smoothstep(0.3, 0.8, fwt));
               gH = barrel * 0.6 + smoothstep(0.85, 1.0, cv) * 0.4;
               gBump = 0.06;
               float tileId = hsh(vec2(floor(u/0.24 + row*0.5), row));
@@ -173,6 +175,9 @@ export function makeBuildingMaterial(map = null) {
               b.x += mod(floor(b.y), 2.0) * 0.5;
               vec2 f = fract(b);
               float mortar = 1.0 - step(0.06, f.x) * step(0.12, f.y);
+              // de longe o desenho do tijolo vira a cor média (sem chuvisco)
+              float fwb = max(fwidth(b.x), fwidth(b.y));
+              mortar = mix(mortar, 0.18, smoothstep(0.25, 0.7, fwb));
               float bid = hsh(floor(b));
               diffuseColor.rgb *= mix(0.82 + bid*0.3, 1.35, mortar);
               if (mortar > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62,0.6,0.55), 0.6);
@@ -212,7 +217,10 @@ export function makeBuildingMaterial(map = null) {
             vec2 g = vWin.yz;
             vec2 id = floor(g); vec2 f = fract(g);
             float open; float frame;
-            if (wt < 1.5) {
+            if (wt > 5.5) {
+              // janela de verdade (geometria): o vidro inteiro é uma janela
+              open = 1.0; frame = 1.0;
+            } else if (wt < 1.5) {
               open = step(0.18, f.x) * step(f.x, 0.82) * step(0.28, f.y) * step(f.y, 0.86);
               frame = open * (1.0 - step(0.47, f.x) * step(f.x, 0.53));
               // peitoril e moldura com sombra
@@ -231,7 +239,7 @@ export function makeBuildingMaterial(map = null) {
             float seed = floor(vInfo.x + 0.5); // arredonda: a interpolação muda o valor em frações
             vec2 fq = floor(an.xz * 2.0 + 0.5);
             float r = hsh(id * 0.731 + vec2(mod(seed, 89.0) * 1.37 + fq.x * 7.0, floor(seed / 89.0) * 2.11 + fq.y * 5.0));
-            float litFrac = wt > 2.5 && wt < 3.5 ? 0.92 : 0.55;
+            float litFrac = wt > 2.5 && wt < 3.5 ? 0.92 : wt > 5.5 ? 0.5 : 0.55;
             float dayRef = 0.25 + 0.35 * clamp(vLoc.y / 60.0, 0.0, 1.0);
             vec3 glass = wt > 1.5 && wt < 2.5 ? mix(vec3(0.16,0.24,0.32), vec3(0.36,0.48,0.56), dayRef) : vec3(0.12,0.15,0.19) + dayRef*0.14;
             // interior: cortina ou cômodo com fundo
@@ -576,7 +584,34 @@ export function makeTreeMaterial() {
 
 // Pintura de carro (verniz que reflete o céu)
 export function makeCarMaterial() {
-  return lampify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, envMapIntensity: 1.2 }), 13, 'car');
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.3, envMapIntensity: 1.25 });
+  // só a pintura (vértices brancos puros) recebe a cor de cada carro; faróis, frisos e plásticos ficam como estão
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `
+      #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+        vColor = vec3( 1.0 );
+      #endif
+      #ifdef USE_COLOR
+        vColor *= color;
+      #endif
+      #ifdef USE_INSTANCING_COLOR
+        if (color.r > 0.995 && color.g > 0.995 && color.b > 0.995) vColor = instanceColor.xyz;
+      #endif
+      vPaint = (color.r > 0.995 && color.g > 0.995 && color.b > 0.995) ? 1.0 : 0.0;`)
+      .replace('#include <common>', '#include <common>\nvarying float vPaint;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vPaint;')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(0.72, 0.26, vPaint);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        metalnessFactor = mix(0.05, 0.35, vPaint);`);
+  };
+  m.customProgramCacheKey = () => 'car2';
+  return lampify(m, 13, 'car');
+}
+// vidros dos carros: transparentes (dá para ver os bancos), refletem o céu
+export function makeCarGlassMaterial() {
+  return new THREE.MeshStandardMaterial({ color: 0x1c2730, roughness: 0.04, metalness: 0.55, envMapIntensity: 1.6, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false });
 }
 
 // Carro com textura (modelos prontos): cada carro troca a cor da pintura por um giro de matiz próprio

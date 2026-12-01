@@ -9,7 +9,7 @@ export const Cam = {
   dist: 420, yaw: Math.PI * 0.25, pitch: 0.95,
   goal: { dist: 420, yaw: Math.PI * 0.25, pitch: 0.95, x: 0, z: 0 },
   top: false, keys: {}, dragging: null, camera: null, dom: null,
-  minDist: 18, maxDist: 2200, onFrame: null
+  minDist: 7, maxDist: 2200, onFrame: null
 };
 
 export function initCamera(camera, dom) {
@@ -122,14 +122,18 @@ export function updateCamera(dt) {
   Cam.target.y = lerp(Cam.target.y, gh, a);
 
   const c = Cam.camera;
-  const cp = Math.cos(Cam.pitch), sp2 = Math.sin(Cam.pitch);
+  // de perto a câmera vai deitando sozinha (vê as fachadas e os carros de lado); de longe fica como o jogador deixou
+  const perto = Cam.top ? 0 : Math.max(0, Math.min(1, (140 - Cam.dist) / 125));
+  const pEf = Cam.pitch + (Math.min(Cam.pitch, 0.24) - Cam.pitch) * perto * perto * 0.85;
+  Cam.pitchEf = pEf;
+  const cp = Math.cos(pEf), sp2 = Math.sin(pEf);
   c.position.set(
     Cam.target.x + Math.sin(Cam.yaw) * cp * Cam.dist,
     Cam.target.y + sp2 * Cam.dist,
     Cam.target.z + Math.cos(Cam.yaw) * cp * Cam.dist
   );
   // não deixa a câmera entrar no chão
-  const floor = heightAt(c.position.x, c.position.z) + 6;
+  const floor = heightAt(c.position.x, c.position.z) + Math.max(1.6, Math.min(6, Cam.dist * 0.08));
   if (c.position.y < floor) c.position.y = floor;
   c.lookAt(Cam.target);
   c.far = Math.max(3000, Cam.dist * 4 + WORLD);

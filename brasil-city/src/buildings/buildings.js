@@ -7,48 +7,8 @@ import { buildModelGeometry, buildLodGeometry } from './procgen.js';
 import { makeBuildingMaterial } from '../engine/materials.js';
 import { roadAccessDir, accessTile } from '../roads/roads.js';
 import { Bus, hash1 } from '../core/util.js';
-import { Modelos } from '../assets/modelos.js';
-
-// prédios que usam modelos prontos (Kenney City Kit Commercial, CC0); variantes 0 e 1 usam o modelo
-// pronto e a 2 continua com o desenho próprio (mistura os dois estilos na cidade)
-const GLB_OF = {
-  loja_roupas: ['building_c', 'building_a'], salao: ['building_a', 'building_c'], galeria: ['building_e'], eletro: ['building_e'],
-  coworking: ['building_b', 'building_d'], salas_comerciais: ['building_f', 'building_h'], escritorio_70: ['building_g', 'building_f'],
-  edificio_brises: ['building_g', 'skyscraper_a'], sede_banco: ['skyscraper_a', 'building_g'], hotel: ['skyscraper_a', 'building_g'],
-  torre_azul: ['skyscraper_b', 'skyscraper_c'], torre_espelhada: ['skyscraper_c', 'skyscraper_b'], corporativo_misto: ['building_e'],
-  business_park: ['building_e'], torre_cilindrica: ['skyscraper_b'], torre_escalonada: ['skyscraper_c', 'skyscraper_b'],
-  centro_empresarial: ['skyscraper_a', 'skyscraper_c'], torre_heliponto: ['skyscraper_b', 'skyscraper_c'], torre_torcida: ['skyscraper_c'],
-  centro_financeiro: ['skyscraper_b', 'skyscraper_c'], torre_antena: ['skyscraper_c', 'skyscraper_b'],
-  misto_lojas: ['building_h', 'building_d'], predinho_3: ['building_d'], predio_escada: ['building_h']
-};
-export function glbOf(model, variant) {
-  const l = GLB_OF[model.key];
-  if (!l || variant >= 2 || !Modelos.ok) return null;
-  const n = l[variant % l.length];
-  return Modelos.has(n) ? n : null;
-}
-const glbCache = new Map();
-// geometria do modelo pronto no tamanho do lote e na altura do prédio, com os atributos do material dos prédios
-function glbGeometry(model, name) {
-  const key = model.id + ':' + name;
-  if (glbCache.has(key)) return glbCache.get(key);
-  const d = Modelos.get(name);
-  const g0 = d.body.index ? d.body.toNonIndexed() : d.body.clone();
-  const W = model.w * TILE * 0.86, D = model.d * TILE * 0.86;
-  const sx = W / d.size.x, sz = D / d.size.z;
-  const avg = (sx + sz) / 2;
-  const sy = Math.max(avg * 0.7, Math.min(avg * 1.5, Math.max(4, model.height) / d.size.y));
-  g0.translate(-(d.min.x + d.size.x / 2), -d.min.y, -(d.min.z + d.size.z / 2));
-  g0.scale(sx, sy, sz);
-  const n = g0.attributes.position.count;
-  g0.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-  g0.setAttribute('aWin', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
-  g0.setAttribute('aSurf', new THREE.Float32BufferAttribute(new Float32Array(n).fill(11), 1));
-  g0.computeBoundingSphere(); g0.computeBoundingBox();
-  g0.userData.height = g0.boundingBox.max.y;
-  glbCache.set(key, g0);
-  return g0;
-}
+// (os prédios prontos do Kenney saíram: as fachadas agora são modeladas em arq.js)
+export function glbOf() { return null; }
 
 export const ST_OBRA = 0, ST_OK = 1, ST_ABAND = 2, ST_FOGO = 3, ST_RUINA = 4;
 const FACE_ROT = [Math.PI, Math.PI / 2, 0, -Math.PI / 2];
@@ -187,9 +147,8 @@ class Group {
   constructor(key, model, variant, scene, material, lod) {
     this.key = key; this.model = model; this.variant = variant; this.scene = scene;
     this.lod = lod;
-    const glb = glbOf(model, variant);
-    this.material = glb ? BRender.texMaterial() : material;
-    this.geo = glb ? glbGeometry(model, glb).clone() : lod ? buildLodGeometry(model, variant, G.region) : buildModelGeometry(model, variant, G.region);
+    this.material = material;
+    this.geo = lod ? buildLodGeometry(model, variant, G.region) : buildModelGeometry(model, variant, G.region);
     this.cap = 0; this.mesh = null; this.ids = [];
     this.grow(8);
   }
@@ -217,7 +176,6 @@ const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpP = new THRE
 
 export const BRender = {
   scene: null, material: null, groups: new Map(), lodGroups: new Map(), dirty: true, hl: new Map(), cam: null, settings: null, lastSort: 0, meshes: [],
-  texMaterial() { return this.tmat || (this.tmat = makeBuildingMaterial(Modelos.tex)); },
   init(scene, settings) {
     this.scene = scene; this.settings = settings;
     this.material = makeBuildingMaterial();

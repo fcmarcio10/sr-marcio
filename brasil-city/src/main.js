@@ -7,10 +7,7 @@ import { generateTerrain } from './world/terrain.js';
 import { Pop } from './sim/population.js';
 import { Cam } from './engine/camera.js';
 
-import { Modelos } from './assets/modelos.js';
-
-// os modelos 3D prontos (carros e prédios) carregam antes de montar a cena
-Modelos.load().catch(() => null).then(() => {
+Promise.resolve().then(() => {
   resetState({ region: 'sudeste', scenario: 'interior', mode: 'livre', seed: 2026 });
   generateTerrain();
   Pop.init(1024);
@@ -60,7 +57,7 @@ import { Audio } from './audio/audio.js';
 import { Config, saveConfig, applyPreset, resetConfig } from './core/settings.js';
 import { FX } from './env/fx.js';
 import { Cam as Cam2 } from './engine/camera.js';
-Object.assign(window.__bc, { Weather, Rain, Audio, Config, saveConfig, applyPreset, resetConfig, FX, Cam: Cam2, Modelos });
+Object.assign(window.__bc, { Weather, Rain, Audio, Config, saveConfig, applyPreset, resetConfig, FX, Cam: Cam2 });
 import { Luzes } from './env/luzes.js';
 import { Props } from './env/props.js';
 import { U as UNI } from './engine/materials.js';

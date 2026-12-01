@@ -18,7 +18,7 @@ await p.waitForFunction(() => window.__bc.Game.running, null, { timeout: 60000 }
 await p.evaluate(() => window.__bc.Sim.setSpeed(0));
 // câmera de cima sobre a rodovia
 const row = await p.evaluate(() => Math.floor(window.__bc.G.highwayTiles[0] / 128));
-await p.evaluate((row) => { const { Game } = window.__bc; Game.focus((60+0.5)*14-896, (row-6)*14-896, 330); }, row);
+await p.evaluate((row) => { const { Game } = window.__bc; Game.focus((60+0.5)*14-896, (row-7)*14-896, 400); }, row);
 await p.keyboard.press('KeyV');
 await p.waitForTimeout(3500);
 const scr = async (x, z) => await p.evaluate(([x, z]) => window.__bc.screenOf(x, z), [x, z]);

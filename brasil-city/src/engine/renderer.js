@@ -77,7 +77,7 @@ export function initRenderer(canvas, settings) {
   R.settings = settings;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.AgXToneMapping;   // cores naturais (sem saturar nem lavar)
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = settings.shadows > 0;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -86,7 +86,7 @@ export function initRenderer(canvas, settings) {
   const scene = new THREE.Scene();
   R.scene = scene;
   scene.fog = new THREE.FogExp2(0x9fb8d0, 0.0006);
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 1, 14000);
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 1, 14000);
   R.camera = camera;
 
   const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 0.5);
@@ -207,9 +207,9 @@ export function updateSky(minute, focus, region, W, camDist) {
   if (!sunUp) sunCol.setRGB(0.5, 0.62, 0.95);
   R.sun.color.copy(sunCol);
   const covK = 1 - cloud * 0.72;
-  R.sun.intensity = (sunUp ? lerp(0.35, 3.0, dayK) * covK : 0.6 * (1 - cloud * 0.55));
+  R.sun.intensity = (sunUp ? lerp(0.35, 3.0, dayK) * covK : 0.38 * (1 - cloud * 0.55));
   const envOn = R.settings.reflections !== 'off';
-  R.hemi.intensity = lerp(0.48, envOn ? 0.45 : 0.95, dayK) * (1 + cloud * 0.25);
+  R.hemi.intensity = lerp(0.3, envOn ? 0.45 : 0.95, dayK) * (1 + cloud * 0.25);
   R.hemi.color.setRGB(lerp(0.42, 0.82, dayK), lerp(0.5, 0.89, dayK), lerp(0.85, 1.0, dayK));
   R.hemi.groundColor.setRGB(lerp(0.16, 0.36, dayK), lerp(0.13, 0.32, dayK), lerp(0.14, 0.25, dayK));
   // relâmpago
@@ -233,7 +233,7 @@ export function updateSky(minute, focus, region, W, camDist) {
   const base = (reg.fogDay || 0.0012) * 0.17;
   const dens = base * (1 + rain * 3.2 + W.fog * 9 + (1 - dayK) * 0.2) / Math.max(0.6, Math.min(1.6, (camDist || 400) / 600));
   R.scene.fog.density = fogOn ? dens : (rain > 0.3 || W.fog > 0.4 ? dens * 0.6 : 0.00004);
-  R.renderer.toneMappingExposure = lerp(1.6, 1.02, dayK) * (1 + W.flash * 0.5);
+  R.renderer.toneMappingExposure = lerp(1.2, 1.08, dayK) * (1 + W.flash * 0.5);
   U.uRain.value = W.wet;
   U.uRainFall.value = rain;
   // reflexos do ambiente (refeitos quando a luz muda)

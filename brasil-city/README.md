@@ -85,9 +85,17 @@ no próprio jogo.
 
 ## Modelos 3D
 
-Os carros (Kenney "Car Kit") e parte dos prédios comerciais e de escritórios (Kenney "City Kit Commercial")
-são modelos prontos gratuitos com licença CC0 (domínio público, uso livre). Ficam em `modelos-cc0/`.
-O resto (casas, prédios residenciais, serviços públicos, ônibus e moto) é desenhado pelo próprio código.
+Prédios e veículos são modelados pelo próprio jogo:
+
+- **Fachadas** (`src/buildings/arq.js`): paredes com os vãos recortados, janelas recuadas com moldura, caixilho
+  e peitoril, portas com folha e soleira, vitrines com montantes, sacadas com laje e guarda-corpo, faixas entre
+  andares, pilastras, cornijas, marquises e entradas.
+- **Carros** (`src/agents/carros3d.js`): carroceria contínua (capô, para-brisa inclinado, teto, porta-malas),
+  vidros transparentes com bancos e painel por dentro, faróis, lanternas, grade, para-choques, retrovisores,
+  placas e rodas com aro de raios; hatch, sedã compacto e médio, SUV, picape, van, VUC, caminhão, ônibus e
+  veículos de serviço.
+- **Direção**: cada veículo segue a rota com o controlador Pure Pursuit num modelo de bicicleta (esterço
+  progressivo, as rodas da frente viram, a carroceria inclina na curva e afunda na freada).
 
 ## Organização do código (`src/`)
 
@@ -116,7 +124,9 @@ Os testes usam Playwright (com o servidor `npm run dev` ligado):
 - `node tests/perf.mjs` — cidade grande, mede o tempo da simulação e do desenho.
 - `node tests/interface.mjs` — barra de cima, categorias, Demolir em todas as seções, configurações aplicadas, salvas e restauradas, indicadores e demolição com confirmação.
 - `node tests/chuva.mjs` — chuva em toda a tela (perto, médio, longe, horizonte) e os 7 tipos de clima.
-- `node tests/modelos3d.mjs` e `node tests/carros.mjs` — fotos dos carros e prédios prontos de dia e de noite.
+- `node tests/carros.mjs` — fotos dos carros de perto, de dia e de noite.
+- `node tests/predios.mjs casa_tijolo,torre_azul,...` — fotos de uma rua com os prédios escolhidos.
+- `node tests/direcao.mjs` — curva de 90° com carro, SUV, ônibus e caminhão: sem viradas bruscas, na faixa, rodas esterçando.
 - `node tests/fotos.mjs` — monta a cidade do e2e e fotografa no gráfico Alto, de dia e de noite.
 - `PRESET=alta node tests/visual.mjs` — fotos de perto de dia, à noite, na chuva, com neblina e do relevo.
 

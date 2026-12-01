@@ -93,6 +93,13 @@ export function generateTerrain() {
     const mid = noise(nx * 3.1 + 19, nz * 3.1 + 5, 4);
     const ridge = 1 - Math.abs(noise(nx * 2.2 + 41, nz * 2.2 + 13, 3) * 2 - 1);
     h += (mid - 0.42) * (sc === 'morros' ? 8 : 13) + Math.pow(ridge, 4) * (sc === 'litoral' ? 5 : 9);
+    // morros de verdade em volta da área da cidade (o miolo continua bom para construir)
+    {
+      const dcen = Math.hypot(nx - 0.5, nz - 0.5);
+      const anel = smooth(clamp((dcen - 0.2) / 0.22, 0, 1));
+      const morro = noise(nx * 2.4 + 61, nz * 2.4 + 17, 4);
+      h += anel * smooth(clamp((morro - 0.36) / 0.34, 0, 1)) * (sc === 'morros' ? 30 : sc === 'litoral' ? 28 : 42);
+    }
     if (sc === 'litoral') { const dC = coastX - i; if (dC < 10) h = Math.min(h, 0.2 + Math.max(0, dC) * 0.25 + n * 0.4); if (dC < 0) h = -1.5 + dC * 0.25; }
     // rio
     const dr = distPoly(i, j, river);

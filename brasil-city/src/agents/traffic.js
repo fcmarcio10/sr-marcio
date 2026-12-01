@@ -7,21 +7,30 @@ import { Roads, conn, oneWay, isIntersection, effectiveCtrl, CTRL_SIGNAL, CTRL_S
 import { findPath, Net } from '../roads/pathfinding.js';
 import { roadSurfaceH } from '../roads/roadmesh.js';
 import { VTYPES, WHEELS, buildVehicleGeometry, buildWheelGeometry } from './vehmodels.js';
-import { makeVCMaterial, makeCarMaterial, makeTexCarMaterial } from '../engine/materials.js';
-import { Modelos } from '../assets/modelos.js';
+import { makeVCMaterial, makeCarMaterial, makeCarGlassMaterial } from '../engine/materials.js';
+import { MODELOS_DO_TIPO, modeloCarro, rodaGeo } from './carros3d.js';
 import { Weather } from '../env/weather.js';
 import { U } from '../engine/materials.js';
 
 const H = TILE / 2;
-// modelos prontos (Kenney Car Kit, CC0) de cada tipo; a moto e o ônibus continuam desenhados no código
-const MODEL_OF = {
-  popular: ['hatchback_sports', 'sedan', 'sedan_sports'], sedan: ['sedan', 'sedan_sports', 'taxi'], suv: ['suv', 'suv_luxury'],
-  picape: ['truck', 'truck_flat'], van: ['van'], entrega: ['delivery_van', 'delivery_flat'], caminhao: ['delivery_van'],
-  policia: ['police_car'], ambulancia: ['ambulance'], bombeiros: ['firetruck'], lixo: ['garbage_truck']
+// dados de direção por tipo: entre-eixos L, esterço máximo, velocidade do volante (rad/s), alvo mínimo, rolagem
+const DIRIGE = {
+  carro: { L: 2.6, max: 0.62, rate: 1.9, ldMin: 3.2, roll: 0.006 },
+  moto: { L: 1.4, max: 0.55, rate: 2.4, ldMin: 2.5, roll: -0.03 },
+  suv: { L: 2.7, max: 0.58, rate: 1.7, ldMin: 3.5, roll: 0.008 },
+  picape: { L: 3.1, max: 0.55, rate: 1.6, ldMin: 3.8, roll: 0.008 },
+  van: { L: 3.3, max: 0.52, rate: 1.4, ldMin: 4, roll: 0.008 },
+  entrega: { L: 3.5, max: 0.5, rate: 1.3, ldMin: 4.2, roll: 0.008 },
+  caminhao: { L: 5.0, max: 0.48, rate: 1.05, ldMin: 5.5, roll: 0.006 },
+  onibus: { L: 6.0, max: 0.5, rate: 1.0, ldMin: 6, roll: 0.005 },
+  bombeiros: { L: 5.0, max: 0.48, rate: 1.05, ldMin: 5.5, roll: 0.006 },
+  lixo: { L: 4.8, max: 0.48, rate: 1.05, ldMin: 5.5, roll: 0.006 },
+  ambulancia: { L: 3.5, max: 0.52, rate: 1.4, ldMin: 4, roll: 0.008 }
 };
-const PAINT = { popular: 1, sedan: 1, suv: 1, picape: 1, van: 1, entrega: 1 };
-// proporção altura/largura (os modelos prontos são mais "gordinhos"; esticamos para o tamanho real)
-const ALT = { caminhao: 1.25, entrega: 1.1, lixo: 1.1, bombeiros: 1.05, ambulancia: 1.05 };
+const _pp = [0, 0, 0, 0];
+// cada tipo usa 1 ou 2 modelos próprios (carros3d.js); a moto continua no desenho antigo
+const MODEL_OF = MODELOS_DO_TIPO;
+const PAINT = { popular: 1, sedan: 1, suv: 1, picape: 1, van: 1, entrega: 1, caminhao: 1 };
 const ANG = [-Math.PI / 2, 0, Math.PI / 2, Math.PI]; // ângulo de cada lado (x,z)
 
 export function dirBetween(a, b) {
@@ -230,33 +239,32 @@ export const Traffic = {
     this.scene = scene; this.settings = settings;
     this.clear();
     for (const m of Object.values(this.meshes)) { scene.remove(m); m.dispose(); }
+    for (const m of Object.values(this.glassMeshes || {})) { scene.remove(m); m.dispose(); }
     this.meshes = {};
     if (this.glow) { scene.remove(this.glow); scene.remove(this.cones); }
     if (this.wheelMesh) { scene.remove(this.wheelMesh); this.wheelMesh.dispose(); }
     this.meshes = {};
     this.stats = { spawned: 0, arrived: 0, despawnedStuck: 0, rerouted: 0, totalTime: 0, freeTime: 0 };
     const mat = makeCarMaterial();
-    this.gInfo = {};
+    const gmat = this.gmat || (this.gmat = makeCarGlassMaterial());
+    this.gInfo = {}; this.glassMeshes = {};
     for (const t of Object.keys(VTYPES)) {
       const cap = t === 'popular' || t === 'sedan' ? 400 : t === 'onibus' ? 120 : 160;
-      const glb = Modelos.ok ? (MODEL_OF[t] || []).filter((n) => Modelos.has(n)) : [];
-      if (glb.length) {
-        const tmat = this.tmat || (this.tmat = makeTexCarMaterial(Modelos.tex));
-        for (const n of glb) {
-          const key = 'g:' + n + ':' + t;
-          if (this.meshes[key]) continue;
-          const d = Modelos.get(n), VT = VTYPES[t];
-          const sz = VT.len / d.size.z, sx = VT.w / d.size.x * 1.04, sy = sx * (ALT[t] || 0.97);
-          const g = d.body.clone(); g.translate(0, -d.min.y, 0); g.scale(sx, sy, sz);
-          const c2 = Math.round(cap / glb.length) + 40;
-          const m = new THREE.InstancedMesh(g, tmat, c2);
+      const lista = MODEL_OF[t] || [];
+      if (lista.length) {
+        for (const n of lista) {
+          const key = 'p:' + n + ':' + t;
+          const md = modeloCarro(n);
+          const c2 = Math.round(cap / lista.length) + 40;
+          const m = new THREE.InstancedMesh(md.body, mat, c2);
           m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-          const hue = new THREE.InstancedBufferAttribute(new Float32Array(c2), 1); hue.setUsage(THREE.DynamicDrawUsage);
-          g.setAttribute('aHue', hue); m.userData.hue = hue;
+          m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c2 * 3).fill(1), 3);
           m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
-          scene.add(m);
-          this.meshes[key] = m;
-          this.gInfo[key] = { sx, sy, sz, wheels: d.wheels.map((w) => ({ x: w.x * sx, y: (w.y - d.min.y) * sy, z: w.z * sz, r: w.r * sy, left: w.left })) };
+          scene.add(m); this.meshes[key] = m;
+          const gm = new THREE.InstancedMesh(md.glass, gmat, c2);
+          gm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); gm.count = 0; gm.frustumCulled = false; gm.renderOrder = 6;
+          scene.add(gm); this.glassMeshes[key] = gm;
+          this.gInfo[key] = { wheels: md.wheels, L: md.L };
         }
         continue;
       }
@@ -268,16 +276,13 @@ export const Traffic = {
       scene.add(m);
       this.meshes[t] = m;
     }
-    // rodas dos modelos prontos (uma roda de referência, com a textura deles)
+    // rodas detalhadas dos modelos novos (uma geometria só, escalada pelo raio e largura de cada roda)
     if (this.gWheel) { scene.remove(this.gWheel); this.gWheel.dispose(); this.gWheel = null; }
-    if (Modelos.ok && Modelos.wheelGeo) {
-      const gw = new THREE.InstancedMesh(Modelos.wheelGeo, this.wmat || (this.wmat = makeTexCarMaterial(Modelos.tex)), 6000);
-      gw.geometry.setAttribute('aHue', new THREE.InstancedBufferAttribute(new Float32Array(6000), 1));
-      gw.instanceMatrix.setUsage(THREE.DynamicDrawUsage); gw.count = 0; gw.frustumCulled = false; gw.castShadow = false;
-      scene.add(gw); this.gWheel = gw;
-    }
-    // rodas separadas, que giram conforme o carro anda
-    const wm = new THREE.InstancedMesh(buildWheelGeometry(), makeVCMaterial({ roughness: 0.7, metalness: 0.2 }), 5200);
+    const gw = new THREE.InstancedMesh(rodaGeo(), makeVCMaterial({ roughness: 0.6, metalness: 0.3 }), 7000);
+    gw.instanceMatrix.setUsage(THREE.DynamicDrawUsage); gw.count = 0; gw.frustumCulled = false; gw.castShadow = false;
+    scene.add(gw); this.gWheel = gw;
+    // rodas da moto (desenho antigo)
+    const wm = new THREE.InstancedMesh(buildWheelGeometry(), makeVCMaterial({ roughness: 0.7, metalness: 0.2 }), 600);
     wm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     wm.count = 0; wm.frustumCulled = false; wm.castShadow = false;
     scene.add(wm); this.wheelMesh = wm;
@@ -331,9 +336,9 @@ export const Traffic = {
   },
   // qual modelo pronto usar para um tipo (varia pelo número do veículo)
   modelKey(type, id) {
-    const list = (MODEL_OF[type] || []).filter((n) => this.meshes['g:' + n + ':' + type]);
+    const list = (MODEL_OF[type] || []).filter((n) => this.meshes['p:' + n + ':' + type]);
     if (!list.length) return type;
-    return 'g:' + list[(id * 7 + 3) % list.length] + ':' + type;
+    return 'p:' + list[(id * 7 + 3) % list.length] + ':' + type;
   },
   spawn(type, from, to, opts = {}) {
     if (from < 0 || to < 0 || from === to) return null;
@@ -349,7 +354,7 @@ export const Traffic = {
       drv: 0.9 + Math.random() * 0.18, odo: 0, brake: 0, pitch: 0
     };
     v.mk = this.modelKey(type, v.id);
-    v.hue = PAINT[type] && !(v.mk === 'g:taxi') ? 0.02 + Math.random() * 0.97 : 0;
+
     // não nasce em cima de outro
     const firstSeg = this.makeSeg(v, 0);
     const p = segAt(firstSeg, 0, [0, 0, 0, 0]);
@@ -397,6 +402,51 @@ export const Traffic = {
     seg.offOut = offOut;
     v.off = offOut;
     return seg;
+  },
+  // Pose visível do veículo: segue a rota com Pure Pursuit num modelo de bicicleta (entre-eixos, esterço
+  // máximo e velocidade de esterço por tipo). A posição lógica (v.x, v.z) continua sendo usada pela simulação.
+  pose(v, dt) {
+    const D = DIRIGE[v.type] || DIRIGE.carro;
+    const head = Math.atan2(v.hx, v.hz);
+    if (v.px === undefined || dt <= 0 || (v.px - v.x) ** 2 + (v.pz - v.z) ** 2 > 36) {
+      v.px = v.x; v.pz = v.z; v.yaw = head; v.steer = 0; v.roll = 0; v.acc = 0; v.spPrev = v.speed; return;
+    }
+    const sp = v.speed;
+    // ponto alvo à frente na rota (distância cresce com a velocidade)
+    const Ld = Math.min(14, Math.max(D.ldMin, 2.2 + sp * 0.5));
+    let ss = v.s + Ld, sg = v.seg;
+    if (ss > sg.len && v.nseg) { ss -= sg.len; sg = v.nseg; }
+    const c = segAt(sg, Math.min(ss, sg.len), _pp);
+    let cx = c[0], cz = c[1];
+    if (ss > sg.len) { cx += c[2] * (ss - sg.len); cz += c[3] * (ss - sg.len); }
+    const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
+    const dx = cx - v.px, dz = cz - v.pz;
+    const alpha = Math.atan2(dx * cy - dz * sy, dx * sy + dz * cy);
+    const dist = Math.max(1, Math.hypot(dx, dz));
+    let alvo = Math.atan2(2 * D.L * Math.sin(alpha), dist);
+    alvo = Math.max(-D.max, Math.min(D.max, alvo));
+    // esterço progressivo (com limite de velocidade do volante)
+    const r = D.rate * dt * (0.6 + Math.min(1, sp / 8) * 0.4);
+    v.steer += Math.max(-r, Math.min(r, alvo - v.steer));
+    // giro da carroceria pelo modelo de bicicleta e avanço na direção do bico
+    v.yaw += sp / D.L * Math.tan(v.steer) * dt;
+    let dy = head - v.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    if (sp < 0.3) v.yaw += dy * Math.min(1, dt * 1.5);  // parado: acomoda devagar
+    const s2 = Math.sin(v.yaw), c2 = Math.cos(v.yaw);
+    v.px += s2 * sp * dt; v.pz += c2 * sp * dt;
+    // mantém junto da posição lógica: ao longo (sem pulo) e de lado (só se afastar demais)
+    const ex = v.x - v.px, ez = v.z - v.pz;
+    const along = ex * s2 + ez * c2, lat = ex * c2 - ez * s2;
+    const kA = Math.min(1, dt * 2.5);
+    v.px += s2 * along * kA; v.pz += c2 * along * kA;
+    const solto = Math.abs(lat) > 0.6 ? (Math.abs(lat) - 0.6) * Math.sign(lat) : 0;
+    const kL = Math.min(1, dt * 3);
+    v.px += c2 * solto * kL; v.pz -= s2 * solto * kL;
+    // peso: inclinação na curva (aceleração lateral) e arfagem (frenagem/arrancada)
+    const latAcc = sp * sp / D.L * Math.tan(v.steer);
+    const acc = (sp - (v.spPrev ?? sp)) / dt; v.spPrev = sp;
+    v.acc += (acc - v.acc) * Math.min(1, dt * 4);
+    v.roll += (Math.max(-0.07, Math.min(0.07, -latAcc * D.roll)) - v.roll) * Math.min(1, dt * 5);
   },
   place(v) {
     const p = segAt(v.seg, v.s, _p);
@@ -478,13 +528,17 @@ export const Traffic = {
     if (!T) { this.reroute(v, true); return; }
     const wet = Weather.wet, rain = Weather.rain;
     let vmax = T.speed / 3.6 * v.VT.speedK * (v.siren ? 1.25 : v.drv || 1) * (1 - 0.22 * wet - 0.08 * rain) * (Weather.fog > 0.6 ? 0.85 : 1);
-    if (seg.turn || seg.uturn) vmax = Math.min(vmax, seg.uturn ? 3.5 : 6.5);
+    // velocidade de curva pelo tipo (veículo grande faz a curva mais devagar) e pela chuva
+    const pesado = v.type === 'onibus' || v.type === 'caminhao' || v.type === 'bombeiros' || v.type === 'lixo';
+    const vCurva = (pesado ? 4.4 : v.type === 'moto' ? 7.2 : 6.3) * (1 - wet * 0.15);
+    if (seg.turn || seg.uturn) vmax = Math.min(vmax, seg.uturn ? 3.2 : vCurva);
     if (seg.round) vmax = Math.min(vmax, 6.5);
     if (hasBump(i)) vmax = Math.min(vmax, 3.2);
     if (v.nseg && (v.nseg.turn || v.nseg.round || v.nseg.uturn)) {
       const rem = seg.len - v.s;
-      const lim = (v.nseg.uturn ? 3.5 : 6.5);
-      vmax = Math.min(vmax, Math.sqrt(lim * lim + 2 * 3.0 * Math.max(0, rem)));
+      const lim = (v.nseg.uturn ? 3.2 : vCurva);
+      // desacelera antes do cruzamento com folga (2,2 m/s² em vez de 3)
+      vmax = Math.min(vmax, Math.sqrt(lim * lim + 2 * (pesado ? 1.6 : 2.2) * Math.max(0, rem)));
     }
     if (v.nseg && v.nseg.end) {
       const rem = seg.len - v.s + v.nseg.len;
@@ -550,6 +604,7 @@ export const Traffic = {
       if (!this.advance(v)) return;
     }
     this.place(v);
+    this.pose(v, dt);
     // velocidade média no lote
     const ti = v.seg.i;
     this.speedAcc[ti] += v.speed / Math.max(1, T.speed / 3.6) * dt;
@@ -666,40 +721,44 @@ export const Traffic = {
     const wheelD2 = Math.min(700, this.settings.drawDist * 0.35) ** 2;
     const glowOn = night > 0.05;
     for (const v of this.list) {
-      const dx = v.x - camPos.x, dz = v.z - camPos.z;
+      const PX = v.px ?? v.x, PZ = v.pz ?? v.z, YW = v.yaw ?? Math.atan2(v.hx, v.hz), HX = Math.sin(YW), HZ = Math.cos(YW);
+      const dx = PX - camPos.x, dz = PZ - camPos.z;
       if (dx * dx + dz * dz > drawD2) continue;
       if (!v.mk || !this.meshes[v.mk]) v.mk = this.modelKey(v.type, v.id);
       const m = this.meshes[v.mk];
       const k = counts[v.mk];
       if (k >= m.instanceMatrix.count) continue;
-      const y = roadSurfaceH(v.x, v.z) + 0.02;
+      const y = roadSurfaceH(PX, PZ) + 0.02;
       v.y = y;
-      const yaw = Math.atan2(v.hx, v.hz);
+      const yaw = YW;
       const near = dx * dx + dz * dz < wheelD2;
       // acompanha a subida e a descida da rua
       if (near) {
         const hl = v.len * 0.45;
-        const yf = roadSurfaceH(v.x + v.hx * hl, v.z + v.hz * hl), yb = roadSurfaceH(v.x - v.hx * hl, v.z - v.hz * hl);
+        const yf = roadSurfaceH(PX + HX * hl, PZ + HZ * hl), yb = roadSurfaceH(PX - HX * hl, PZ - HZ * hl);
         const tp = -Math.atan2(yf - yb, hl * 2);
         v.pitch += (tp - v.pitch) * 0.3;
       } else v.pitch = 0;
-      _o.position.set(v.x, y, v.z);
-      _o.rotation.set(v.pitch + v.brake * 0.012, yaw, 0, 'YXZ');
+      _o.position.set(PX, y, PZ);
+      _o.rotation.set(v.pitch + v.brake * 0.014 - Math.max(-2, Math.min(2, v.acc || 0)) * 0.005, yaw, v.roll || 0, 'YXZ');
       const sc = v.parking ? Math.max(0.01, v.fade) : 1;
       _o.scale.set(sc, sc, sc);
       _o.updateMatrix();
       m.setMatrixAt(k, _o.matrix);
-      if (m.userData.hue) m.userData.hue.setX(k, v.hue || 0); else m.setColorAt(k, v.color);
+      m.setColorAt(k, v.color);
+      const gmesh = this.glassMeshes[v.mk];
+      if (gmesh) gmesh.setMatrixAt(k, _o.matrix);
       counts[v.mk] = k + 1;
       const GI = this.gInfo[v.mk];
-      if (GI && near && gw < 5980 && !v.parking) {
-        // rodas dos modelos prontos: giram com a distância andada; as dianteiras viram um pouco na curva
+      if (GI && near && gw < 6980 && !v.parking) {
+        // rodas: giram com a distância andada; as dianteiras esterçam com a direção (v.steer)
         for (const w of GI.wheels) {
           const ang = (v.odo || 0) / w.r;
+          const left = w.x < 0;
+          const st = w.front ? (v.steer || 0) : 0;
           _w.position.set(w.x, w.y, w.z);
-          _w.rotation.set(w.left ? -ang : ang, w.left ? Math.PI : 0, 0, 'YXZ');
-          const ks = w.r / Modelos.wheelR;
-          _w.scale.set(GI.sx, ks, ks);
+          _w.rotation.set(left ? -ang : ang, st + (left ? Math.PI : 0), 0, 'YXZ');
+          _w.scale.set(w.w, w.r, w.r);
           _w.updateMatrix();
           _m2.multiplyMatrices(_o.matrix, _w.matrix);
           this.gWheel.setMatrixAt(gw++, _m2);
@@ -720,12 +779,12 @@ export const Traffic = {
       // pisca-alerta: parado no ponto, coletando lixo ou travado há muito tempo
       const hazard = (v.dwell > 0 || v.stuck > 12) && (performance.now() / 380 | 0) % 2 === 0;
       if ((v.brake > 0.2 || hazard) && gl < 2380 && !v.parking && dx * dx + dz * dz < wheelD2 * 1.5) {
-        const fx = v.hx, fz = v.hz, rx = -fz, rz = fx, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.2;
+        const fx = HX, fz = HZ, rx = -fz, rz = fx, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.2;
         for (const s of [-1, 1]) {
-          if (v.brake > 0.2) setGlow(this.glow, gl++, v.x - fx * L + rx * W2 * s, y + 0.75, v.z - fz * L + rz * W2 * s, 0.55 + v.brake * 0.25, 1.0 * v.brake, 0.06, 0.04);
+          if (v.brake > 0.2) setGlow(this.glow, gl++, PX - fx * L + rx * W2 * s, y + 0.75, PZ - fz * L + rz * W2 * s, 0.55 + v.brake * 0.25, 1.0 * v.brake, 0.06, 0.04);
           if (hazard) {
-            setGlow(this.glow, gl++, v.x - fx * L + rx * (W2 + 0.12) * s, y + 0.72, v.z - fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
-            setGlow(this.glow, gl++, v.x + fx * L + rx * (W2 + 0.12) * s, y + 0.62, v.z + fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
+            setGlow(this.glow, gl++, PX - fx * L + rx * (W2 + 0.12) * s, y + 0.72, PZ - fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
+            setGlow(this.glow, gl++, PX + fx * L + rx * (W2 + 0.12) * s, y + 0.62, PZ + fz * L + rz * (W2 + 0.12) * s, 0.5, 1.0, 0.55, 0.05);
           }
         }
       }
@@ -735,28 +794,28 @@ export const Traffic = {
       else if (v.nseg && v.nseg.inter && v.nseg.inSide >= 0 && v.nseg.outSide >= 0 && v.seg.len - v.s < 28) sig = turnSide(v.nseg);
       else if (v.seg.inter && v.seg.inSide >= 0 && v.seg.outSide >= 0) sig = turnSide(v.seg);
       if (sig && !hazard && gl < 2380 && (performance.now() / 400 | 0) % 2 === 0 && dx * dx + dz * dz < wheelD2 * 1.5) {
-        const fx = v.hx, fz = v.hz, rx = -fz * sig, rz = fx * sig, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.08;
-        setGlow(this.glow, gl++, v.x + fx * L + rx * W2, y + 0.6, v.z + fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
-        setGlow(this.glow, gl++, v.x - fx * L + rx * W2, y + 0.7, v.z - fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
+        const fx = HX, fz = HZ, rx = -fz * sig, rz = fx * sig, L = v.len / 2 + 0.06, W2 = v.wid / 2 - 0.08;
+        setGlow(this.glow, gl++, PX + fx * L + rx * W2, y + 0.6, PZ + fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
+        setGlow(this.glow, gl++, PX - fx * L + rx * W2, y + 0.7, PZ - fz * L + rz * W2, 0.48, 1.0, 0.55, 0.05);
       }
       // luzes
       if (glowOn && gl < 2390 && !v.parking) {
-        const fx = v.hx, fz = v.hz, rx = -fz, rz = fx;
+        const fx = HX, fz = HZ, rx = -fz, rz = fx;
         const L = v.len / 2, W = v.wid / 2 - 0.25;
         const hy = y + 0.65;
         for (const s of [-1, 1]) {
-          setGlow(this.glow, gl++, v.x + fx * (L + 0.05) + rx * W * s, hy, v.z + fz * (L + 0.05) + rz * W * s, 0.55, 1.0 * night, 0.92 * night, 0.7 * night);
-          setGlow(this.glow, gl++, v.x - fx * (L + 0.05) + rx * W * s, hy, v.z - fz * (L + 0.05) + rz * W * s, 0.45, 0.9 * night, 0.05, 0.05);
+          setGlow(this.glow, gl++, PX + fx * (L + 0.05) + rx * W * s, hy, PZ + fz * (L + 0.05) + rz * W * s, 0.55, 1.0 * night, 0.92 * night, 0.7 * night);
+          setGlow(this.glow, gl++, PX - fx * (L + 0.05) + rx * W * s, hy, PZ - fz * (L + 0.05) + rz * W * s, 0.45, 0.9 * night, 0.05, 0.05);
         }
         if (this.settings.lightDecals && cn < 790) {
-          _o.position.set(v.x + fx * L, y + 0.12, v.z + fz * L);
+          _o.position.set(PX + fx * L, y + 0.12, PZ + fz * L);
           _o.rotation.set(0, yaw, 0); _o.scale.set(4.2, 1, 9); _o.updateMatrix();
           this.cones.setMatrixAt(cn++, _o.matrix);
         }
       }
       if (v.siren && gl < 2398) {
         const on = (performance.now() / 180 | 0) % 2;
-        setGlow(this.glow, gl++, v.x, y + 2.2, v.z, 1.1, on ? 1 : 0.1, 0.1, on ? 0.1 : 1);
+        setGlow(this.glow, gl++, PX, y + 2.2, PZ, 1.1, on ? 1 : 0.1, 0.1, on ? 0.1 : 1);
       }
     }
     // carros parados nos estacionamentos
@@ -776,7 +835,8 @@ export const Traffic = {
         _o.position.set(lot.wx + lx * cs + lz * sn, lot.y + 0.05, lot.wz - lx * sn + lz * cs);
         _o.rotation.set(0, rot, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
         m.setMatrixAt(c, _o.matrix);
-        if (m.userData.hue) m.userData.hue.setX(c, ((lot.id * 37 + k * 11) % 97) / 97); else m.setColorAt(c, PARK_COL[(lot.id + k) % PARK_COL.length]);
+        m.setColorAt(c, PARK_COL[(lot.id + k) % PARK_COL.length]);
+        if (this.glassMeshes[t]) this.glassMeshes[t].setMatrixAt(c, _o.matrix);
         counts[t] = c + 1;
       }
     }
@@ -785,7 +845,8 @@ export const Traffic = {
       m.count = counts[t];
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      if (m.userData.hue) m.userData.hue.needsUpdate = true;
+      const gmesh = this.glassMeshes[t];
+      if (gmesh) { gmesh.count = counts[t]; gmesh.instanceMatrix.needsUpdate = true; }
     }
     if (this.gWheel) { this.gWheel.count = gw; this.gWheel.instanceMatrix.needsUpdate = true; }
     this.wheelMesh.count = wn; this.wheelMesh.instanceMatrix.needsUpdate = true;

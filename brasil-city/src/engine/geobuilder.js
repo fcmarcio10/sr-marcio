@@ -86,6 +86,16 @@ export class GeoBuilder {
       this._v(q[0], q[1], q[2], nx, ny, nz, col, t, uv[k][0], uv[k][1], sf);
     }
   }
+  // vidro de janela 3D: todos os vértices com o mesmo número de janela (tipo t, u, v) para acender à noite
+  quadW(a, b, c, d, col, t, u, v) {
+    col = C(col);
+    const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2];
+    const vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+    const P = [a, b, c, d];
+    for (const k of [0, 1, 2, 0, 2, 3]) { const q = P[k]; this._v(q[0], q[1], q[2], nx, ny, nz, col, t, u, v, 5); }
+  }
   tri(a, b, c, col) {
     col = C(col);
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];

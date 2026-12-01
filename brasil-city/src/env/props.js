@@ -10,6 +10,7 @@ import { roadSurfaceH } from '../roads/roadmesh.js';
 import { Inter, interAt, signalState } from '../agents/traffic.js';
 import { hash2 } from '../core/util.js';
 import { Luzes } from './luzes.js';
+import { suaviza } from '../agents/carros3d.js';
 
 const H = TILE / 2;
 // ---------- árvores ----------
@@ -34,7 +35,8 @@ function treeGeo(kind) {
     case 'pequizeiro': B.beam([0, 0, 0], [0.5, 3.0, 0], 0.28, '#5a4030', 5); B.blob(0.5, 4.4, 0, 3.0, 1.8, 2.6, '#5c8a3a', 7, 4, 0.3, 7); break;
     default: B.beam([0, 0, 0], [0, 3.2, 0], 0.25, trunk, 5); B.blob(0, 4.8, 0, 3, 2.4, 3, '#3f7a33', 7, 4);
   }
-  return B.build();
+  // copas com sombreamento macio (sem facetas), troncos continuam com quinas
+  return suaviza(B.build(), 75);
 }
 function lampGeo(kind) {
   const B = new GeoBuilder();

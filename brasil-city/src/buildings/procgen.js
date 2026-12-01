@@ -3,6 +3,7 @@
 import { GeoBuilder, C, shade, mix } from '../engine/geobuilder.js';
 import { TILE, REGIONS } from '../core/config.js';
 import { mulberry32 } from '../core/util.js';
+import { volume, faceOf, faixa, marquise, sacada, pilastra, boxF, rectF, distribui, AK } from './arq.js';
 
 const K = {
   frame: '#e9e7e2', alu: '#c8ccd0', dark: '#2c2f33', door: '#6a4a33', doorM: '#4b4f55', glass: '#36495a', glassG: '#5a7c8c',
@@ -195,34 +196,40 @@ function genCasa(B, m, P, W, D) {
     for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) B.box(bx + sx * (bw / 2 - 0.2), 0, bz + sz * (bd / 2 - 0.2), 0.25, lift, 0.25, K.wood);
     B.box(bx, lift - 0.15, bz + bd / 2 + 0.9, 1.2, 0.15, 1.8, K.wood); // escadinha
   }
-  // corpo
-  for (let f = 0; f < fl; f++) {
-    const y = lift + f * fh;
-    const col = f === 1 && g.tijolo2 ? K.brick : wall;
-    B.box(bx, y, bz, bw, fh, bd, col, { top: f === fl - 1 });
-    // janelas da frente
-    const nwin = Math.max(1, Math.floor(bw / 3.2));
-    for (let k = 0; k < nwin; k++) {
-      const u = -bw / 2 + (k + 0.5) * bw / nwin;
-      if (f === 0 && k === (g.portaK ?? 0) && !g.portaLado) continue;
-      windowAt(B, 'f', bx, bz, bw, bd, u, y + 0.9, 1.4, 1.2, g.frame || K.frame);
-      if (g.grades && f === 0) bars(B, bx + u - 0.75, bx + u + 0.75, y + 0.85, y + 2.15, bz + bd / 2 + 0.12);
-    }
-    // laterais
-    const nside = Math.max(1, Math.floor(bd / 3.8));
-    for (let k = 0; k < nside; k++) {
-      const u = -bd / 2 + (k + 0.5) * bd / nside;
-      windowAt(B, 'l', bx, bz, bw, bd, u, y + 1.0, 1.1, 1.0, g.frame || K.frame);
-      windowAt(B, 'r', bx, bz, bw, bd, u, y + 1.0, 1.1, 1.0, g.frame || K.frame);
-    }
-    windowAt(B, 'b', bx, bz, bw, bd, 0, y + 1.3, 0.9, 0.7, g.frame || K.frame);
-  }
-  // porta
+  // corpo: paredes com os vãos recortados, janelas com profundidade, porta de verdade
+  const box = { x: bx, z: bz, w: bw, d: bd };
   const pk = g.portaK ?? 0;
   const nwin0 = Math.max(1, Math.floor(bw / 3.2));
   const pu = g.portaLado ? 0 : -bw / 2 + (pk + 0.5) * bw / nwin0;
-  if (g.portaLado) doorAt(B, 'r', bx, bz, bw, bd, bd * 0.2, 0.9, 2.1, g.portaCol || K.door);
-  else B.quad([bx + pu - 0.45, lift, bz + bd / 2 + 0.05], [bx + pu + 0.45, lift, bz + bd / 2 + 0.05], [bx + pu + 0.45, lift + 2.1, bz + bd / 2 + 0.05], [bx + pu - 0.45, lift + 2.1, bz + bd / 2 + 0.05], g.portaCol || K.door);
+  const fr = g.frame || K.frame;
+  const persiana = g.tijolo ? null : (m.id % 3 === 0 ? '#dcdad4' : null);
+  const molduraCor = g.tijolo ? null : shade(wall, 1.12);
+  for (let f = 0; f < fl; f++) {
+    const y = lift + f * fh;
+    const col = f === 1 && g.tijolo2 ? K.brick : wall;
+    const sides = { f: [], b: [], l: [], r: [] };
+    for (let k = 0; k < nwin0; k++) {
+      const uc = (k + 0.5) * bw / nwin0;
+      if (f === 0 && k === pk && !g.portaLado) { sides.f.push({ tipo: 'porta', u0: uc - 0.46, u1: uc + 0.46, y0: y, y1: y + 2.12, cor: g.portaCol || K.door }); continue; }
+      sides.f.push({ tipo: 'janela', u0: uc - 0.75, u1: uc + 0.75, y0: y + 0.95, y1: y + 2.15, frame: fr, moldura: molduraCor, persiana });
+    }
+    const nside = Math.max(1, Math.floor(bd / 3.8));
+    for (let k = 0; k < nside; k++) {
+      const uc = (k + 0.5) * bd / nside;
+      sides.l.push({ tipo: 'janela', u0: uc - 0.55, u1: uc + 0.55, y0: y + 1.0, y1: y + 2.05, frame: fr, moldura: molduraCor });
+      if (!(f === 0 && g.portaLado && k === 0)) sides.r.push({ tipo: 'janela', u0: uc - 0.55, u1: uc + 0.55, y0: y + 1.0, y1: y + 2.05, frame: fr, moldura: molduraCor });
+    }
+    if (f === 0 && g.portaLado) { const uc = bd / 2 - bd * 0.2; sides.r.push({ tipo: 'porta', u0: uc - 0.45, u1: uc + 0.45, y0: y, y1: y + 2.1, cor: g.portaCol || K.door }); }
+    // fundos: janela da cozinha e basculante do banheiro
+    sides.b.push({ tipo: 'janela', u0: bw * 0.18, u1: bw * 0.18 + 1.2, y0: y + 1.1, y1: y + 2.1, frame: fr });
+    sides.b.push({ tipo: 'janela', u0: bw * 0.68, u1: bw * 0.68 + 0.6, y0: y + 1.55, y1: y + 2.15, frame: fr, basculante: true, folhas: 1 });
+    volume(B, box, { y0: y, h: fh, col, top: f === fl - 1 ? col : false, sides });
+    // rodapé mais escuro e faixa entre os andares
+    if (f === 0) for (const sd of ['f', 'b', 'l', 'r']) { const F = faceOf(box, sd); rectF(B, F, 0, y, F.len, y + 0.32, 0.012, shade(col, 0.72)); }
+    if (f > 0) for (const sd of ['f', 'b', 'l', 'r']) faixa(B, faceOf(box, sd), y - 0.1, 0.2, 0.06, shade(col, 1.08));
+  }
+  // pingadeira em cima da porta
+  if (!g.portaLado && !g.varanda) boxF(B, faceOf(box, 'f'), pu + bw / 2 - 0.75, lift + 2.3, -0.02, pu + bw / 2 + 0.75, lift + 2.42, 0.6, K.concrete);
   // varanda / alpendre
   if (g.varanda) {
     const vd = g.varanda === 'alpendre' ? 2.6 : 1.8, vw = g.varanda === 'alpendre' ? bw : Math.min(bw, 4.2);
@@ -303,13 +310,26 @@ function genGeminada(B, m, P, W, D) {
     const col = k % 2 ? P.wall2 : P.wall;
     const fl = g.fl || 1;
     const bd = D * 0.56, bz = 0.3;
+    const ubox = { x: ux, z: bz, w: uw - 0.05, d: bd };
+    const mold = shade(col, 1.12);
     for (let f = 0; f < fl; f++) {
-      B.box(ux, f * 2.9, bz, uw - 0.05, 2.9, bd, col, { top: f === fl - 1 });
-      windowAt(B, 'f', ux, bz, uw, bd, -uw * 0.18, f * 2.9 + 0.9, 1.2, 1.1);
-      if (f > 0 || !g.porta) windowAt(B, 'f', ux, bz, uw, bd, uw * 0.2, f * 2.9 + 0.9, 1.0, 1.1);
-      windowAt(B, 'b', ux, bz, uw, bd, 0, f * 2.9 + 1.2, 0.9, 0.8);
+      const y = f * 2.9;
+      const sides = { f: [], b: [], l: [], r: [] };
+      const L = uw - 0.05;
+      sides.f.push({ tipo: 'janela', u0: L * 0.5 - L * 0.18 - 0.62, u1: L * 0.5 - L * 0.18 + 0.62, y0: y + 0.95, y1: y + 2.1, moldura: mold });
+      if (f > 0) sides.f.push({ tipo: g.sacadaUnid !== false ? 'portaJanela' : 'janela', u0: L * 0.5 + L * 0.2 - 0.55, u1: L * 0.5 + L * 0.2 + 0.55, y0: y + (f > 0 ? 0.05 : 0.95), y1: y + 2.1, moldura: mold });
+      if (f === 0) sides.f.push({ tipo: 'porta', u0: L * 0.5 + uw * 0.15 - 0.45 + 0.45, u1: L * 0.5 + uw * 0.15 + 0.45 + 0.45, y0: 0, y1: 2.1, cor: k % 2 ? '#5b3b26' : K.door });
+      sides.b.push({ tipo: 'janela', u0: L / 2 - 0.45, u1: L / 2 + 0.45, y0: y + 1.2, y1: y + 2.0, basculante: true, folhas: 1 });
+      volume(B, ubox, { y0: y, h: 2.9, col, top: f === fl - 1 ? col : false, sides });
+      if (f === 0) for (const sd of ['f', 'b']) { const F = faceOf(ubox, sd); rectF(B, F, 0, 0, F.len, 0.3, 0.012, shade(col, 0.72)); }
+      if (f > 0) {
+        const F = faceOf(ubox, 'f');
+        faixa(B, F, y - 0.1, 0.2, 0.05, shade(col, 1.08));
+        sacada(B, F, { u0: L * 0.5 + L * 0.2 - 0.9, u1: L * 0.5 + L * 0.2 + 0.9, y: y + 0.02, prof: 0.8, tipo: 'grade' });
+      }
     }
-    B.quad([ux + uw * 0.15, 0, bz + bd / 2 + 0.05], [ux + uw * 0.15 + 0.9, 0, bz + bd / 2 + 0.05], [ux + uw * 0.15 + 0.9, 2.1, bz + bd / 2 + 0.05], [ux + uw * 0.15, 2.1, bz + bd / 2 + 0.05], K.door);
+    // pingadeira da porta
+    if (!g.porta) boxF(B, faceOf(ubox, 'f'), (uw - 0.05) * 0.5 + uw * 0.15 - 0.2, 2.3, -0.02, (uw - 0.05) * 0.5 + uw * 0.15 + 1.1, 2.42, 0.55, K.concrete);
     const top = fl * 2.9;
     if (g.roof === 'laje') { B.box(ux, top, bz, uw, 0.45, bd, col, { top: true }); caixaDagua(B, ux, top + 0.45, bz - bd / 4, 0.6); }
     else B.gable(ux, top, bz, uw, bd, 1.3 * (reg.steep || 1), k % 2 && g.roofAlt ? shade(P.roof, 0.85) : P.roof, col, 'x', 0.35);
@@ -332,31 +352,39 @@ function genSobrado(B, m, P, W, D) {
   const wall = P.wall;
   muro(B, W, D, g.muro || 'grade', shade(P.wall2, 0.95), 3.2, W / 2 - 2.3);
   B.quad([-W / 2 + 0.2, 0.02, D / 2 - 0.2], [W / 2 - 0.2, 0.02, D / 2 - 0.2], [W / 2 - 0.2, 0.02, -D / 2 + 0.2], [-W / 2 + 0.2, 0.02, -D / 2 + 0.2], g.gramado ? '#5f8f44' : '#bdb6a6');
+  const mold = shade(wall, 1.12);
   for (let f = 0; f < fl; f++) {
     const y = f * fh;
     const w2 = f === 0 && g.recuo ? bw * 0.8 : bw;
     const x2 = f === 0 && g.recuo ? -bw * 0.1 : 0;
-    B.box(x2, y, bz, w2, fh, bd, f === 0 && g.base ? g.base : wall, { top: f === fl - 1 || (g.recuo && f === 0) });
+    const col = f === 0 && g.base ? g.base : wall;
+    const vb = { x: x2, z: bz, w: w2, d: bd };
+    const sides = { f: [], b: [], l: [], r: [] };
     const nw = Math.max(2, Math.floor(w2 / 2.8));
+    const sw = g.sacada === 'larga' ? bw * 0.9 : bw * 0.45;
+    const sx = g.sacada === 'larga' ? 0 : -bw * 0.2;
+    const temSacada = f > 0 && g.sacada;
     for (let k = 0; k < nw; k++) {
-      const u = -w2 / 2 + (k + 0.5) * w2 / nw;
-      if (f === 0 && k === 0) continue;
-      windowAt(B, 'f', x2, bz, w2, bd, u, y + 0.9, 1.4, 1.3);
+      const uc = (k + 0.5) * w2 / nw;
+      if (f === 0 && k === 0) { sides.f.push({ tipo: 'porta', u0: 0.4 + (x2 + w2 / 2 - bw / 2) * 0, u1: 1.4, y0: 0, y1: 2.2, cor: g.portaCor || K.door }); continue; }
+      const xc = x2 - w2 / 2 + uc;
+      if (temSacada && Math.abs(xc - sx) < sw / 2) continue;
+      sides.f.push({ tipo: 'janela', u0: uc - 0.7, u1: uc + 0.7, y0: y + 0.9, y1: y + 2.2, moldura: mold, persiana: f > 0 ? '#e0ded8' : null });
     }
-    for (const fc of ['l', 'r']) windowAt(B, fc, x2, bz, w2, bd, 0, y + 1.0, 1.2, 1.1);
-    windowAt(B, 'b', x2, bz, w2, bd, -w2 / 4, y + 1.0, 1.2, 1.1);
-    windowAt(B, 'b', x2, bz, w2, bd, w2 / 4, y + 1.0, 1.2, 1.1);
-    // sacada
-    if (f > 0 && g.sacada) {
-      const sw = g.sacada === 'larga' ? bw * 0.9 : bw * 0.45;
-      const sx = g.sacada === 'larga' ? 0 : -bw * 0.2;
-      B.box(sx, y - 0.1, bz + bd / 2 + 0.6, sw, 0.15, 1.2, K.concrete);
-      if (g.vidro) B.box(sx, y + 0.05, bz + bd / 2 + 1.15, sw, 1.0, 0.06, K.glassG, {});
-      else bars(B, sx - sw / 2, sx + sw / 2, y + 0.05, y + 1.05, bz + bd / 2 + 1.2, K.dark, 0.14);
-      B.quad([sx - 0.5, y, bz + bd / 2 + 0.06], [sx + 0.5, y, bz + bd / 2 + 0.06], [sx + 0.5, y + 2.2, bz + bd / 2 + 0.06], [sx - 0.5, y + 2.2, bz + bd / 2 + 0.06], K.glass, [3, 1, 1, 0]);
+    if (temSacada) {
+      const uc = sx - (x2 - w2 / 2);
+      sides.f.push({ tipo: 'portaJanela', u0: uc - Math.min(0.9, sw / 2 - 0.3), u1: uc + Math.min(0.9, sw / 2 - 0.3), y0: y + 0.02, y1: y + 2.25 });
     }
+    for (const fc of ['l', 'r']) sides[fc].push({ tipo: 'janela', u0: bd / 2 - 0.6, u1: bd / 2 + 0.6, y0: y + 1.0, y1: y + 2.1, moldura: mold });
+    sides.b.push({ tipo: 'janela', u0: w2 / 4 - 0.6, u1: w2 / 4 + 0.6, y0: y + 1.0, y1: y + 2.1 });
+    sides.b.push({ tipo: 'janela', u0: w2 * 0.75 - 0.4, u1: w2 * 0.75 + 0.4, y0: y + 1.5, y1: y + 2.1, basculante: true, folhas: 1 });
+    volume(B, vb, { y0: y, h: fh, col, top: f === fl - 1 || (g.recuo && f === 0) ? col : false, sides });
+    const F = faceOf(vb, 'f');
+    if (f === 0) for (const sd of ['f', 'b', 'l', 'r']) { const Fs = faceOf(vb, sd); rectF(B, Fs, 0, 0, Fs.len, 0.32, 0.012, shade(col, 0.72)); }
+    else for (const sd of ['f', 'b', 'l', 'r']) faixa(B, faceOf(vb, sd), y - 0.12, 0.24, 0.07, shade(wall, 1.1));
+    if (temSacada) sacada(B, F, { u0: sx - sw / 2 - (x2 - w2 / 2), u1: sx + sw / 2 - (x2 - w2 / 2), y: y + 0.02, prof: 1.15, tipo: g.vidro ? 'vidro' : 'grade' });
   }
-  B.quad([-bw / 2 + 0.4, 0, bz + bd / 2 + 0.05], [-bw / 2 + 1.4, 0, bz + bd / 2 + 0.05], [-bw / 2 + 1.4, 2.2, bz + bd / 2 + 0.05], [-bw / 2 + 0.4, 2.2, bz + bd / 2 + 0.05], K.door);
+  boxF(B, faceOf({ x: 0, z: bz, w: bw, d: bd }, 'f'), 0.2, 2.35, -0.02, 1.6, 2.48, 0.7, K.concrete);
   arandela(B, -bw / 2 + 1.75, 2.2, bz + bd / 2 + 0.08);
   const top = fl * fh;
   if (g.roof === 'hip') B.hip(0, top, bz, bw, bd, 1.5 * (P.reg.steep || 1), P.roof, 0.5);
@@ -396,7 +424,11 @@ function genPredio(B, m, P, W, D) {
   const t0 = y;
   // corpo com janelas pelo sombreamento
   const winCell = g.win || [1, 2.4, fh, 0];
-  const body = (x, z, w, d, y0, h, col) => B.box(x, y0, z, w, h, d, col, { win: { f: winCell, b: winCell, l: winCell, r: winCell } });
+  // corpo com fachada de verdade: janelas recuadas por andar, sacadas, faixas e pilastras
+  const body = (x, z, w, d, y0, h, col) => torreReal(B, { x, z, w, d }, y0, Math.max(1, Math.round(h / fh)), fh, col, {
+    cel: winCell[1], sacadas: g.sacadas, vidro: g.vidro, guarda: g.guarda, wall2, frente: Math.abs(z - bz) < 0.01 && Math.abs(d - bd) < 0.01 || g.forma !== 'H',
+    moderno: !!g.vidro || fl >= 12, seed: m.id
+  });
   if (g.forma === 'H') {
     body(-bw / 2 + bw * 0.2, bz, bw * 0.4, bd, t0, fl * fh, wall);
     body(bw / 2 - bw * 0.2, bz, bw * 0.4, bd, t0, fl * fh, wall);
@@ -415,24 +447,17 @@ function genPredio(B, m, P, W, D) {
     body(0, bz, bw, bd, t0, fl * fh, wall);
   }
   const top = t0 + fl * fh;
+  // entrada do prédio: hall saliente com porta de vidro, marquise e degrau
+  if (!pilotis && !g.lojas) {
+    const lb = { x: 0, z: bz + bd / 2 + 0.75, w: 3.6, d: 1.5 };
+    volume(B, lb, { y0: 0, h: 3.0, col: g.vidro ? K.concrete : shade(wall2, 1.0), top: false, sides: { f: [{ tipo: 'porta', vidro: true, u0: 0.6, u1: 3.0, y0: 0, y1: 2.5 }] } });
+    marquise(B, faceOf(lb, 'f'), -0.6, 4.2, 3.0, 1.6, K.concrete);
+    letreiro(B, 0, 3.4, lb.z + 0.85, 2.4, 0.4, '#2b2e33', '#d8c890');
+  }
+
   // faixas de cor entre andares
   if (g.faixas) {
     for (let f = 1; f < fl; f += g.faixas) B.box(0, t0 + f * fh - 0.15, bz, bw + 0.12, 0.3, bd + 0.12, wall2, { top: false });
-  }
-  // sacadas
-  if (g.sacadas) {
-    for (let f = 1; f < fl; f++) {
-      const yy = t0 + f * fh;
-      const cols = g.sacadas === 'todas' ? 3 : g.sacadas === 'alternadas' ? ((f % 2) ? 2 : 3) : 2;
-      for (let c = 0; c < cols; c++) {
-        if (g.sacadas === 'alternadas' && (c + f) % 2) continue;
-        const sx = -bw / 2 + (c + 0.5) * bw / cols;
-        const sw = bw / cols - 0.6;
-        B.box(sx, yy - 0.12, bz + bd / 2 + 0.6, sw, 0.14, 1.2, K.white);
-        if (g.vidro) B.box(sx, yy + 0.02, bz + bd / 2 + 1.17, sw, 1.0, 0.05, K.glassG, {});
-        else B.box(sx, yy + 0.02, bz + bd / 2 + 1.15, sw, 1.0, 0.1, g.guarda || wall2, {});
-      }
-    }
   }
   // ar-condicionado pendurado
   if (g.ar) for (let f = 1; f < fl; f += 2) arCondicionado(B, bw / 2 - 1.2, t0 + f * fh + 0.4, bz + bd / 2);
@@ -456,6 +481,78 @@ function genPredio(B, m, P, W, D) {
     B.box(0, 3.4, bz + bd / 2 + 1.0, bw + 0.4, 0.25, 2.2, K.concrete);
     for (let k = 0; k < 3; k++) letreiro(B, -bw / 2 + bw * (k + 0.5) / 3, 3.65, bz + bd / 2 + 0.3, bw / 3 - 0.8, 0.8, ['#c0392b', '#2e86c1', '#e6b520'][(k + m.id) % 3]);
   }
+}
+
+// Corpo de prédio comercial/escritório com fachada de verdade conforme o tipo
+function escritorioCorpo(B, box, y0, nfl, fh, fac, wall, glass, seed) {
+  const H = nfl * fh;
+  if (fac === 'pele') {
+    // pele de vidro: vidro contínuo (acende por janela) + grade 3D de montantes e faixas de laje
+    B.box(box.x, y0, box.z, box.w - 0.3, H, box.d - 0.3, glass, { win: { f: [2, 1.6, fh, 0], b: [2, 1.6, fh, 0], l: [2, 1.6, fh, 0], r: [2, 1.6, fh, 0] }, top: K.concrete });
+    for (const sd of ['f', 'b', 'l', 'r']) {
+      const F = faceOf({ ...box, w: box.w - 0.3, d: box.d - 0.3 }, sd);
+      const nm = Math.max(2, Math.round(F.len / 1.6));
+      for (let k = 0; k <= nm; k++) { const u = F.len * k / nm; boxF(B, F, u - 0.05, y0, 0, u + 0.05, y0 + H, k % 4 === 0 ? 0.32 : 0.18, k % 4 === 0 ? '#3d4248' : '#6d747b'); }
+      for (let f = 0; f <= nfl; f++) boxF(B, F, -0.05, y0 + f * fh - 0.2, 0, F.len + 0.05, y0 + f * fh + 0.18, 0.2, f === nfl ? '#3d4248' : '#2c3238');
+    }
+    return;
+  }
+  if (fac === 'fita') {
+    // janelas em fita: faixa de parede + faixa de vidro com caixilho, andar por andar
+    const sides = { f: [], b: [], l: [], r: [] };
+    for (const sd of ['f', 'b', 'l', 'r']) {
+      const L = sd === 'f' || sd === 'b' ? box.w : box.d;
+      for (let f = 0; f < nfl; f++) sides[sd].push({ tipo: 'janela', u0: 0.5, u1: L - 0.5, y0: y0 + f * fh + 1.0, y1: y0 + f * fh + fh - 0.45, frame: AK.aluDark, folhas: Math.max(2, Math.round((L - 1) / 1.5)), travessa: false, peitoril: false, dep: 0.22 });
+    }
+    volume(B, box, { y0, h: H, col: wall, top: K.concrete, sides });
+    for (const sd of ['f', 'b', 'l', 'r']) { const F = faceOf(box, sd); faixa(B, F, y0 + H - 0.05, 0.6, 0.25, shade(wall, 0.9)); }
+    return;
+  }
+  torreReal(B, box, y0, nfl, fh, wall, { cel: fac === 'grade' ? 1.9 : 2.3, moderno: true, seed, wall2: shade(wall, 0.9) });
+}
+
+// Torre/bloco residencial com fachadas de verdade
+function torreReal(B, box, y0, nfl, fh, col, o) {
+  const fr = o.moderno ? AK.aluDark : K.frame;
+  const cel = Math.max(2.0, o.cel || 2.4);
+  const mold = o.moderno ? null : shade(col, 1.12);
+  const r = mulberry32(o.seed * 31 + 7);
+  const ww = o.moderno ? Math.min(cel - 0.35, 2.0) : 1.3, wh = o.moderno ? 1.75 : 1.4, peit = o.moderno ? 0.6 : 0.95;
+  const sides = { f: [], b: [], l: [], r: [] };
+  const sacadasF = [];
+  for (const sd of ['f', 'b', 'l', 'r']) {
+    const F = faceOf(box, sd);
+    const n = Math.max(1, Math.floor((F.len - 0.8) / cel));
+    const pos = distribui(F.len, n, ww, Math.max(0.6, (F.len - n * cel) / 2 + 0.2));
+    for (let f = 0; f < nfl; f++) {
+      const y = y0 + f * fh;
+      pos.forEach(([u0, u1], k) => {
+        let sac = false;
+        if (sd === 'f' && o.sacadas && f >= (y0 < 0.1 ? 1 : 0)) {
+          if (o.sacadas === 'todas') sac = true;
+          else if (o.sacadas === 'alternadas') sac = (k + f) % 2 === 0;
+          else sac = k % 2 === 0;
+        }
+        if (sac) {
+          const c = (u0 + u1) / 2, half = Math.min(cel / 2 - 0.1, 1.05);
+          sides[sd].push({ tipo: 'portaJanela', u0: c - Math.min(0.85, half - 0.1), u1: c + Math.min(0.85, half - 0.1), y0: y + 0.05, y1: y + 2.3, frame: AK.aluDark });
+          sacadasF.push({ u0: c - half, u1: c + half, y: y + 0.02 });
+        } else sides[sd].push({ tipo: 'janela', u0, u1, y0: y + peit, y1: y + peit + wh, frame: fr, moldura: mold, persiana: !o.moderno && r() < 0.35 ? '#d9d7d0' : null, folhas: o.moderno ? 2 : undefined });
+      });
+    }
+  }
+  volume(B, box, { y0, h: nfl * fh, col, top: col, sides });
+  for (const sd of ['f', 'b', 'l', 'r']) {
+    const F = faceOf(box, sd);
+    // faixa (laje aparente) em cada andar e pilastras nos cantos
+    for (let f = 1; f < nfl; f++) faixa(B, F, y0 + f * fh - 0.12, 0.22, o.moderno ? 0.04 : 0.07, o.wall2 || shade(col, 1.08));
+    pilastra(B, F, 0.18, 0.36, y0, y0 + nfl * fh, 0.12, o.wall2 || shade(col, 0.95));
+    pilastra(B, F, F.len - 0.18, 0.36, y0, y0 + nfl * fh, 0.12, o.wall2 || shade(col, 0.95));
+    // cornija no alto
+    faixa(B, F, y0 + nfl * fh - 0.05, 0.35, 0.18, o.wall2 || shade(col, 1.1));
+  }
+  const F = faceOf(box, 'f');
+  for (const s of sacadasF) sacada(B, F, { u0: s.u0, u1: s.u1, y: s.y, prof: 1.25, tipo: o.vidro ? 'vidro' : (o.guarda ? 'alvenaria' : 'grade'), cor: o.guarda, laje: '#ecebe6' });
 }
 
 // Condomínio fechado com vários blocos
@@ -496,18 +593,34 @@ function genLoja(B, m, P, W, D) {
   const bw = W * (g.bwk || 0.92), bd = D * (g.bdk || 0.7), bz = g.bz ?? (D / 2 - bd / 2 - (g.recuo || 0.3));
   const wall = g.wall || P.wall;
   B.quad([-W / 2 + 0.1, 0.02, D / 2 - 0.1], [W / 2 - 0.1, 0.02, D / 2 - 0.1], [W / 2 - 0.1, 0.02, -D / 2 + 0.1], [-W / 2 + 0.1, 0.02, -D / 2 + 0.1], g.piso || '#a9a59c');
-  B.box(0, 0, bz, bw, fh, bd, wall, { win: { l: [1, 3, fh, 0], r: [1, 3, fh, 0] }, top: fl === 1 });
-  // fachada
+  // térreo: vitrine recuada com montantes, porta de vidro, porta de enrolar; janelas nas laterais
+  const lb = { x: 0, z: bz, w: bw, d: bd };
   const fz = bz + bd / 2 + 0.04;
+  const frente = [];
+  const vw = g.portaEnrolar ? bw * 0.45 : bw * 0.8;
+  const vx = g.portaEnrolar ? -bw * 0.22 : 0;
   if (g.vitrine !== false) {
-    const vw = g.portaEnrolar ? bw * 0.45 : bw * 0.8;
-    const vx = g.portaEnrolar ? -bw * 0.22 : 0;
-    B.quad([vx - vw / 2, 0.3, fz], [vx + vw / 2, 0.3, fz], [vx + vw / 2, 2.8, fz], [vx - vw / 2, 2.8, fz], K.alu, [3, Math.max(1, Math.round(vw / 2.2)), 1, 0]);
+    const u0 = vx - vw / 2 + bw / 2, u1 = vx + vw / 2 + bw / 2;
+    if (vw > 4) { frente.push({ tipo: 'vitrine', u0, u1: u1 - 2.0, y0: 0, y1: 2.95 }); frente.push({ tipo: 'porta', vidro: true, u0: u1 - 1.8, u1: u1 - 0.2, y0: 0, y1: 2.6 }); }
+    else frente.push({ tipo: 'vitrine', u0, u1, y0: 0, y1: 2.95 });
   }
-  if (g.portaEnrolar) portaEnrolar(B, bw * 0.25, fz + 0.01, bw * 0.42, 2.9);
-  // pavimentos de cima (moradia/escritório)
+  if (g.portaEnrolar) frente.push({ tipo: 'vazio', u0: bw * 0.75 - bw * 0.21, u1: bw * 0.75 + bw * 0.21, y0: 0, y1: 2.9, dep: 0.15 });
+  const nl = Math.max(1, Math.floor(bd / 3.2));
+  const lados = distribui(bd, nl, 1.1).map(([u0, u1]) => ({ tipo: 'janela', u0, u1, y0: 1.3, y1: 2.5, basculante: true }));
+  volume(B, lb, { y0: 0, h: fh, col: wall, top: fl === 1 ? wall : false, sides: { f: frente, l: lados, r: lados, b: [{ tipo: 'porta', u0: bw / 2 - 0.5, u1: bw / 2 + 0.5, y0: 0, y1: 2.1, cor: K.doorM }] } });
+  for (const sd of ['f', 'l', 'r']) { const F = faceOf(lb, sd); rectF(B, F, 0, 0, F.len, 0.25, 0.012, AK.granite); }
+  if (g.portaEnrolar) portaEnrolar(B, bw * 0.25, fz - 0.12, bw * 0.42, 2.9);
+  // pavimentos de cima (moradia/escritório) com janelas de verdade
   for (let f = 1; f < fl; f++) {
-    B.box(0, f * fh, bz, bw, 3.0, bd, f % 2 ? P.wall2 : wall, { win: { f: [1, 2.6, 3.0, 0], b: [1, 2.6, 3.0, 0] }, top: f === fl - 1 });
+    const y = fh + (f - 1) * 3.0;
+    const col = f % 2 ? P.wall2 : wall;
+    const nf = Math.max(1, Math.floor(bw / 2.6));
+    const ub = { x: 0, z: bz, w: bw, d: bd };
+    volume(B, ub, { y0: y, h: 3.0, col, top: f === fl - 1 ? col : false, sides: {
+      f: distribui(bw, nf, 1.3).map(([u0, u1]) => ({ tipo: 'janela', u0, u1, y0: y + 0.9, y1: y + 2.3, moldura: shade(col, 1.12) })),
+      b: distribui(bw, nf, 1.0).map(([u0, u1]) => ({ tipo: 'janela', u0, u1, y0: y + 1.1, y1: y + 2.2 }))
+    } });
+    faixa(B, faceOf(ub, 'f'), y - 0.12, 0.24, 0.08, shade(col, 0.9));
   }
   const top = fl === 1 ? fh : fh + (fl - 1) * 3.0;
   // platibanda com letreiro
@@ -607,7 +720,14 @@ function genEscritorio(B, m, P, W, D) {
     B.box(0, 0, bz, bw * 0.5, 5, bd * 0.5, K.glass, { win: { f: [3, 2.5, 5, 0], b: [3, 2.5, 5, 0] } });
     y = 5;
   } else {
-    B.box(0, 0, bz, bw, 4.5, bd, K.glass, { win: { f: [3, 2.5, 4.5, 0], b: [3, 2.5, 4.5, 0], l: [3, 2.5, 4.5, 0], r: [3, 2.5, 4.5, 0] } });
+    // térreo: hall envidraçado com vitrines, porta de vidro e marquise
+    const tb = { x: 0, z: bz, w: bw, d: bd };
+    const L = bw;
+    volume(B, tb, { y0: 0, h: 4.5, col: K.concrete, top: false, sides: {
+      f: [{ tipo: 'vitrine', u0: 0.6, u1: L / 2 - 1.4, y0: 0, y1: 3.8 }, { tipo: 'porta', vidro: true, u0: L / 2 - 1.2, u1: L / 2 + 1.2, y0: 0, y1: 3.0 }, { tipo: 'vitrine', u0: L / 2 + 1.4, u1: L - 0.6, y0: 0, y1: 3.8 }],
+      l: [{ tipo: 'vitrine', u0: 0.6, u1: bd - 0.6, y0: 0, y1: 3.8 }], r: [{ tipo: 'vitrine', u0: 0.6, u1: bd - 0.6, y0: 0, y1: 3.8 }]
+    } });
+    marquise(B, faceOf(tb, 'f'), L / 2 - 3, L / 2 + 3, 3.3, 2.2, '#3a3f45');
     y = 4.5;
   }
   if (g.forma === 'cilindro') {
@@ -625,13 +745,13 @@ function genEscritorio(B, m, P, W, D) {
     const per = Math.ceil(fl / steps);
     for (let s = 0; s < steps; s++) {
       const n = Math.min(per, fl - s * per); if (n <= 0) break;
-      B.box(0, y, bz, w, n * fh, d, baseCol, { win: winAll });
+      escritorioCorpo(B, { x: 0, z: bz, w, d }, y, n, fh, fac, wall, glass, m.id + s);
       y += n * fh; w *= 0.78; d *= 0.78;
       B.box(0, y, bz, w / 0.78 + 0.2, 0.4, d / 0.78 + 0.2, wall, { top: true });
     }
   } else if (g.forma === 'gemeas') {
-    B.box(-bw * 0.28, y, bz, bw * 0.42, fl * fh, bd, baseCol, { win: winAll });
-    B.box(bw * 0.28, y, bz, bw * 0.42, (fl - (g.dif || 0)) * fh, bd, baseCol, { win: winAll });
+    escritorioCorpo(B, { x: -bw * 0.28, z: bz, w: bw * 0.42, d: bd }, y, fl, fh, fac, wall, glass, m.id);
+    escritorioCorpo(B, { x: bw * 0.28, z: bz, w: bw * 0.42, d: bd }, y, fl - (g.dif || 0), fh, fac, wall, glass, m.id + 1);
     B.box(0, y + fh * 2, bz, bw * 0.16, fh, bd * 0.4, K.glass, { win: { f: [2, 1.6, fh, 0], b: [2, 1.6, fh, 0] } });
     y += fl * fh;
   } else if (g.forma === 'torcida') {
@@ -639,12 +759,12 @@ function genEscritorio(B, m, P, W, D) {
     for (let f = 0; f < fl; f += 3) {
       const n = Math.min(3, fl - f);
       B.setXform(B.ox, B.oy, B.oz, B.rot + ang);
-      B.box(0, y, bz, bw * 0.85, n * fh, bd * 0.85, baseCol, { win: winAll });
+      escritorioCorpo(B, { x: 0, z: bz, w: bw * 0.85, d: bd * 0.85 }, y, n, fh, fac === 'pele' ? 'pele' : fac, wall, glass, m.id + f);
       B.setXform(B.ox, B.oy, B.oz, B.rot - ang);
       ang += 0.07; y += n * fh;
     }
   } else {
-    B.box(0, y, bz, bw, fl * fh, bd, baseCol, { win: winAll });
+    escritorioCorpo(B, { x: 0, z: bz, w: bw, d: bd }, y, fl, fh, fac, wall, glass, m.id);
     if (fac === 'brise') for (let k = 0; k <= 8; k++) B.box(-bw / 2 + k * bw / 8, y, bz + bd / 2 + 0.5, 0.25, fl * fh, 0.9, wall);
     if (fac === 'faixas') for (let f = 0; f <= fl; f++) B.box(0, y + f * fh - 0.4, bz, bw + 0.3, 0.6, bd + 0.3, wall, { top: f === fl });
     if (fac === 'pilares') for (let k = 0; k <= 5; k++) for (const sz of [-1, 1]) B.box(-bw / 2 + k * bw / 5, y, bz + sz * (bd / 2 + 0.1), 0.6, fl * fh, 0.4, wall);
