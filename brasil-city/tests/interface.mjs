@@ -15,7 +15,9 @@ await p.waitForTimeout(800);
 // HUD
 const hud = await p.evaluate(() => [...document.querySelectorAll('#topbar > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id || e.className));
 console.log('topo:', hud.join(', '));
-ok(!hud.includes('tb-unemp') && !hud.includes('tb-hap') && !hud.some(h => h.includes('tb-demand')), 'HUD sem desemprego/satisfação/demanda');
+ok(!hud.includes('tb-unemp') && !hud.includes('tb-hap') && hud.some(h => h.includes('tb-demand')), 'HUD com demanda R/C/I e sem desemprego/satisfação');
+const barra = await p.evaluate(() => { const r = document.getElementById('topbar').getBoundingClientRect(); return { esq: r.left, dir: innerWidth - r.right }; });
+ok(Math.abs(barra.esq - barra.dir) < 4, 'barra de cima centralizada (' + Math.round(barra.esq) + '/' + Math.round(barra.dir) + ')');
 ok(await p.isVisible('#tb-money') && await p.isVisible('#tb-pop') && await p.isVisible('#tb-balance') && await p.isVisible('#tb-clock') && await p.isVisible('#tb-speed'), 'HUD com dinheiro, população, saldo, data/hora e velocidade');
 ok(!(await p.isVisible('#mapbox')), 'minimapa escondido por padrão');
 const cats = await p.$$eval('#cats .cat span', (e) => e.map(x => x.textContent));
