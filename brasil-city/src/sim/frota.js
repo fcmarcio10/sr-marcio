@@ -10,6 +10,7 @@ import { Roads, linkTo } from '../roads/roads.js';
 import { vagasDoLote, vagasDoPredio, vagaLivre } from '../roads/vagas.js';
 import { MODEL_BY_ID } from '../buildings/catalog.js';
 import { buildModelGeometry } from '../buildings/procgen.js';
+import { Criatto } from '../buildings/criatto.js';
 import { Pop } from './population.js';
 import { hash1 } from '../core/util.js';
 import { addMoney } from './economy.js';
@@ -35,6 +36,7 @@ export const Frota = {
   // ---------- vagas dos prédios ----------
   vagasModelo(m, variant) {
     const k = m.id * 4 + variant;
+    if (!modeloVagas.has(k) && m.criatto) modeloVagas.set(k, Criatto.vagas(m));
     if (!modeloVagas.has(k)) { const g = buildModelGeometry(m, variant, G.region); modeloVagas.set(k, g.userData.vagas || []); g.dispose(); }
     return modeloVagas.get(k);
   },

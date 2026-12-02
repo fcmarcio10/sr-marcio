@@ -15,6 +15,7 @@ import { TerrainRenderer } from './world/terrainmesh.js';
 import { RoadRenderer } from './roads/roadmesh.js';
 import { Roads } from './roads/roads.js';
 import { BRender, ST_OBRA } from './buildings/buildings.js';
+import { Criatto } from './buildings/criatto.js';
 import { MODEL_BY_ID } from './buildings/catalog.js';
 import { Props } from './env/props.js';
 import { FX } from './env/fx.js';
@@ -180,6 +181,7 @@ export const Game = {
     this.terrain.update(2);
     if (this.zoneDirty) this.updateZoneTex();
     BRender.update(R.camera.position, now);
+    Criatto.noite();
     Props.update(Cam.target);
     Captacao.update();
     Props.frame();

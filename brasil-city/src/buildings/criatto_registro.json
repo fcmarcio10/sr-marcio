@@ -1,0 +1,10607 @@
+{
+ "fonte": "Criatto Brasil V3",
+ "modelos": {
+  "br3_res_bloco_cobogo": {
+   "id": "br3_res_bloco_cobogo",
+   "ordem": 0,
+   "nome": "Bloco Cobogó",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "cobogo_block",
+    "cobogó",
+    "grelha",
+    "media_densidade",
+    "pátio",
+    "residencial",
+    "torre de circulação"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_bloco_cobogo.json",
+   "arquivo_pack": "models/residencial_media/br3_res_bloco_cobogo.glb",
+   "lote_m": [
+    33,
+    35
+   ],
+   "area_m": [
+    33,
+    35
+   ],
+   "altura_m": 19.52,
+   "dim_m": [
+    33,
+    19.52,
+    35
+   ],
+   "limites": {
+    "min": [
+     -16.5,
+     -0.18000000715255737,
+     -17.5
+    ],
+    "max": [
+     16.5,
+     19.341999053955078,
+     17.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -1.4,
+      7.845,
+      -2.3
+     ],
+     "h": [
+      7.792,
+      7.625,
+      7.82
+     ]
+    },
+    {
+     "c": [
+      7.97,
+      7.741,
+      3.174
+     ],
+     "h": [
+      1.85,
+      7.741,
+      2.5
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 32704
+    },
+    {
+     "cena": 1,
+     "troca_m": 39,
+     "triangulos": 16205
+    },
+    {
+     "cena": 2,
+     "troca_m": 97.6,
+     "triangulos": 6363
+    }
+   ],
+   "andares": 5,
+   "moradias": 20,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": -1.4,
+     "y": 0.12,
+     "z": 6.42
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 9.9,
+     "y": 0.08,
+     "z": 17.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -0.09999999999999987,
+      2.21,
+      5.890000000000001
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 3821228,
+   "bytes": 1238466
+  },
+  "br3_res_edificio_brises": {
+   "id": "br3_res_edificio_brises",
+   "ordem": 1,
+   "nome": "Edifício Brises do Sol",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "brise_block",
+    "brises",
+    "cobertura coletiva",
+    "media_densidade",
+    "pergolado",
+    "residencial",
+    "varanda recuada"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_edificio_brises.json",
+   "arquivo_pack": "models/residencial_media/br3_res_edificio_brises.glb",
+   "lote_m": [
+    34,
+    35
+   ],
+   "area_m": [
+    34,
+    35
+   ],
+   "altura_m": 22.58,
+   "dim_m": [
+    34,
+    22.58,
+    35
+   ],
+   "limites": {
+    "min": [
+     -17,
+     -0.18000000715255737,
+     -17.5
+    ],
+    "max": [
+     17,
+     22.40399932861328,
+     17.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      0,
+      9.37,
+      -2.3
+     ],
+     "h": [
+      9.24,
+      9.15,
+      7.82
+     ]
+    },
+    {
+     "c": [
+      -5.906,
+      19.944,
+      2.292
+     ],
+     "h": [
+      0.08,
+      1.2,
+      0.08
+     ]
+    },
+    {
+     "c": [
+      -5.906,
+      19.944,
+      -6.892
+     ],
+     "h": [
+      0.08,
+      1.2,
+      0.08
+     ]
+    },
+    {
+     "c": [
+      5.906,
+      19.944,
+      2.292
+     ],
+     "h": [
+      0.08,
+      1.2,
+      0.08
+     ]
+    },
+    {
+     "c": [
+      5.906,
+      19.944,
+      -6.892
+     ],
+     "h": [
+      0.08,
+      1.2,
+      0.08
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 28184
+    },
+    {
+     "cena": 1,
+     "troca_m": 45.2,
+     "triangulos": 14382
+    },
+    {
+     "cena": 2,
+     "troca_m": 112.9,
+     "triangulos": 5941
+    }
+   ],
+   "andares": 6,
+   "moradias": 24,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 14.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.12,
+     "z": 6.42
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 10.2,
+     "y": 0.08,
+     "z": 17.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.3,
+      2.21,
+      5.890000000000001
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 3139212,
+   "bytes": 1038055
+  },
+  "br3_res_edificio_degraus": {
+   "id": "br3_res_edificio_degraus",
+   "ordem": 2,
+   "nome": "Edifício Terraços em Degraus",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "escalonado",
+    "jardineiras",
+    "media_densidade",
+    "residencial",
+    "terrace_block",
+    "terraços",
+    "tijolo"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_edificio_degraus.json",
+   "arquivo_pack": "models/residencial_media/br3_res_edificio_degraus.glb",
+   "lote_m": [
+    37,
+    36
+   ],
+   "area_m": [
+    37,
+    36
+   ],
+   "altura_m": 22.6,
+   "dim_m": [
+    37,
+    22.6,
+    36
+   ],
+   "limites": {
+    "min": [
+     -18.5,
+     -0.18000000715255737,
+     -18
+    ],
+    "max": [
+     18.5,
+     22.416000366210938,
+     18
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      0,
+      1.745,
+      -2.3
+     ],
+     "h": [
+      10.395,
+      1.525,
+      8.16
+     ]
+    },
+    {
+     "c": [
+      0,
+      4.795,
+      -2.85
+     ],
+     "h": [
+      10.035,
+      1.525,
+      7.56
+     ]
+    },
+    {
+     "c": [
+      0,
+      7.845,
+      -3.4
+     ],
+     "h": [
+      9.675,
+      1.525,
+      6.96
+     ]
+    },
+    {
+     "c": [
+      0,
+      10.895,
+      -3.95
+     ],
+     "h": [
+      9.315,
+      1.525,
+      6.36
+     ]
+    },
+    {
+     "c": [
+      0,
+      13.945,
+      -4.5
+     ],
+     "h": [
+      8.955,
+      1.525,
+      5.76
+     ]
+    },
+    {
+     "c": [
+      0,
+      16.995,
+      -5.05
+     ],
+     "h": [
+      8.595,
+      1.525,
+      5.16
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 40688
+    },
+    {
+     "cena": 1,
+     "troca_m": 45.2,
+     "triangulos": 20402
+    },
+    {
+     "cena": 2,
+     "troca_m": 113,
+     "triangulos": 8168
+    }
+   ],
+   "andares": 6,
+   "moradias": 24,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.12,
+     "z": 6.76
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 11.1,
+     "y": 0.08,
+     "z": 18
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.3,
+      2.21,
+      6.23
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 4559320,
+   "bytes": 1573391
+  },
+  "br3_res_edificio_duplex": {
+   "id": "br3_res_edificio_duplex",
+   "ordem": 3,
+   "nome": "Edifício de Duplex",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "duplex",
+    "duplex_block",
+    "media_densidade",
+    "molduras",
+    "pé direito duplo",
+    "residencial",
+    "sacadas"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_edificio_duplex.json",
+   "arquivo_pack": "models/residencial_media/br3_res_edificio_duplex.glb",
+   "lote_m": [
+    35,
+    36
+   ],
+   "area_m": [
+    35,
+    36
+   ],
+   "altura_m": 22.57,
+   "dim_m": [
+    35,
+    22.57,
+    36
+   ],
+   "limites": {
+    "min": [
+     -17.5,
+     -0.18000000715255737,
+     -18
+    ],
+    "max": [
+     17.5,
+     22.392000198364258,
+     18
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      0,
+      9.37,
+      -2.3
+     ],
+     "h": [
+      9.625,
+      9.15,
+      8.16
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 26896
+    },
+    {
+     "cena": 1,
+     "troca_m": 45.1,
+     "triangulos": 13776
+    },
+    {
+     "cena": 2,
+     "troca_m": 112.9,
+     "triangulos": 5707
+    }
+   ],
+   "andares": 6,
+   "moradias": 12,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.12,
+     "z": 6.76
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 10.5,
+     "y": 0.08,
+     "z": 18
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.3,
+      2.21,
+      6.23
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 3282236,
+   "bytes": 1136172
+  },
+  "br3_res_edificio_escadaria": {
+   "id": "br3_res_edificio_escadaria",
+   "ordem": 4,
+   "nome": "Edifício da Escadaria",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "dois níveis",
+    "escadaria",
+    "media_densidade",
+    "residencial",
+    "stair_block",
+    "terraço",
+    "varanda em L"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_edificio_escadaria.json",
+   "arquivo_pack": "models/residencial_media/br3_res_edificio_escadaria.glb",
+   "lote_m": [
+    37,
+    37
+   ],
+   "area_m": [
+    37,
+    37
+   ],
+   "altura_m": 22.6,
+   "dim_m": [
+    37,
+    22.6,
+    37
+   ],
+   "limites": {
+    "min": [
+     -18.5,
+     -0.18000000715255737,
+     -18.5
+    ],
+    "max": [
+     18.5,
+     22.416000366210938,
+     18.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -4.99,
+      9.37,
+      -1.6
+     ],
+     "h": [
+      4.886,
+      9.15,
+      8.5
+     ]
+    },
+    {
+     "c": [
+      5.405,
+      10.895,
+      -3.4
+     ],
+     "h": [
+      5.094,
+      7.625,
+      8.5
+     ]
+    },
+    {
+     "c": [
+      5.405,
+      1.6,
+      -3.4
+     ],
+     "h": [
+      5.094,
+      1.6,
+      8.5
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 43546
+    },
+    {
+     "cena": 1,
+     "troca_m": 45.2,
+     "triangulos": 21981
+    },
+    {
+     "cena": 2,
+     "troca_m": 113,
+     "triangulos": 8792
+    }
+   ],
+   "andares": 6,
+   "moradias": 24,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 15.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 15.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 15.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 15.2,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": -4.99,
+     "y": 0.12,
+     "z": 7.8
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 11.1,
+     "y": 0.08,
+     "z": 18.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -3.6895999999999995,
+      2.21,
+      7.2700000000000005
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 5342492,
+   "bytes": 1817826
+  },
+  "br3_res_edificio_largo": {
+   "id": "br3_res_edificio_largo",
+   "ordem": 5,
+   "nome": "Edifício do Largo",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "media_densidade",
+    "plaza_block",
+    "praça",
+    "pórtico",
+    "residencial",
+    "trapezoidal",
+    "varanda contínua"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_edificio_largo.json",
+   "arquivo_pack": "models/residencial_media/br3_res_edificio_largo.glb",
+   "lote_m": [
+    38,
+    36
+   ],
+   "area_m": [
+    38,
+    36
+   ],
+   "altura_m": 19.35,
+   "dim_m": [
+    38,
+    19.35,
+    36
+   ],
+   "limites": {
+    "min": [
+     -19,
+     -0.18000000715255737,
+     -18
+    ],
+    "max": [
+     19,
+     19.170000076293945,
+     18
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      0,
+      7.845,
+      -2.3
+     ],
+     "h": [
+      10.78,
+      7.625,
+      8.16
+     ]
+    },
+    {
+     "c": [
+      -4.2,
+      1.6,
+      8.26
+     ],
+     "h": [
+      0.175,
+      1.55,
+      0.175
+     ]
+    },
+    {
+     "c": [
+      4.2,
+      1.6,
+      8.26
+     ],
+     "h": [
+      0.175,
+      1.55,
+      0.175
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 17010
+    },
+    {
+     "cena": 1,
+     "troca_m": 38.7,
+     "triangulos": 8909
+    },
+    {
+     "cena": 2,
+     "troca_m": 96.8,
+     "triangulos": 3856
+    }
+   ],
+   "andares": 5,
+   "moradias": 20,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.12,
+     "z": 6.76
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 11.4,
+     "y": 0.08,
+     "z": 18
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.3,
+      2.21,
+      6.23
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 1919352,
+   "bytes": 609396
+  },
+  "br3_res_edificio_pilotis": {
+   "id": "br3_res_edificio_pilotis",
+   "ordem": 6,
+   "nome": "Edifício dos Pilotis",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "hall",
+    "lâmina",
+    "media_densidade",
+    "pilotis",
+    "residencial",
+    "varandas"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_edificio_pilotis.json",
+   "arquivo_pack": "models/residencial_media/br3_res_edificio_pilotis.glb",
+   "lote_m": [
+    34,
+    34
+   ],
+   "area_m": [
+    34,
+    34
+   ],
+   "altura_m": 22.59,
+   "dim_m": [
+    34,
+    22.59,
+    34
+   ],
+   "limites": {
+    "min": [
+     -17,
+     -0.18000000715255737,
+     -17
+    ],
+    "max": [
+     17,
+     22.40999984741211,
+     17
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -7.392,
+      1.65,
+      3.684
+     ],
+     "h": [
+      0.225,
+      1.65,
+      0.225
+     ]
+    },
+    {
+     "c": [
+      -7.392,
+      1.65,
+      -8.284
+     ],
+     "h": [
+      0.225,
+      1.65,
+      0.225
+     ]
+    },
+    {
+     "c": [
+      0,
+      1.65,
+      3.684
+     ],
+     "h": [
+      0.225,
+      1.65,
+      0.225
+     ]
+    },
+    {
+     "c": [
+      0,
+      1.65,
+      -8.284
+     ],
+     "h": [
+      0.225,
+      1.65,
+      0.225
+     ]
+    },
+    {
+     "c": [
+      7.392,
+      1.65,
+      3.684
+     ],
+     "h": [
+      0.225,
+      1.65,
+      0.225
+     ]
+    },
+    {
+     "c": [
+      7.392,
+      1.65,
+      -8.284
+     ],
+     "h": [
+      0.225,
+      1.65,
+      0.225
+     ]
+    },
+    {
+     "c": [
+      0,
+      1.6,
+      -2.3
+     ],
+     "h": [
+      2.1,
+      1.6,
+      2.2
+     ]
+    },
+    {
+     "c": [
+      0,
+      10.925,
+      -2.3
+     ],
+     "h": [
+      9.24,
+      7.625,
+      7.48
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 29008
+    },
+    {
+     "cena": 1,
+     "troca_m": 45.2,
+     "triangulos": 14904
+    },
+    {
+     "cena": 2,
+     "troca_m": 112.9,
+     "triangulos": 6526
+    }
+   ],
+   "andares": 6,
+   "moradias": 20,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.12,
+     "z": 0.8
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 10.2,
+     "y": 0.08,
+     "z": 17
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.3,
+      2.21,
+      0.27000000000000035
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 3398036,
+   "bytes": 1125558
+  },
+  "br3_res_edificio_tijolo": {
+   "id": "br3_res_edificio_tijolo",
+   "ordem": 7,
+   "nome": "Edifício Tijolo e Concreto",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "brick_block",
+    "escadas salientes",
+    "media_densidade",
+    "pórticos",
+    "residencial",
+    "terraço",
+    "tijolo"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_edificio_tijolo.json",
+   "arquivo_pack": "models/residencial_media/br3_res_edificio_tijolo.glb",
+   "lote_m": [
+    33,
+    34
+   ],
+   "area_m": [
+    33,
+    34
+   ],
+   "altura_m": 19.55,
+   "dim_m": [
+    33,
+    19.55,
+    34
+   ],
+   "limites": {
+    "min": [
+     -16.5,
+     -0.18000000715255737,
+     -17
+    ],
+    "max": [
+     16.5,
+     19.365999221801758,
+     17
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      0,
+      7.845,
+      -2.3
+     ],
+     "h": [
+      8.855,
+      7.625,
+      7.48
+     ]
+    },
+    {
+     "c": [
+      -10.055,
+      7.753,
+      -5.591
+     ],
+     "h": [
+      1.2,
+      7.753,
+      2
+     ]
+    },
+    {
+     "c": [
+      10.055,
+      7.753,
+      -5.591
+     ],
+     "h": [
+      1.2,
+      7.753,
+      2
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 31900
+    },
+    {
+     "cena": 1,
+     "troca_m": 39.1,
+     "triangulos": 16328
+    },
+    {
+     "cena": 2,
+     "troca_m": 97.7,
+     "triangulos": 6894
+    }
+   ],
+   "andares": 5,
+   "moradias": 20,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 13.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.12,
+     "z": 6.08
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 9.9,
+     "y": 0.08,
+     "z": 17
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.3,
+      2.21,
+      5.550000000000001
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 3694352,
+   "bytes": 1231586
+  },
+  "br3_res_vila_vertical": {
+   "id": "br3_res_vila_vertical",
+   "ordem": 8,
+   "nome": "Vila Vertical",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "brasil",
+    "concreto",
+    "media_densidade",
+    "passarelas",
+    "residencial",
+    "stacked_village",
+    "varandas profundas",
+    "volumes deslocados"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_media/br3_res_vila_vertical.json",
+   "arquivo_pack": "models/residencial_media/br3_res_vila_vertical.glb",
+   "lote_m": [
+    36,
+    36
+   ],
+   "area_m": [
+    36,
+    36
+   ],
+   "altura_m": 19.56,
+   "dim_m": [
+    36,
+    19.56,
+    36
+   ],
+   "limites": {
+    "min": [
+     -18,
+     -0.18000000715255737,
+     -18
+    ],
+    "max": [
+     18,
+     19.378000259399414,
+     18
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -5.205,
+      3.27,
+      -2.3
+     ],
+     "h": [
+      4.404,
+      3.05,
+      6.12
+     ]
+    },
+    {
+     "c": [
+      5.205,
+      3.27,
+      -2.3
+     ],
+     "h": [
+      4.404,
+      3.05,
+      6.12
+     ]
+    },
+    {
+     "c": [
+      -4.005,
+      9.37,
+      -1.1
+     ],
+     "h": [
+      4.404,
+      3.05,
+      6.12
+     ]
+    },
+    {
+     "c": [
+      6.405,
+      9.37,
+      -3.5
+     ],
+     "h": [
+      4.404,
+      3.05,
+      6.12
+     ]
+    },
+    {
+     "c": [
+      -5.205,
+      13.945,
+      -2.3
+     ],
+     "h": [
+      4.404,
+      1.525,
+      6.12
+     ]
+    },
+    {
+     "c": [
+      5.205,
+      13.945,
+      -2.3
+     ],
+     "h": [
+      4.404,
+      1.525,
+      6.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 30288
+    },
+    {
+     "cena": 1,
+     "troca_m": 39.1,
+     "triangulos": 15230
+    },
+    {
+     "cena": 2,
+     "troca_m": 97.8,
+     "triangulos": 6307
+    }
+   ],
+   "andares": 5,
+   "moradias": 20,
+   "vagas": [
+    {
+     "x": -4.1,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -1.4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 1.3,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 4,
+     "z": 14.7,
+     "larg": 2.7,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": -5.01,
+     "y": 0.12,
+     "z": 4.72
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": 10.8,
+     "y": 0.08,
+     "z": 18
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -3.705,
+      2.21,
+      4.19
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 3823652,
+   "bytes": 1389968
+  },
+  "leg_conjunto_das_olarias": {
+   "id": "leg_conjunto_das_olarias",
+   "ordem": 9,
+   "nome": "Conjunto das Olarias",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_media/leg_conjunto_das_olarias.json",
+   "arquivo_pack": "models/residencial_media/leg_conjunto_das_olarias.glb",
+   "lote_m": [
+    28,
+    25
+   ],
+   "area_m": [
+    28,
+    25
+   ],
+   "altura_m": 13.86,
+   "dim_m": [
+    28,
+    13.86,
+    25
+   ],
+   "limites": {
+    "min": [
+     -14,
+     0,
+     -12.5
+    ],
+    "max": [
+     14,
+     13.860754013061523,
+     12.5
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 7035
+    },
+    {
+     "cena": 1,
+     "troca_m": 27.7,
+     "triangulos": 3668
+    },
+    {
+     "cena": 2,
+     "troca_m": 70,
+     "triangulos": 1727
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": 5.7,
+     "z": 9.85,
+     "larg": 2.4,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 8.3,
+     "z": 9.85,
+     "larg": 2.4,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0,
+     "z": 4.75
+    }
+   ],
+   "emissivos": {
+    "LUZ_Arandela.005": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.7200000286102295,
+      0.3700000047683716
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_JanelaMarfim.003": {
+     "papel": "window",
+     "cor": [
+      0.6557000279426575,
+      0.7110000252723694,
+      0.7900000214576721
+     ],
+     "noite": 1.5,
+     "dia": 0
+    },
+    "LUZ_JanelaMel.004": {
+     "papel": "window",
+     "cor": [
+      0.8700000047683716,
+      0.5568000078201294,
+      0.2784000039100647
+     ],
+     "noite": 1.5,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.1399999856948853,
+      2.180000066757202,
+      4.96999979019165
+     ],
+     "cor": [
+      1,
+      0.7400000095367432,
+      0.47999998927116394
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      -12.979999542236328,
+      3.130000114440918,
+      11.5
+     ],
+     "cor": [
+      1,
+      0.8100000023841858,
+      0.550000011920929
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 928956,
+   "bytes": 304812
+  },
+  "leg_edificio_andorinha": {
+   "id": "leg_edificio_andorinha",
+   "ordem": 10,
+   "nome": "Edifício Andorinha",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_media/leg_edificio_andorinha.json",
+   "arquivo_pack": "models/residencial_media/leg_edificio_andorinha.glb",
+   "lote_m": [
+    20,
+    22
+   ],
+   "area_m": [
+    20,
+    22
+   ],
+   "altura_m": 11.18,
+   "dim_m": [
+    20,
+    11.18,
+    22
+   ],
+   "limites": {
+    "min": [
+     -10,
+     0,
+     -11
+    ],
+    "max": [
+     10,
+     11.180000305175781,
+     11
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 4945
+    },
+    {
+     "cena": 1,
+     "troca_m": 25,
+     "triangulos": 2530
+    },
+    {
+     "cena": 2,
+     "troca_m": 70,
+     "triangulos": 1136
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": 3.7,
+     "z": 8.35,
+     "larg": 2.4,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 6.3,
+     "z": 8.35,
+     "larg": 2.4,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0,
+     "z": 4.25
+    }
+   ],
+   "emissivos": {
+    "LUZ_Arandela.004": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.7200000286102295,
+      0.3700000047683716
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_JanelaMarfim.002": {
+     "papel": "window",
+     "cor": [
+      0.6557000279426575,
+      0.7110000252723694,
+      0.7900000214576721
+     ],
+     "noite": 1.5,
+     "dia": 0
+    },
+    "LUZ_JanelaMel.003": {
+     "papel": "window",
+     "cor": [
+      0.8700000047683716,
+      0.5568000078201294,
+      0.2784000039100647
+     ],
+     "noite": 1.5,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.1399999856948853,
+      2.180000066757202,
+      4.46999979019165
+     ],
+     "cor": [
+      1,
+      0.7400000095367432,
+      0.47999998927116394
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      -8.979999542236328,
+      3.130000114440918,
+      10
+     ],
+     "cor": [
+      1,
+      0.8100000023841858,
+      0.550000011920929
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 665716,
+   "bytes": 248098
+  },
+  "leg_residencial_cambuci": {
+   "id": "leg_residencial_cambuci",
+   "ordem": 11,
+   "nome": "Residencial Cambuci",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_media/leg_residencial_cambuci.json",
+   "arquivo_pack": "models/residencial_media/leg_residencial_cambuci.glb",
+   "lote_m": [
+    24,
+    24
+   ],
+   "area_m": [
+    24,
+    24
+   ],
+   "altura_m": 20.18,
+   "dim_m": [
+    24,
+    20.18,
+    24
+   ],
+   "limites": {
+    "min": [
+     -12,
+     0,
+     -12
+    ],
+    "max": [
+     12,
+     20.18000030517578,
+     12
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 9730
+    },
+    {
+     "cena": 1,
+     "troca_m": 40.4,
+     "triangulos": 5032
+    },
+    {
+     "cena": 2,
+     "troca_m": 100.9,
+     "triangulos": 2321
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": 4.7,
+     "z": 9.35,
+     "larg": 2.4,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 7.3,
+     "z": 9.35,
+     "larg": 2.4,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0,
+     "z": 4.75
+    }
+   ],
+   "emissivos": {
+    "LUZ_Arandela.006": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.7200000286102295,
+      0.3700000047683716
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_JanelaMarfim.004": {
+     "papel": "window",
+     "cor": [
+      0.6557000279426575,
+      0.7110000252723694,
+      0.7900000214576721
+     ],
+     "noite": 1.5,
+     "dia": 0
+    },
+    "LUZ_JanelaMel.005": {
+     "papel": "window",
+     "cor": [
+      0.8700000047683716,
+      0.5568000078201294,
+      0.2784000039100647
+     ],
+     "noite": 1.5,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.1399999856948853,
+      2.180000066757202,
+      4.96999979019165
+     ],
+     "cor": [
+      1,
+      0.7400000095367432,
+      0.47999998927116394
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      -10.979999542236328,
+      3.130000114440918,
+      11
+     ],
+     "cor": [
+      1,
+      0.8100000023841858,
+      0.550000011920929
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 1244584,
+   "bytes": 388737
+  },
+  "res_media_01_bloco_tres_andares": {
+   "id": "res_media_01_bloco_tres_andares",
+   "ordem": 12,
+   "nome": "Bloco residencial de tres andares",
+   "categoria": "residencial_media",
+   "densidade": "medium",
+   "tags": [
+    "3_pavimentos",
+    "bloco",
+    "escada_central"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_media/res_media_01_bloco_tres_andares.json",
+   "arquivo_pack": "models/residencial_media/res_media_01_bloco_tres_andares.glb",
+   "lote_m": [
+    24,
+    24
+   ],
+   "area_m": [
+    24,
+    24
+   ],
+   "altura_m": 11.61,
+   "dim_m": [
+    24,
+    11.61,
+    24
+   ],
+   "limites": {
+    "min": [
+     -12,
+     -0.18000000715255737,
+     -12
+    ],
+    "max": [
+     12,
+     11.434999465942383,
+     12
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -2.5,
+      1.47,
+      7
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      2.5,
+      1.47,
+      7
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      0,
+      4.64,
+      -1.6
+     ],
+     "h": [
+      8,
+      4.64,
+      6.1
+     ]
+    },
+    {
+     "c": [
+      0,
+      4.64,
+      5
+     ],
+     "h": [
+      1.275,
+      4.7,
+      0.55
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 35530
+    },
+    {
+     "cena": 1,
+     "troca_m": 25,
+     "triangulos": 18356
+    },
+    {
+     "cena": 2,
+     "troca_m": 70,
+     "triangulos": 9312
+    }
+   ],
+   "andares": 3,
+   "moradias": 12,
+   "vagas": [
+    {
+     "x": -9,
+     "z": 8.3,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -6.5,
+     "z": 8.3,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 7.05
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_cool_0": {
+     "papel": "window",
+     "cor": [
+      0.65,
+      0.82,
+      1
+     ],
+     "noite": 1.35,
+     "dia": 0
+    },
+    "window_cool_1": {
+     "papel": "window",
+     "cor": [
+      0.65,
+      0.82,
+      1
+     ],
+     "noite": 0.675,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1,
+      1.96,
+      5.91
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 4362544,
+   "bytes": 1330659
+  },
+  "leg_ibirapitanga": {
+   "id": "leg_ibirapitanga",
+   "ordem": 13,
+   "nome": "Residencial Ibirapitanga — original",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/leg_ibirapitanga.json",
+   "arquivo_pack": "models/residencial_alta/leg_ibirapitanga.glb",
+   "lote_m": [
+    17.799999237060547,
+    15
+   ],
+   "area_m": [
+    17.799999237060547,
+    15
+   ],
+   "altura_m": 22.74,
+   "dim_m": [
+    17.8,
+    22.74,
+    13.6
+   ],
+   "limites": {
+    "min": [
+     -8.899999618530273,
+     -0.2800000011920929,
+     -6.099999904632568
+    ],
+    "max": [
+     8.899999618530273,
+     22.459999084472656,
+     7.5
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 97688
+    },
+    {
+     "cena": 1,
+     "troca_m": 45.5,
+     "triangulos": 52013
+    },
+    {
+     "cena": 2,
+     "troca_m": 113.7,
+     "triangulos": 26037
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [],
+   "emissivos": {},
+   "luzes": [],
+   "bytes_original": 10699684,
+   "bytes": 3416981
+  },
+  "leg_residencial_ipe": {
+   "id": "leg_residencial_ipe",
+   "ordem": 14,
+   "nome": "Residencial Ipê — original",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/leg_residencial_ipe.json",
+   "arquivo_pack": "models/residencial_alta/leg_residencial_ipe.glb",
+   "lote_m": [
+    28.399999618530273,
+    35.29999923706055
+   ],
+   "area_m": [
+    28.399999618530273,
+    35.29999923706055
+   ],
+   "altura_m": 33.65,
+   "dim_m": [
+    28.4,
+    33.65,
+    28.65
+   ],
+   "limites": {
+    "min": [
+     -14.199999809265137,
+     -0.18000000715255737,
+     -11
+    ],
+    "max": [
+     14.199999809265137,
+     33.470001220703125,
+     17.649999618530273
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 565192
+    },
+    {
+     "cena": 1,
+     "troca_m": 67.3,
+     "triangulos": 284588
+    },
+    {
+     "cena": 2,
+     "troca_m": 168.3,
+     "triangulos": 133943
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [],
+   "emissivos": {
+    "Luminaria acesa": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.6600000262260437,
+      0.30000001192092896
+     ],
+     "noite": 3,
+     "dia": 0
+    }
+   },
+   "luzes": [],
+   "bytes_original": 66989340,
+   "bytes": 12564943
+  },
+  "br3_res_fenda_luz": {
+   "id": "br3_res_fenda_luz",
+   "ordem": 15,
+   "nome": "Residencial Fenda de Luz",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "split_tower"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_fenda_luz.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_fenda_luz.glb",
+   "lote_m": [
+    33,
+    25
+   ],
+   "area_m": [
+    33,
+    25
+   ],
+   "altura_m": 91.98,
+   "dim_m": [
+    33,
+    91.98,
+    25
+   ],
+   "limites": {
+    "min": [
+     -16.5,
+     -0.18000000715255737,
+     -12.5
+    ],
+    "max": [
+     16.5,
+     91.80000305175781,
+     12.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      13.3,
+      1.35,
+      9.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      -6.508,
+      46.25,
+      -2.5
+     ],
+     "h": [
+      4.376,
+      41.85,
+      6.875
+     ]
+    },
+    {
+     "c": [
+      -9.658,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -9.658,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -3.357,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -3.357,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -6.508,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      1.75,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      6.508,
+      46.25,
+      -2.5
+     ],
+     "h": [
+      4.376,
+      41.85,
+      6.875
+     ]
+    },
+    {
+     "c": [
+      3.357,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      3.357,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      9.658,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      9.658,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      6.508,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      1.75,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      45.8,
+      -3.5
+     ],
+     "h": [
+      2.693,
+      1.1,
+      1.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      86.1,
+      -3.5
+     ],
+     "h": [
+      2.693,
+      1.1,
+      1.5
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 69940
+    },
+    {
+     "cena": 1,
+     "troca_m": 184,
+     "triangulos": 37996
+    },
+    {
+     "cena": 2,
+     "troca_m": 459.9,
+     "triangulos": 15602
+    }
+   ],
+   "andares": 27,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -12.5,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -10,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 12.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -12.5,
+     "y": 0.1,
+     "z": 12.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -14.9,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      14.9,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      8.75
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      5.575000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 9423696,
+   "bytes": 2295847
+  },
+  "br3_res_tres_asas": {
+   "id": "br3_res_tres_asas",
+   "ordem": 16,
+   "nome": "Residencial Três Asas",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "three_wings"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_tres_asas.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_tres_asas.glb",
+   "lote_m": [
+    39,
+    36
+   ],
+   "area_m": [
+    39,
+    36
+   ],
+   "altura_m": 88.88,
+   "dim_m": [
+    39,
+    88.88,
+    36
+   ],
+   "limites": {
+    "min": [
+     -19.5,
+     -0.18000000715255737,
+     -18
+    ],
+    "max": [
+     19.5,
+     88.69999694824219,
+     18
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      16.3,
+      1.35,
+      14.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      44.7,
+      -8
+     ],
+     "h": [
+      4.5,
+      40.3,
+      6.5
+     ]
+    },
+    {
+     "c": [
+      -3.24,
+      2.2,
+      -3.45
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -3.24,
+      2.2,
+      -12.55
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      3.24,
+      2.2,
+      -3.45
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      3.24,
+      2.2,
+      -12.55
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -8
+     ],
+     "h": [
+      1.8,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      4.763,
+      43.15,
+      0.25
+     ],
+     "h": [
+      7.879,
+      38.75,
+      7.147
+     ]
+    },
+    {
+     "c": [
+      10.324,
+      2.2,
+      0.781
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      2.443,
+      2.2,
+      5.331
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      7.084,
+      2.2,
+      -4.831
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      -0.797,
+      2.2,
+      -0.281
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      4.763,
+      2.2,
+      0.25
+     ],
+     "h": [
+      3.065,
+      2.2,
+      2.809
+     ]
+    },
+    {
+     "c": [
+      -4.763,
+      41.6,
+      0.25
+     ],
+     "h": [
+      7.879,
+      37.2,
+      7.147
+     ]
+    },
+    {
+     "c": [
+      -7.084,
+      2.2,
+      -4.831
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      0.797,
+      2.2,
+      -0.281
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      -10.324,
+      2.2,
+      0.781
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      -2.443,
+      2.2,
+      5.331
+     ],
+     "h": [
+      0.444,
+      2.2,
+      0.444
+     ]
+    },
+    {
+     "c": [
+      -4.763,
+      2.2,
+      0.25
+     ],
+     "h": [
+      3.065,
+      2.2,
+      2.809
+     ]
+    },
+    {
+     "c": [
+      0,
+      44.7,
+      -2.5
+     ],
+     "h": [
+      3.75,
+      40.3,
+      3.75
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      9.6
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      9.6
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 93592
+    },
+    {
+     "cena": 1,
+     "troca_m": 177.8,
+     "triangulos": 49723
+    },
+    {
+     "cena": 2,
+     "troca_m": 444.4,
+     "triangulos": 19191
+    }
+   ],
+   "andares": 26,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -15.5,
+     "z": 14.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -13,
+     "z": 14.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 18
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -15.5,
+     "y": 0.1,
+     "z": 18
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -17.9,
+      4.3500000000000005,
+      16.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      17.9,
+      4.3500000000000005,
+      16.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      12.6
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      8.6
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 12634292,
+   "bytes": 3312913
+  },
+  "res_alta_02_torre_dezoito": {
+   "id": "res_alta_02_torre_dezoito",
+   "ordem": 17,
+   "nome": "Torre de dezoito pavimentos com podio",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "18_pavimentos",
+    "podio",
+    "torre"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/res_alta_02_torre_dezoito.json",
+   "arquivo_pack": "models/residencial_alta/res_alta_02_torre_dezoito.glb",
+   "lote_m": [
+    36,
+    36
+   ],
+   "area_m": [
+    36,
+    36
+   ],
+   "altura_m": 65.13,
+   "dim_m": [
+    36,
+    65.13,
+    36
+   ],
+   "limites": {
+    "min": [
+     -18,
+     -0.18000000715255737,
+     -18
+    ],
+    "max": [
+     18,
+     64.94999694824219,
+     18
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -3.05,
+      1.47,
+      9.05
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      3.05,
+      1.47,
+      9.05
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.05,
+      -3
+     ],
+     "h": [
+      12.9,
+      2.05,
+      10.6
+     ]
+    },
+    {
+     "c": [
+      0,
+      32.1,
+      -3
+     ],
+     "h": [
+      10.3,
+      27.9,
+      8.65
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 84416
+    },
+    {
+     "cena": 1,
+     "troca_m": 130.3,
+     "triangulos": 41968
+    },
+    {
+     "cena": 2,
+     "troca_m": 325.6,
+     "triangulos": 17651
+    }
+   ],
+   "andares": 19,
+   "moradias": 36,
+   "vagas": [
+    {
+     "x": -15.3,
+     "z": 5.76,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 15.3,
+     "z": 5.76,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 9.1
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -8.26,
+     "y": 0.1,
+     "z": 18
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1,
+      1.96,
+      7.96
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 10750060,
+   "bytes": 3407400
+  },
+  "res_alta_03_torre_vinte_quatro": {
+   "id": "res_alta_03_torre_vinte_quatro",
+   "ordem": 18,
+   "nome": "Torre esbelta de vinte e quatro pavimentos",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "24_pavimentos",
+    "panoramica",
+    "torre_esbelta"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/res_alta_03_torre_vinte_quatro.json",
+   "arquivo_pack": "models/residencial_alta/res_alta_03_torre_vinte_quatro.glb",
+   "lote_m": [
+    32,
+    36
+   ],
+   "area_m": [
+    32,
+    36
+   ],
+   "altura_m": 83.23,
+   "dim_m": [
+    32,
+    83.23,
+    36
+   ],
+   "limites": {
+    "min": [
+     -16,
+     -0.18000000715255737,
+     -18
+    ],
+    "max": [
+     16,
+     83.05000305175781,
+     18
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -3.05,
+      1.47,
+      6.45
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      3.05,
+      1.47,
+      6.45
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      0,
+      39.59,
+      -3.6
+     ],
+     "h": [
+      8.6,
+      39.59,
+      8.6
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 85296
+    },
+    {
+     "cena": 1,
+     "troca_m": 166.5,
+     "triangulos": 42723
+    },
+    {
+     "cena": 2,
+     "troca_m": 416.2,
+     "triangulos": 17933
+    }
+   ],
+   "andares": 25,
+   "moradias": 48,
+   "vagas": [
+    {
+     "x": -11,
+     "z": 5.76,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 11,
+     "z": 5.76,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 6.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -5.5,
+     "y": 0.1,
+     "z": 18
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1,
+      1.96,
+      5.36
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      79.58,
+      6
+     ],
+     "cor": [
+      1,
+      0.8,
+      0.55
+     ],
+     "alcance": 8,
+     "papel": "accent"
+    }
+   ],
+   "bytes_original": 10699240,
+   "bytes": 3292574
+  },
+  "res_alta_04_conjunto_duas_torres": {
+   "id": "res_alta_04_conjunto_duas_torres",
+   "ordem": 19,
+   "nome": "Conjunto de duas torres e embasamento",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "duas_torres",
+    "podio"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/res_alta_04_conjunto_duas_torres.json",
+   "arquivo_pack": "models/residencial_alta/res_alta_04_conjunto_duas_torres.glb",
+   "lote_m": [
+    44,
+    40
+   ],
+   "area_m": [
+    44,
+    40
+   ],
+   "altura_m": 57.37,
+   "dim_m": [
+    44,
+    57.37,
+    40
+   ],
+   "limites": {
+    "min": [
+     -22,
+     -0.18000000715255737,
+     -20
+    ],
+    "max": [
+     22,
+     57.189998626708984,
+     20
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      0,
+      1.95,
+      -3
+     ],
+     "h": [
+      17,
+      1.9,
+      12
+     ]
+    },
+    {
+     "c": [
+      -10.2,
+      28.69,
+      -4
+     ],
+     "h": [
+      6.9,
+      24.64,
+      7.8
+     ]
+    },
+    {
+     "c": [
+      10.2,
+      25.61,
+      -4
+     ],
+     "h": [
+      6.9,
+      21.56,
+      7.8
+     ]
+    },
+    {
+     "c": [
+      -3.5,
+      1.47,
+      10.45
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      3.5,
+      1.47,
+      10.45
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 132024
+    },
+    {
+     "cena": 1,
+     "troca_m": 114.7,
+     "triangulos": 65738
+    },
+    {
+     "cena": 2,
+     "troca_m": 286.8,
+     "triangulos": 27876
+    }
+   ],
+   "andares": 17,
+   "moradias": 60,
+   "vagas": [
+    {
+     "x": -14.5,
+     "z": 14.1,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -12,
+     "z": 14.1,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -9.5,
+     "z": 14.1,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 9.5,
+     "z": 14.1,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 12,
+     "z": 14.1,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 14.5,
+     "z": 14.1,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 10.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1,
+      1.96,
+      9.36
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 16974624,
+   "bytes": 5272725
+  },
+  "res_alta_05_torre_trinta_moderna": {
+   "id": "res_alta_05_torre_trinta_moderna",
+   "ordem": 20,
+   "nome": "Torre moderna de trinta pavimentos",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "30_pavimentos",
+    "recuo_superior",
+    "torre_moderna"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/res_alta_05_torre_trinta_moderna.json",
+   "arquivo_pack": "models/residencial_alta/res_alta_05_torre_trinta_moderna.glb",
+   "lote_m": [
+    36,
+    40
+   ],
+   "area_m": [
+    36,
+    40
+   ],
+   "altura_m": 103.89,
+   "dim_m": [
+    36,
+    103.89,
+    40
+   ],
+   "limites": {
+    "min": [
+     -18,
+     -0.18000000715255737,
+     -20
+    ],
+    "max": [
+     18,
+     103.70999908447266,
+     20
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -3.05,
+      1.47,
+      10.25
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      3.05,
+      1.47,
+      10.25
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.5,
+      -3.2
+     ],
+     "h": [
+      13.6,
+      2.45,
+      12
+     ]
+    },
+    {
+     "c": [
+      0,
+      47.655,
+      -3.7
+     ],
+     "h": [
+      10.1,
+      42.525,
+      9.1
+     ]
+    },
+    {
+     "c": [
+      0,
+      94.905,
+      -4
+     ],
+     "h": [
+      8.1,
+      4.725,
+      7.8
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 137176
+    },
+    {
+     "cena": 1,
+     "troca_m": 207.8,
+     "triangulos": 67869
+    },
+    {
+     "cena": 2,
+     "troca_m": 519.4,
+     "triangulos": 28682
+    }
+   ],
+   "andares": 31,
+   "moradias": 60,
+   "vagas": [
+    {
+     "x": -16,
+     "z": 6.4,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 16,
+     "z": 6.4,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 10.3
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -8.7,
+     "y": 0.1,
+     "z": 20
+    }
+   ],
+   "emissivos": {
+    "lamp_cool": {
+     "papel": "facade",
+     "cor": [
+      0.63,
+      0.8,
+      1
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1,
+      1.96,
+      9.16
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      -9.2,
+      3.91,
+      9.14
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      9.2,
+      3.91,
+      9.14
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      103.42999999999999,
+      -4.5
+     ],
+     "cor": [
+      0.63,
+      0.8,
+      1
+     ],
+     "alcance": 8,
+     "papel": "accent"
+    }
+   ],
+   "bytes_original": 17929984,
+   "bytes": 5503835
+  },
+  "br3_res_blocos_suspensos": {
+   "id": "br3_res_blocos_suspensos",
+   "ordem": 21,
+   "nome": "Residencial Blocos Suspensos",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "shifted_blocks"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_blocos_suspensos.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_blocos_suspensos.glb",
+   "lote_m": [
+    31,
+    28
+   ],
+   "area_m": [
+    31,
+    28
+   ],
+   "altura_m": 79.58,
+   "dim_m": [
+    31,
+    79.58,
+    28
+   ],
+   "limites": {
+    "min": [
+     -15.5,
+     -0.18000000715255737,
+     -14
+    ],
+    "max": [
+     15.5,
+     79.4000015258789,
+     14
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      12.3,
+      1.35,
+      10.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      -1.8,
+      16.8,
+      -2.5
+     ],
+     "h": [
+      10.54,
+      12.4,
+      7.7
+     ]
+    },
+    {
+     "c": [
+      -9.389,
+      2.2,
+      2.89
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -9.389,
+      2.2,
+      -7.89
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      5.789,
+      2.2,
+      2.89
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      5.789,
+      2.2,
+      -7.89
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -1.8,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      1.8,
+      41.6,
+      -3.5
+     ],
+     "h": [
+      9.802,
+      12.4,
+      7.315
+     ]
+    },
+    {
+     "c": [
+      0,
+      64.85,
+      -1.5
+     ],
+     "h": [
+      9.064,
+      10.85,
+      6.93
+     ]
+    },
+    {
+     "c": [
+      -9.697,
+      8,
+      3.66
+     ],
+     "h": [
+      0.275,
+      8,
+      0.275
+     ]
+    },
+    {
+     "c": [
+      9.697,
+      8,
+      3.66
+     ],
+     "h": [
+      0.275,
+      8,
+      0.275
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      7.4
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      7.4
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 54148
+    },
+    {
+     "cena": 1,
+     "troca_m": 159.2,
+     "triangulos": 28560
+    },
+    {
+     "cena": 2,
+     "troca_m": 397.9,
+     "triangulos": 11428
+    }
+   ],
+   "andares": 23,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -11.5,
+     "z": 10.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -9,
+     "z": 10.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 14
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -11.5,
+     "y": 0.1,
+     "z": 14
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -13.9,
+      4.3500000000000005,
+      12.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      13.9,
+      4.3500000000000005,
+      12.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      9.799999999999999
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      6.400000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 6468504,
+   "bytes": 1666941
+  },
+  "br3_res_brises_ceramica": {
+   "id": "br3_res_brises_ceramica",
+   "ordem": 22,
+   "nome": "Residencial Brises de Cerâmica",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "ceramic_fins",
+    "dia_noite",
+    "sacadas"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_brises_ceramica.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_brises_ceramica.glb",
+   "lote_m": [
+    28,
+    25
+   ],
+   "area_m": [
+    28,
+    25
+   ],
+   "altura_m": 73.38,
+   "dim_m": [
+    28,
+    73.38,
+    25
+   ],
+   "limites": {
+    "min": [
+     -14,
+     -0.18000000715255737,
+     -12.5
+    ],
+    "max": [
+     14,
+     73.19999694824219,
+     12.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      10.8,
+      1.35,
+      9.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      36.95,
+      -2.5
+     ],
+     "h": [
+      9.52,
+      32.55,
+      6.875
+     ]
+    },
+    {
+     "c": [
+      -6.854,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -6.854,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      6.854,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      6.854,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 47808
+    },
+    {
+     "cena": 1,
+     "troca_m": 146.8,
+     "triangulos": 25162
+    },
+    {
+     "cena": 2,
+     "troca_m": 366.9,
+     "triangulos": 10302
+    }
+   ],
+   "andares": 21,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -10,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -7.5,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 12.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -10,
+     "y": 0.1,
+     "z": 12.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -12.4,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      12.4,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      8.75
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      5.575000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 5911436,
+   "bytes": 1528011
+  },
+  "br3_res_cascata_verde": {
+   "id": "br3_res_cascata_verde",
+   "ordem": 23,
+   "nome": "Residencial Cascata Verde",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "cascade",
+    "dia_noite",
+    "sacadas"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_cascata_verde.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_cascata_verde.glb",
+   "lote_m": [
+    36,
+    29
+   ],
+   "area_m": [
+    36,
+    29
+   ],
+   "altura_m": 60.98,
+   "dim_m": [
+    36,
+    60.98,
+    29
+   ],
+   "limites": {
+    "min": [
+     -18,
+     -0.18000000715255737,
+     -14.5
+    ],
+    "max": [
+     18,
+     60.79999923706055,
+     14.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      14.8,
+      1.35,
+      11.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      -7.589,
+      30.75,
+      -2.5
+     ],
+     "h": [
+      4.284,
+      26.35,
+      7.975
+     ]
+    },
+    {
+     "c": [
+      -10.673,
+      2.2,
+      3.083
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -10.673,
+      2.2,
+      -8.082
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.504,
+      2.2,
+      3.083
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.504,
+      2.2,
+      -8.082
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -7.589,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      1.714,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      24.55,
+      -3.1
+     ],
+     "h": [
+      4.284,
+      20.15,
+      7.337
+     ]
+    },
+    {
+     "c": [
+      -3.084,
+      2.2,
+      2.036
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -3.084,
+      2.2,
+      -8.236
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      3.084,
+      2.2,
+      2.036
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      3.084,
+      2.2,
+      -8.236
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -3.1
+     ],
+     "h": [
+      1.714,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      7.589,
+      18.35,
+      -3.7
+     ],
+     "h": [
+      4.284,
+      13.95,
+      6.699
+     ]
+    },
+    {
+     "c": [
+      4.504,
+      2.2,
+      0.989
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.504,
+      2.2,
+      -8.389
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      10.673,
+      2.2,
+      0.989
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      10.673,
+      2.2,
+      -8.389
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.589,
+      2.2,
+      -3.7
+     ],
+     "h": [
+      1.714,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      7.675
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      7.675
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 60764
+    },
+    {
+     "cena": 1,
+     "troca_m": 122,
+     "triangulos": 33484
+    },
+    {
+     "cena": 2,
+     "troca_m": 304.9,
+     "triangulos": 14868
+    }
+   ],
+   "andares": 17,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -14,
+     "z": 10.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -11.5,
+     "z": 10.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 14.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -14,
+     "y": 0.1,
+     "z": 14.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -16.4,
+      4.3500000000000005,
+      13.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      16.4,
+      4.3500000000000005,
+      13.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      10.149999999999999
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      6.675000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 7678032,
+   "bytes": 1975083
+  },
+  "br3_res_gemeas_tropical": {
+   "id": "br3_res_gemeas_tropical",
+   "ordem": 24,
+   "nome": "Torres Gêmeas Tropical",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "twin_podium"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_gemeas_tropical.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_gemeas_tropical.glb",
+   "lote_m": [
+    45,
+    30
+   ],
+   "area_m": [
+    45,
+    30
+   ],
+   "altura_m": 82.68,
+   "dim_m": [
+    45,
+    82.68,
+    30
+   ],
+   "limites": {
+    "min": [
+     -22.5,
+     -0.18000000715255737,
+     -15
+    ],
+    "max": [
+     22.5,
+     82.5,
+     15
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      19.3,
+      1.35,
+      11.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      16.2,
+      2.2,
+      7.95
+     ]
+    },
+    {
+     "c": [
+      -9,
+      41.6,
+      -2.5
+     ],
+     "h": [
+      5.625,
+      37.2,
+      6.3
+     ]
+    },
+    {
+     "c": [
+      -13.05,
+      2.2,
+      1.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -13.05,
+      2.2,
+      -6.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.95,
+      2.2,
+      1.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.95,
+      2.2,
+      -6.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -9,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.25,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      9,
+      35.4,
+      -2.5
+     ],
+     "h": [
+      5.625,
+      31,
+      6.3
+     ]
+    },
+    {
+     "c": [
+      4.95,
+      2.2,
+      1.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.95,
+      2.2,
+      -6.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      13.05,
+      2.2,
+      1.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      13.05,
+      2.2,
+      -6.91
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      9,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.25,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      7.95
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      7.95
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 66552
+    },
+    {
+     "cena": 1,
+     "troca_m": 165.4,
+     "triangulos": 35798
+    },
+    {
+     "cena": 2,
+     "troca_m": 413.4,
+     "triangulos": 14819
+    }
+   ],
+   "andares": 24,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -18.5,
+     "z": 11.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -16,
+     "z": 11.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 15
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -18.5,
+     "y": 0.1,
+     "z": 15
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -20.9,
+      4.3500000000000005,
+      13.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      20.9,
+      4.3500000000000005,
+      13.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      10.5
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      6.95
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 8256108,
+   "bytes": 2070736
+  },
+  "br3_res_jardins_terracos": {
+   "id": "br3_res_jardins_terracos",
+   "ordem": 25,
+   "nome": "Residencial Jardins dos Terraços",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "terrace_gardens"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_jardins_terracos.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_jardins_terracos.glb",
+   "lote_m": [
+    31,
+    27
+   ],
+   "area_m": [
+    31,
+    27
+   ],
+   "altura_m": 76.48,
+   "dim_m": [
+    31,
+    76.48,
+    27
+   ],
+   "limites": {
+    "min": [
+     -15.5,
+     -0.18000000715255737,
+     -13.5
+    ],
+    "max": [
+     15.5,
+     76.30000305175781,
+     13.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      12.3,
+      1.35,
+      10.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      16.8,
+      -2.5
+     ],
+     "h": [
+      10.54,
+      12.4,
+      7.425
+     ]
+    },
+    {
+     "c": [
+      -7.589,
+      2.2,
+      2.697
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -7.589,
+      2.2,
+      -7.697
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.589,
+      2.2,
+      2.697
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.589,
+      2.2,
+      -7.697
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      -0.7,
+      41.6,
+      -3.05
+     ],
+     "h": [
+      8.854,
+      12.4,
+      6.534
+     ]
+    },
+    {
+     "c": [
+      -1.4,
+      63.3,
+      -3.6
+     ],
+     "h": [
+      7.167,
+      9.3,
+      5.643
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      7.125
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      7.125
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 50196
+    },
+    {
+     "cena": 1,
+     "troca_m": 153,
+     "triangulos": 26179
+    },
+    {
+     "cena": 2,
+     "troca_m": 382.4,
+     "triangulos": 10378
+    }
+   ],
+   "andares": 22,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -11.5,
+     "z": 9.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -9,
+     "z": 9.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 13.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -11.5,
+     "y": 0.1,
+     "z": 13.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -13.9,
+      4.3500000000000005,
+      12.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      13.9,
+      4.3500000000000005,
+      12.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      9.45
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      6.125000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 5965096,
+   "bytes": 1579097
+  },
+  "br3_res_parque_trio": {
+   "id": "br3_res_parque_trio",
+   "ordem": 26,
+   "nome": "Conjunto Parque Trio",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "three_towers"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_parque_trio.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_parque_trio.glb",
+   "lote_m": [
+    56,
+    40
+   ],
+   "area_m": [
+    56,
+    40
+   ],
+   "altura_m": 70.28,
+   "dim_m": [
+    56,
+    70.28,
+    40
+   ],
+   "limites": {
+    "min": [
+     -28,
+     -0.18000000715255737,
+     -20
+    ],
+    "max": [
+     28,
+     70.0999984741211,
+     20
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      24.8,
+      1.35,
+      16.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      -15.68,
+      35.4,
+      -2.5
+     ],
+     "h": [
+      6.16,
+      31,
+      7.8
+     ]
+    },
+    {
+     "c": [
+      -20.115,
+      2.2,
+      2.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -20.115,
+      2.2,
+      -7.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -11.245,
+      2.2,
+      2.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -11.245,
+      2.2,
+      -7.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -15.68,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.464,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      30.75,
+      -7.5
+     ],
+     "h": [
+      6.16,
+      26.35,
+      7.8
+     ]
+    },
+    {
+     "c": [
+      -4.435,
+      2.2,
+      -2.04
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.435,
+      2.2,
+      -12.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.435,
+      2.2,
+      -2.04
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.435,
+      2.2,
+      -12.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -7.5
+     ],
+     "h": [
+      2.464,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      15.68,
+      26.1,
+      -2.5
+     ],
+     "h": [
+      6.16,
+      21.7,
+      7.8
+     ]
+    },
+    {
+     "c": [
+      11.245,
+      2.2,
+      2.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      11.245,
+      2.2,
+      -7.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      20.115,
+      2.2,
+      2.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      20.115,
+      2.2,
+      -7.96
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      15.68,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.464,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      10.7
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      10.7
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 82704
+    },
+    {
+     "cena": 1,
+     "troca_m": 140.6,
+     "triangulos": 45006
+    },
+    {
+     "cena": 2,
+     "troca_m": 351.4,
+     "triangulos": 19018
+    }
+   ],
+   "andares": 20,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -24,
+     "z": 16.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -21.5,
+     "z": 16.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 20
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -24,
+     "y": 0.1,
+     "z": 20
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -26.4,
+      4.3500000000000005,
+      18.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      26.4,
+      4.3500000000000005,
+      18.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      14
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      9.7
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 10746140,
+   "bytes": 2611970
+  },
+  "br3_res_portico_jardim": {
+   "id": "br3_res_portico_jardim",
+   "ordem": 27,
+   "nome": "Residencial Pórtico Jardim",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "framed_tower",
+    "sacadas"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_portico_jardim.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_portico_jardim.glb",
+   "lote_m": [
+    29,
+    25
+   ],
+   "area_m": [
+    29,
+    25
+   ],
+   "altura_m": 101.28,
+   "dim_m": [
+    29,
+    101.28,
+    25
+   ],
+   "limites": {
+    "min": [
+     -14.5,
+     -0.18000000715255737,
+     -12.5
+    ],
+    "max": [
+     14.5,
+     101.0999984741211,
+     12.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      11.3,
+      1.35,
+      9.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      50.9,
+      -2.5
+     ],
+     "h": [
+      9.86,
+      46.5,
+      6.875
+     ]
+    },
+    {
+     "c": [
+      -7.099,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -7.099,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.099,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.099,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      -10.21,
+      48.7,
+      4.875
+     ],
+     "h": [
+      0.35,
+      48.7,
+      0.5
+     ]
+    },
+    {
+     "c": [
+      10.21,
+      48.7,
+      4.875
+     ],
+     "h": [
+      0.35,
+      48.7,
+      0.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      98.7,
+      4.875
+     ],
+     "h": [
+      10.56,
+      1.3,
+      0.5
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 60800
+    },
+    {
+     "cena": 1,
+     "troca_m": 202.6,
+     "triangulos": 32377
+    },
+    {
+     "cena": 2,
+     "troca_m": 506.4,
+     "triangulos": 12324
+    }
+   ],
+   "andares": 30,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -10.5,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -8,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 12.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -10.5,
+     "y": 0.1,
+     "z": 12.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -12.9,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      12.9,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      8.75
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      5.575000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 7758820,
+   "bytes": 1964050
+  },
+  "br3_res_varandas_tropicais": {
+   "id": "br3_res_varandas_tropicais",
+   "ordem": 28,
+   "nome": "Residencial Varandas Tropicais",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "staggered_balconies"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_varandas_tropicais.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_varandas_tropicais.glb",
+   "lote_m": [
+    30,
+    25
+   ],
+   "area_m": [
+    30,
+    25
+   ],
+   "altura_m": 82.68,
+   "dim_m": [
+    30,
+    82.68,
+    25
+   ],
+   "limites": {
+    "min": [
+     -15,
+     -0.18000000715255737,
+     -12.5
+    ],
+    "max": [
+     15,
+     82.5,
+     12.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      11.8,
+      1.35,
+      9.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      41.6,
+      -2.5
+     ],
+     "h": [
+      10.2,
+      37.2,
+      6.875
+     ]
+    },
+    {
+     "c": [
+      -7.344,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -7.344,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.344,
+      2.2,
+      2.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.344,
+      2.2,
+      -7.313
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      6.575
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 52804
+    },
+    {
+     "cena": 1,
+     "troca_m": 165.4,
+     "triangulos": 27762
+    },
+    {
+     "cena": 2,
+     "troca_m": 413.4,
+     "triangulos": 10747
+    }
+   ],
+   "andares": 24,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -11,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -8.5,
+     "z": 8.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 12.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -11,
+     "y": 0.1,
+     "z": 12.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -13.4,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      13.4,
+      4.3500000000000005,
+      11.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      8.75
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      5.575000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 6553204,
+   "bytes": 1704605
+  },
+  "br3_res_vila_vertical_alta": {
+   "id": "br3_res_vila_vertical_alta",
+   "ordem": 29,
+   "nome": "Residencial Vila Vertical",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "stacked_village"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_vila_vertical_alta.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_vila_vertical_alta.glb",
+   "lote_m": [
+    40,
+    31
+   ],
+   "area_m": [
+    40,
+    31
+   ],
+   "altura_m": 57.88,
+   "dim_m": [
+    40,
+    57.88,
+    31
+   ],
+   "limites": {
+    "min": [
+     -20,
+     -0.18000000715255737,
+     -15.5
+    ],
+    "max": [
+     20,
+     57.70000076293945,
+     15.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      16.8,
+      1.35,
+      12.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      -7.344,
+      29.2,
+      -3.5
+     ],
+     "h": [
+      5.848,
+      24.8,
+      5.456
+     ]
+    },
+    {
+     "c": [
+      -11.555,
+      2.2,
+      0.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -11.555,
+      2.2,
+      -7.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -3.133,
+      2.2,
+      0.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -3.133,
+      2.2,
+      -7.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -7.344,
+      2.2,
+      -3.5
+     ],
+     "h": [
+      2.339,
+      2.2,
+      2.455
+     ]
+    },
+    {
+     "c": [
+      7.344,
+      24.55,
+      -3.5
+     ],
+     "h": [
+      5.848,
+      20.15,
+      5.456
+     ]
+    },
+    {
+     "c": [
+      3.133,
+      2.2,
+      0.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      3.133,
+      2.2,
+      -7.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      11.555,
+      2.2,
+      0.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      11.555,
+      2.2,
+      -7.319
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.344,
+      2.2,
+      -3.5
+     ],
+     "h": [
+      2.339,
+      2.2,
+      2.455
+     ]
+    },
+    {
+     "c": [
+      0,
+      19.9,
+      2.615
+     ],
+     "h": [
+      5.848,
+      15.5,
+      5.456
+     ]
+    },
+    {
+     "c": [
+      -4.211,
+      2.2,
+      6.434
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.211,
+      2.2,
+      -1.204
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.211,
+      2.2,
+      6.434
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.211,
+      2.2,
+      -1.204
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      2.615
+     ],
+     "h": [
+      2.339,
+      2.2,
+      2.455
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      8.225
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      8.225
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 55236
+    },
+    {
+     "cena": 1,
+     "troca_m": 115.8,
+     "triangulos": 28444
+    },
+    {
+     "cena": 2,
+     "troca_m": 289.4,
+     "triangulos": 11677
+    }
+   ],
+   "andares": 16,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -16,
+     "z": 11.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -13.5,
+     "z": 11.7,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 15.5
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -16,
+     "y": 0.1,
+     "z": 15.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -18.4,
+      4.3500000000000005,
+      14.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      18.4,
+      4.3500000000000005,
+      14.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      10.85
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      7.2250000000000005
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 6956092,
+   "bytes": 1921973
+  },
+  "res_alta_01_torre_doze": {
+   "id": "res_alta_01_torre_doze",
+   "ordem": 30,
+   "nome": "Torre residencial de doze pavimentos",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "12_pavimentos",
+    "torre",
+    "varandas"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/res_alta_01_torre_doze.json",
+   "arquivo_pack": "models/residencial_alta/res_alta_01_torre_doze.glb",
+   "lote_m": [
+    28,
+    32
+   ],
+   "area_m": [
+    28,
+    32
+   ],
+   "altura_m": 44.54,
+   "dim_m": [
+    28,
+    44.54,
+    32
+   ],
+   "limites": {
+    "min": [
+     -14,
+     -0.18000000715255737,
+     -16
+    ],
+    "max": [
+     14,
+     44.36000061035156,
+     16
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      -3.05,
+      1.47,
+      6.2
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      3.05,
+      1.47,
+      6.2
+     ],
+     "h": [
+      0.135,
+      1.4,
+      0.135
+     ]
+    },
+    {
+     "c": [
+      0,
+      20.25,
+      -3
+     ],
+     "h": [
+      9.25,
+      20.25,
+      7.75
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 60272
+    },
+    {
+     "cena": 1,
+     "troca_m": 89.1,
+     "triangulos": 30127
+    },
+    {
+     "cena": 2,
+     "troca_m": 222.7,
+     "triangulos": 12710
+    }
+   ],
+   "andares": 13,
+   "moradias": 24,
+   "vagas": [
+    {
+     "x": -11.65,
+     "z": 5.12,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": 11.65,
+     "z": 5.12,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 6.25
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -5.92,
+     "y": 0.1,
+     "z": 16
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1,
+      1.96,
+      5.11
+     ],
+     "cor": [
+      1,
+      0.78,
+      0.49
+     ],
+     "alcance": 4.5,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 7471720,
+   "bytes": 2394354
+  },
+  "br3_res_agulha_urbana": {
+   "id": "br3_res_agulha_urbana",
+   "ordem": 31,
+   "nome": "Residencial Agulha Urbana",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "slender_residential"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_agulha_urbana.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_agulha_urbana.glb",
+   "lote_m": [
+    24,
+    23
+   ],
+   "area_m": [
+    24,
+    23
+   ],
+   "altura_m": 114.21,
+   "dim_m": [
+    24,
+    114.21,
+    23
+   ],
+   "limites": {
+    "min": [
+     -12,
+     -0.18000000715255737,
+     -11.5
+    ],
+    "max": [
+     12,
+     114.02999877929688,
+     11.5
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      8.8,
+      1.35,
+      8.4
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      57.1,
+      -2.5
+     ],
+     "h": [
+      6.446,
+      52.7,
+      5.503
+     ]
+    },
+    {
+     "c": [
+      -4.641,
+      2.2,
+      1.352
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.641,
+      2.2,
+      -6.352
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.641,
+      2.2,
+      1.352
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.641,
+      2.2,
+      -6.352
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.476
+     ]
+    },
+    {
+     "c": [
+      -6.365,
+      111.8,
+      -2.5
+     ],
+     "h": [
+      0.19,
+      2,
+      5.503
+     ]
+    },
+    {
+     "c": [
+      6.365,
+      111.8,
+      -2.5
+     ],
+     "h": [
+      0.19,
+      2,
+      5.503
+     ]
+    },
+    {
+     "c": [
+      -3.917,
+      1.75,
+      6.025
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      3.917,
+      1.75,
+      6.025
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 46624
+    },
+    {
+     "cena": 1,
+     "troca_m": 228.4,
+     "triangulos": 24290
+    },
+    {
+     "cena": 2,
+     "troca_m": 571,
+     "triangulos": 9015
+    }
+   ],
+   "andares": 34,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 11.5
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -10.4,
+      4.3500000000000005,
+      10.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      10.4,
+      4.3500000000000005,
+      10.15
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      8.049999999999999
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      5.025
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 5939300,
+   "bytes": 1520592
+  },
+  "br3_res_atlantida_deco": {
+   "id": "br3_res_atlantida_deco",
+   "ordem": 32,
+   "nome": "Edifício Atlântida Déco",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "art_deco",
+    "brasil",
+    "dia_noite",
+    "sacadas"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_atlantida_deco.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_atlantida_deco.glb",
+   "lote_m": [
+    25,
+    22
+   ],
+   "area_m": [
+    25,
+    22
+   ],
+   "altura_m": 70.28,
+   "dim_m": [
+    25,
+    70.28,
+    22
+   ],
+   "limites": {
+    "min": [
+     -12.5,
+     -0.18000000715255737,
+     -11
+    ],
+    "max": [
+     12.5,
+     70.0999984741211,
+     11
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      9.3,
+      1.35,
+      7.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      24.55,
+      -2.5
+     ],
+     "h": [
+      8.5,
+      20.15,
+      6.05
+     ]
+    },
+    {
+     "c": [
+      -6.12,
+      2.2,
+      1.735
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -6.12,
+      2.2,
+      -6.735
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      6.12,
+      2.2,
+      1.735
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      6.12,
+      2.2,
+      -6.735
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      50.9,
+      -2.5
+     ],
+     "h": [
+      7.14,
+      6.2,
+      5.445
+     ]
+    },
+    {
+     "c": [
+      0,
+      61.75,
+      -2.5
+     ],
+     "h": [
+      5.78,
+      4.65,
+      4.84
+     ]
+    },
+    {
+     "c": [
+      0,
+      66.85,
+      -2.5
+     ],
+     "h": [
+      2.975,
+      0.325,
+      2.42
+     ]
+    },
+    {
+     "c": [
+      0,
+      67.4,
+      -2.5
+     ],
+     "h": [
+      2.575,
+      0.325,
+      2.17
+     ]
+    },
+    {
+     "c": [
+      0,
+      67.95,
+      -2.5
+     ],
+     "h": [
+      2.175,
+      0.325,
+      1.92
+     ]
+    },
+    {
+     "c": [
+      -4.08,
+      1.75,
+      5.75
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.08,
+      1.75,
+      5.75
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 30560
+    },
+    {
+     "cena": 1,
+     "troca_m": 140.6,
+     "triangulos": 15776
+    },
+    {
+     "cena": 2,
+     "troca_m": 351.4,
+     "triangulos": 6250
+    }
+   ],
+   "andares": 20,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 11
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -10.9,
+      4.3500000000000005,
+      9.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      10.9,
+      4.3500000000000005,
+      9.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      7.699999999999999
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      4.750000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 3757036,
+   "bytes": 991534
+  },
+  "br3_res_lamina_pilotis": {
+   "id": "br3_res_lamina_pilotis",
+   "ordem": 33,
+   "nome": "Residencial Lâmina sobre Pilotis",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "slab_pilotis"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_lamina_pilotis.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_lamina_pilotis.glb",
+   "lote_m": [
+    42,
+    22
+   ],
+   "area_m": [
+    42,
+    22
+   ],
+   "altura_m": 64.88,
+   "dim_m": [
+    42,
+    64.88,
+    22
+   ],
+   "limites": {
+    "min": [
+     -21,
+     -0.18000000715255737,
+     -11
+    ],
+    "max": [
+     21,
+     64.69999694824219,
+     11
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      17.8,
+      1.35,
+      7.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      33.1,
+      -2.5
+     ],
+     "h": [
+      17.22,
+      27.9,
+      5.06
+     ]
+    },
+    {
+     "c": [
+      -12.398,
+      2.6,
+      1.042
+     ],
+     "h": [
+      0.325,
+      2.6,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -12.398,
+      2.6,
+      -6.042
+     ],
+     "h": [
+      0.325,
+      2.6,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      12.398,
+      2.6,
+      1.042
+     ],
+     "h": [
+      0.325,
+      2.6,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      12.398,
+      2.6,
+      -6.042
+     ],
+     "h": [
+      0.325,
+      2.6,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.6,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.6,
+      2.277
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      4.76
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      4.76
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 41844
+    },
+    {
+     "cena": 1,
+     "troca_m": 129.8,
+     "triangulos": 22089
+    },
+    {
+     "cena": 2,
+     "troca_m": 324.4,
+     "triangulos": 8747
+    }
+   ],
+   "andares": 18,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -17,
+     "z": 7.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -14.5,
+     "z": 7.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 11
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -17,
+     "y": 0.1,
+     "z": 11
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -19.4,
+      4.3500000000000005,
+      9.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      19.4,
+      4.3500000000000005,
+      9.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      7.699999999999999
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      3.7600000000000007
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 5137288,
+   "bytes": 1381380
+  },
+  "br3_res_ondas_copacabana": {
+   "id": "br3_res_ondas_copacabana",
+   "ordem": 34,
+   "nome": "Residencial Ondas de Copacabana",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "dia_noite",
+    "sacadas",
+    "wave_balconies"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_ondas_copacabana.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_ondas_copacabana.glb",
+   "lote_m": [
+    24,
+    24
+   ],
+   "area_m": [
+    24,
+    24
+   ],
+   "altura_m": 84.58,
+   "dim_m": [
+    24,
+    84.58,
+    24
+   ],
+   "limites": {
+    "min": [
+     -12,
+     -0.18000000715255737,
+     -12
+    ],
+    "max": [
+     12,
+     84.4000015258789,
+     12
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      8.8,
+      1.35,
+      8.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      43.15,
+      -1.85
+     ],
+     "h": [
+      7.853,
+      38.75,
+      6.468
+     ]
+    },
+    {
+     "c": [
+      6.29,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.714,
+      2.2,
+      -6.517
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -7.271
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.714,
+      2.2,
+      -6.517
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -6.29,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.181,
+      2.2,
+      0.984
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      3.337
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.181,
+      2.2,
+      0.984
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      83.2,
+      -2.5
+     ],
+     "h": [
+      2,
+      1.2,
+      2
+     ]
+    },
+    {
+     "c": [
+      0,
+      43.15,
+      -8.572
+     ],
+     "h": [
+      2.2,
+      38.75,
+      1
+     ]
+    },
+    {
+     "c": [
+      -3.917,
+      1.75,
+      6.3
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      3.917,
+      1.75,
+      6.3
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 33608
+    },
+    {
+     "cena": 1,
+     "troca_m": 169.2,
+     "triangulos": 18969
+    },
+    {
+     "cena": 2,
+     "troca_m": 422.9,
+     "triangulos": 14369
+    }
+   ],
+   "andares": 25,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 12
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -10.4,
+      4.3500000000000005,
+      10.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      10.4,
+      4.3500000000000005,
+      10.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      8.399999999999999
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      5.300000000000001
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 4136916,
+   "bytes": 981382
+  },
+  "br3_res_rotunda_mar": {
+   "id": "br3_res_rotunda_mar",
+   "ordem": 35,
+   "nome": "Residencial Rotunda do Mar",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "alta_densidade",
+    "brasil",
+    "circular",
+    "dia_noite",
+    "sacadas"
+   ],
+   "novo": true,
+   "arquivo": "models/residencial_alta/br3_res_rotunda_mar.json",
+   "arquivo_pack": "models/residencial_alta/br3_res_rotunda_mar.glb",
+   "lote_m": [
+    30,
+    30
+   ],
+   "area_m": [
+    30,
+    30
+   ],
+   "altura_m": 93.88,
+   "dim_m": [
+    30,
+    93.88,
+    30
+   ],
+   "limites": {
+    "min": [
+     -15,
+     -0.18000000715255737,
+     -15
+    ],
+    "max": [
+     15,
+     93.69999694824219,
+     15
+    ]
+   },
+   "colisao": [
+    {
+     "c": [
+      11.8,
+      1.35,
+      11.9
+     ],
+     "h": [
+      1.55,
+      1.3,
+      1.35
+     ]
+    },
+    {
+     "c": [
+      0,
+      47.8,
+      -2.5
+     ],
+     "h": [
+      9.384,
+      43.4,
+      9.384
+     ]
+    },
+    {
+     "c": [
+      7.695,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      6.016,
+      2.2,
+      -7.298
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      1.712,
+      2.2,
+      -10.002
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -3.339,
+      2.2,
+      -9.433
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -6.933,
+      2.2,
+      -5.839
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -7.502,
+      2.2,
+      -0.788
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      -4.798,
+      2.2,
+      3.516
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      5.195
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      4.798,
+      2.2,
+      3.516
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      7.502,
+      2.2,
+      -0.788
+     ],
+     "h": [
+      0.325,
+      2.2,
+      0.325
+     ]
+    },
+    {
+     "c": [
+      0,
+      2.2,
+      -2.5
+     ],
+     "h": [
+      2.5,
+      2.2,
+      2.5
+     ]
+    },
+    {
+     "c": [
+      0,
+      92.5,
+      -2.5
+     ],
+     "h": [
+      2,
+      1.2,
+      2
+     ]
+    },
+    {
+     "c": [
+      -4.5,
+      1.75,
+      7.95
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    },
+    {
+     "c": [
+      4.5,
+      1.75,
+      7.95
+     ],
+     "h": [
+      0.12,
+      1.75,
+      0.12
+     ]
+    }
+   ],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 37864
+    },
+    {
+     "cena": 1,
+     "troca_m": 187.8,
+     "triangulos": 22430
+    },
+    {
+     "cena": 2,
+     "troca_m": 469.4,
+     "triangulos": 15512
+    }
+   ],
+   "andares": 28,
+   "moradias": null,
+   "vagas": [
+    {
+     "x": -11,
+     "z": 11.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    },
+    {
+     "x": -8.5,
+     "z": 11.2,
+     "larg": 2.5,
+     "comp": 4.8,
+     "yaw": 0
+    }
+   ],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0.1,
+     "z": 15
+    },
+    {
+     "papel": "vehicle_entry",
+     "x": -11,
+     "y": 0.1,
+     "z": 15
+    }
+   ],
+   "emissivos": {
+    "lamp_warm": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.66,
+      0.3
+     ],
+     "noite": 3.5,
+     "dia": 0
+    },
+    "window_warm_0": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.7,
+     "dia": 0
+    },
+    "window_warm_1": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 1.19,
+     "dia": 0
+    },
+    "window_warm_2": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.68,
+     "dia": 0
+    },
+    "window_warm_3": {
+     "papel": "window",
+     "cor": [
+      1,
+      0.68,
+      0.34
+     ],
+     "noite": 0.34,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      -13.4,
+      4.3500000000000005,
+      13.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      13.4,
+      4.3500000000000005,
+      13.65
+     ],
+     "cor": [
+      1,
+      0.77,
+      0.46
+     ],
+     "alcance": 11,
+     "papel": "street"
+    },
+    {
+     "pos": [
+      0,
+      3.4,
+      10.5
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      0,
+      3.2,
+      6.95
+     ],
+     "cor": [
+      1,
+      0.75,
+      0.4
+     ],
+     "alcance": 6,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 4883608,
+   "bytes": 1293272
+  },
+  "leg_ipe_do_sol": {
+   "id": "leg_ipe_do_sol",
+   "ordem": 36,
+   "nome": "Ipê do Sol",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/leg_ipe_do_sol.json",
+   "arquivo_pack": "models/residencial_alta/leg_ipe_do_sol.glb",
+   "lote_m": [
+    32,
+    30
+   ],
+   "area_m": [
+    32,
+    30
+   ],
+   "altura_m": 68.17,
+   "dim_m": [
+    32,
+    68.17,
+    30
+   ],
+   "limites": {
+    "min": [
+     -16,
+     0,
+     -15
+    ],
+    "max": [
+     16,
+     68.16999816894531,
+     15
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 6064
+    },
+    {
+     "cena": 1,
+     "troca_m": 136.3,
+     "triangulos": 4014
+    },
+    {
+     "cena": 2,
+     "troca_m": 340.8,
+     "triangulos": 2830
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0,
+     "z": 11.04
+    }
+   ],
+   "emissivos": {
+    "LUZ_Fachada.002": {
+     "papel": "facade",
+     "cor": [
+      1,
+      1,
+      1
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Letra.002": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.8600000143051147,
+      0.6100000143051147
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Loja.002": {
+     "papel": "facade",
+     "cor": [
+      1,
+      1,
+      1
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Arandela.009": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.7200000286102295,
+      0.3700000047683716
+     ],
+     "noite": 3,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.1399999856948853,
+      2.180000066757202,
+      11.260000228881836
+     ],
+     "cor": [
+      1,
+      0.7400000095367432,
+      0.47999998927116394
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      -14.979999542236328,
+      3.130000114440918,
+      14
+     ],
+     "cor": [
+      1,
+      0.8100000023841858,
+      0.550000011920929
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 738452,
+   "bytes": 262287
+  },
+  "leg_jacaranda": {
+   "id": "leg_jacaranda",
+   "ordem": 37,
+   "nome": "Jacarandá",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/leg_jacaranda.json",
+   "arquivo_pack": "models/residencial_alta/leg_jacaranda.glb",
+   "lote_m": [
+    30,
+    28
+   ],
+   "area_m": [
+    30,
+    28
+   ],
+   "altura_m": 55.37,
+   "dim_m": [
+    30,
+    55.37,
+    28
+   ],
+   "limites": {
+    "min": [
+     -15,
+     0,
+     -14
+    ],
+    "max": [
+     15,
+     55.369998931884766,
+     14
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 4822
+    },
+    {
+     "cena": 1,
+     "troca_m": 110.7,
+     "triangulos": 3131
+    },
+    {
+     "cena": 2,
+     "troca_m": 276.8,
+     "triangulos": 2155
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0,
+     "z": 10.04
+    }
+   ],
+   "emissivos": {
+    "LUZ_Fachada": {
+     "papel": "facade",
+     "cor": [
+      1,
+      1,
+      1
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Letra": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.8600000143051147,
+      0.6100000143051147
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Loja": {
+     "papel": "facade",
+     "cor": [
+      1,
+      1,
+      1
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Arandela.007": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.7200000286102295,
+      0.3700000047683716
+     ],
+     "noite": 3,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.1399999856948853,
+      2.180000066757202,
+      10.260000228881836
+     ],
+     "cor": [
+      1,
+      0.7400000095367432,
+      0.47999998927116394
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      -13.979999542236328,
+      3.130000114440918,
+      13
+     ],
+     "cor": [
+      1,
+      0.8100000023841858,
+      0.550000011920929
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 603936,
+   "bytes": 209195
+  },
+  "leg_mare_alta": {
+   "id": "leg_mare_alta",
+   "ordem": 38,
+   "nome": "Torre Maré Alta — original",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/leg_mare_alta.json",
+   "arquivo_pack": "models/residencial_alta/leg_mare_alta.glb",
+   "lote_m": [
+    36,
+    28
+   ],
+   "area_m": [
+    36,
+    28
+   ],
+   "altura_m": 76.13,
+   "dim_m": [
+    36,
+    76.13,
+    28
+   ],
+   "limites": {
+    "min": [
+     -18,
+     0,
+     -14
+    ],
+    "max": [
+     18,
+     76.125,
+     14
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 31546
+    },
+    {
+     "cena": 1,
+     "troca_m": 152.3,
+     "triangulos": 15136
+    },
+    {
+     "cena": 2,
+     "troca_m": 380.6,
+     "triangulos": 5670
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [],
+   "emissivos": {},
+   "luzes": [],
+   "bytes_original": 3771356,
+   "bytes": 1077255
+  },
+  "leg_vila_aurora": {
+   "id": "leg_vila_aurora",
+   "ordem": 39,
+   "nome": "Vila Aurora",
+   "categoria": "residencial_alta",
+   "densidade": "high",
+   "tags": [
+    "acervo_recuperado",
+    "brasileiro",
+    "original_preservado"
+   ],
+   "novo": false,
+   "arquivo": "models/residencial_alta/leg_vila_aurora.json",
+   "arquivo_pack": "models/residencial_alta/leg_vila_aurora.glb",
+   "lote_m": [
+    36,
+    32
+   ],
+   "area_m": [
+    36,
+    32
+   ],
+   "altura_m": 55.37,
+   "dim_m": [
+    36,
+    55.37,
+    32
+   ],
+   "limites": {
+    "min": [
+     -18,
+     0,
+     -16
+    ],
+    "max": [
+     18,
+     55.369998931884766,
+     16
+    ]
+   },
+   "colisao": [],
+   "lods": [
+    {
+     "cena": 0,
+     "troca_m": 0,
+     "triangulos": 6560
+    },
+    {
+     "cena": 1,
+     "troca_m": 110.7,
+     "triangulos": 4152
+    },
+    {
+     "cena": 2,
+     "troca_m": 276.8,
+     "triangulos": 2759
+    }
+   ],
+   "andares": null,
+   "moradias": null,
+   "vagas": [],
+   "ancoras": [
+    {
+     "papel": "entrance",
+     "x": 0,
+     "y": 0,
+     "z": 12.04
+    }
+   ],
+   "emissivos": {
+    "LUZ_Fachada.001": {
+     "papel": "facade",
+     "cor": [
+      1,
+      1,
+      1
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Loja.001": {
+     "papel": "facade",
+     "cor": [
+      1,
+      1,
+      1
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Arandela.008": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.7200000286102295,
+      0.3700000047683716
+     ],
+     "noite": 3,
+     "dia": 0
+    },
+    "LUZ_Letra.001": {
+     "papel": "facade",
+     "cor": [
+      1,
+      0.8600000143051147,
+      0.6100000143051147
+     ],
+     "noite": 3,
+     "dia": 0
+    }
+   },
+   "luzes": [
+    {
+     "pos": [
+      1.1399999856948853,
+      2.180000066757202,
+      12.260000228881836
+     ],
+     "cor": [
+      1,
+      0.7400000095367432,
+      0.47999998927116394
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    },
+    {
+     "pos": [
+      -16.979999542236328,
+      3.130000114440918,
+      15
+     ],
+     "cor": [
+      1,
+      0.8100000023841858,
+      0.550000011920929
+     ],
+     "alcance": 9,
+     "papel": "facade"
+    }
+   ],
+   "bytes_original": 794188,
+   "bytes": 272945
+  }
+ }
+}

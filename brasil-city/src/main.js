@@ -84,3 +84,6 @@ import { Luzes } from './env/luzes.js';
 import { Props } from './env/props.js';
 import { U as UNI } from './engine/materials.js';
 Object.assign(window.__bc, { Luzes, Props, U: UNI });
+import { Criatto as CriattoMod } from './buildings/criatto.js';
+import { BRender as BRenderMod } from './buildings/buildings.js';
+Object.assign(window.__bc, { Criatto: CriattoMod, BRender: BRenderMod });

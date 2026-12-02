@@ -9,6 +9,7 @@ import { makeBuildingMaterial } from '../engine/materials.js';
 import { roadAccessDir, accessTile } from '../roads/roads.js';
 import { Bus, hash1 } from '../core/util.js';
 import { caminhoCano, Captacao } from '../env/captacao.js';
+import { Criatto } from './criatto.js';
 Captacao._MB = MODEL_BY_ID;
 // (os prédios prontos do Kenney saíram: as fachadas agora são modeladas em arq.js)
 export function glbOf() { return null; }
@@ -201,6 +202,8 @@ export const BRender = {
     for (const g of this.groups.values()) g.dispose();
     for (const g of this.lodGroups.values()) g.dispose();
     this.groups.clear(); this.lodGroups.clear(); this.dirty = true;
+    Criatto.limpa();
+    Criatto.aoCarregar = () => { this.dirty = true; this.lastSort = -1; };
   },
   dirtyBld() { this.dirty = true; },
   // destaque: 1 = vermelho (vai ser demolida), 2 = azul (selecionada)
@@ -224,12 +227,23 @@ export const BRender = {
     if (!force && (now - this.lastSort < (this.dirty ? 0.2 : 0.5))) return;
     this.lastSort = now; this.dirty = false;
     const drawD2 = this.settings.drawDist ** 2, lodD2 = this.settings.lodDist ** 2;
-    const lists = new Map(), lodLists = new Map();
+    const lists = new Map(), lodLists = new Map(), crLists = new Map();
+    const kq = Math.max(0.6, this.settings.lodDist / 650);
     for (const b of G.buildings.values()) {
       const dx = b.wx - camPos.x, dz = b.wz - camPos.z, dy = (b.y - camPos.y);
       const d2 = dx * dx + dz * dz + dy * dy * 0.3;
       if (d2 > drawD2) continue;
       const model = MODEL_BY_ID(b.m);
+      // prédio pronto do pack Criatto: desenhado pelo módulo próprio quando o arquivo já carregou
+      if (model.criatto) {
+        if (Criatto.pronto(model.criatto)) {
+          const k = model.criatto + '#' + Criatto.nivel(b, model.criatto, Math.sqrt(d2), kq);
+          let l = crLists.get(k); if (!l) { l = { model, items: [] }; crLists.set(k, l); }
+          l.items.push(b);
+          continue;
+        }
+        Criatto.pede(model.criatto);
+      }
       const key = model.id * 4 + b.variant;
       // histerese: quem já está simplificado só volta ao detalhado 15% mais perto (sem "pipocar")
       const k2 = b._lod ? 0.72 : 1;
@@ -265,7 +279,8 @@ export const BRender = {
     };
     for (const l of lists.values()) write(l, false);
     for (const l of lodLists.values()) write(l, true);
-    this.meshes = [...this.groups.values(), ...this.lodGroups.values()].map((g) => g.mesh).filter((m) => m.count > 0);
+    Criatto.escreve(this.scene, crLists, this.hl, this.settings.shadows, { OBRA: ST_OBRA, RUINA: ST_RUINA, ABAND: ST_ABAND, FOGO: ST_FOGO });
+    this.meshes = [...this.groups.values(), ...this.lodGroups.values()].map((g) => g.mesh).filter((m) => m.count > 0).concat(Criatto.meshes);
   },
   // Clique numa construção (raio contra as instâncias visíveis)
   pick(raycaster) {

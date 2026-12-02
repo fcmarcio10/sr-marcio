@@ -115,6 +115,13 @@ Prédios e veículos são modelados pelo próprio jogo:
 - **Direção**: cada veículo segue a rota com o controlador Pure Pursuit num modelo de bicicleta (esterço
   progressivo, as rodas da frente viram, a carroceria inclina na curva e afunda na freada).
 
+## Prédios do pack Criatto Brasil V3
+
+- 40 prédios residenciais prontos do pack (13 de média e 27 de alta densidade) nascem sozinhos nas zonas residenciais média e alta, com texturas de verdade, 3 níveis de detalhe e janelas que acendem de noite.
+- Cada prédio é baixado só quando aparece na cidade; enquanto isso aparece o prédio desenhado pelo jogo.
+- Para preparar modelos novos do pack: `node tools/criatto-preparar.mjs <pasta Criatto_Brasil_V3> [...]` (grava em `public/criatto/` e atualiza `src/buildings/criatto_registro.json`).
+- Lista dos modelos e o que falta receber: `docs/criatto_registro.md`. Teste: `node tests/criatto.mjs`.
+
 ## Ruas e estacionamento
 
 Na aba Ruas há rua com vagas dos dois lados, com vagas de um lado, sem estacionamento, rua comercial (com

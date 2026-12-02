@@ -2,6 +2,7 @@
 // cat: casa | resid | com | corp | ind | pub | util | lazer
 // zonas: em quais zonas o modelo pode nascer sozinho. w = riqueza (1 popular, 2 médio, 3 alto padrão)
 import { TILE } from '../core/config.js';
+import CRIATTO from './criatto_registro.json';
 
 export const MODELS = [];
 const byKey = {};
@@ -224,6 +225,25 @@ LZ('edificio_garagem', 'Edifício-garagem', 2, 2, { t: 'lazer', tipo: 'estaciona
 LZ('estac_motos', 'Estacionamento de motos', 1, 1, { t: 'lazer', tipo: 'estacionamento2', layout: 'motos', semFundacao: true }, { tipo: 'estacionamento', vagas: 0, tarifa: 2, custo: 12000, manut: 30, grupo: 'Transporte' }, []);
 LZ('patio_caminhoes', 'Pátio de caminhões', 3, 2, { t: 'lazer', tipo: 'estacionamento2', layout: 'caminhoes', semFundacao: true }, { tipo: 'estacionamento', vagas: 0, tarifa: 15, custo: 90000, manut: 240, grupo: 'Transporte' }, []);
 
+// ===================== CRIATTO BRASIL V3 (modelos 3D prontos, sempre no fim do catálogo) =====================
+// Cada modelo do pack vira um item próprio, na ordem em que entrou no registro (ordem fixa: o número do
+// modelo fica salvo na cidade, então modelos de volumes novos sempre entram depois). O lote é o número de lotes de 16 m mais perto do tamanho real;
+// se o prédio for um pouco maior que o lote, ele é reduzido por igual (no máximo 18%) para caber.
+// Enquanto o arquivo 3D carrega, aparece o prédio desenhado pelo jogo (g) com o mesmo tamanho.
+for (const r of Object.values(CRIATTO.modelos).sort((a, b) => a.ordem - b.ordem)) {
+  const [fw, fd] = r.area_m;
+  const lote = (v) => { const n = Math.max(1, Math.round(v / TILE)); return (n * TILE - 1) / v >= 0.82 ? n : n + 1; };
+  const lw = lote(fw), ld = lote(fd);
+  const escala = Math.min(1, (lw * TILE - 1) / fw, (ld * TILE - 1) / fd);
+  const alta = r.densidade === 'high';
+  const fl = r.andares || Math.max(3, Math.round(r.altura_m / 3));
+  const riqueza = alta ? 3 : (r.altura_m < 15 ? 1 : 2);
+  const zonas = alta ? [3] : (r.altura_m > 20 ? [2, 3] : [2]);
+  M('resid', 'cr_' + r.id, r.nome.replace(' — original', ''), zonas, riqueza, lw, ld,
+    { t: 'predio', fl: Math.max(2, Math.round(r.altura_m * escala / 3)), bwk: Math.min(0.95, fw * escala / (lw * TILE)), bdk: Math.min(0.95, fd * escala / (ld * TILE)), sacadas: 'todas', muro: 'grade' },
+    { criatto: r.id, crEscala: +escala.toFixed(3), crAltura: r.altura_m * escala, crAndares: fl, hhReal: r.moradias || 0 });
+}
+
 // ---------- capacidades derivadas ----------
 for (const m of MODELS) {
   const g = m.g;
@@ -241,6 +261,11 @@ for (const m of MODELS) {
       const per = Math.max(2, Math.round(fp / (m.wealth === 3 ? 110 : m.wealth === 2 ? 75 : 55)));
       const mult = g.forma === 'H' ? 0.8 : g.forma === 'duas' ? 0.85 : 1;
       m.households = Math.round(per * g.fl * mult * (g.lojas ? 0.85 : 1));
+    }
+    // modelo pronto do pack: moradias informadas pelo pack; sem a informação, estimativa pela área e andares reais
+    if (m.criatto) {
+      const r = CRIATTO.modelos[m.criatto];
+      m.households = m.hhReal || Math.max(4, Math.round(r.area_m[0] * r.area_m[1] * m.crEscala * m.crEscala * 0.55 / (m.wealth === 3 ? 120 : 80) * m.crAndares));
     }
     if (m.jobsCom) { m.jobs = m.jobsCom; m.jobType = 'com'; }
   } else if (m.cat === 'com') {
@@ -281,6 +306,7 @@ for (const m of MODELS) {
   if (g.t === 'grande') m.height = (g.fh || 6) * (g.fl || 1) + 2;
   if (g.t === 'utilidade' || g.t === 'publico') m.height = 10;
   if (g.t === 'lazer') m.height = 2;
+  if (m.criatto) { m.height = m.crAltura; m.floors = m.crAndares; }
   // consumo de energia (kW) e água (m³/dia)
   const wk = [0, 1.6, 2.6, 4.2][m.wealth];
   m.kw = m.households * wk + m.jobs * (m.jobType === 'ind' ? 2.4 : m.jobType === 'off' ? 1.1 : 0.8);

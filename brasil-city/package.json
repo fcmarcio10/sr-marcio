@@ -13,6 +13,11 @@
     "three": "0.169.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "meshoptimizer": "^0.22.0",
+    "sharp": "^0.33.5",
     "vite": "5.4.10",
     "vite-plugin-singlefile": "2.0.3"
   }
