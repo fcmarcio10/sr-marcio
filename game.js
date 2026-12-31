@@ -1,3 +1,13 @@
+/* ============================ AJUSTES DE SENSAÇÃO DO JOGO ============================
+   Todos os valores fáceis de mexer ficam aqui. Mude o número, rode ./tools/build.sh e teste.
+   (preços, prêmios, prazos e velocidade máxima NÃO ficam aqui: são regras do jogo) */
+const AJUSTE = {
+  // 1) movimento liso: o desenho mostra o ponto certo ENTRE dois passos da física (some o tremor em telas de 75, 144 Hz...)
+  movimento: {
+    liso: true,      // false = como era antes (para comparar)
+    saltoMax: 40,    // andou mais que isso num passo só (reposicionar, trocar de lugar): aparece direto lá, sem deslizar
+  },
+};
 /* =====================================================================
    BR NIGHT DRIVE
    Jogo de exploração noturna top-down 2.5D — HTML5 Canvas + JS puro
@@ -15610,6 +15620,41 @@ function stepMenu(dt) {
   Particles.update(dt);
 }
 const STEP = 1 / 120;
+/* Movimento liso: a física anda em passos fixos de 1/120 s, mas a tela atualiza em outro ritmo (75, 144 Hz...). Sem isto, um
+   quadro mostrava 1 passo e o seguinte 2, e o carro tremia em relação à câmera. Aqui, só na hora da câmera e do desenho, cada
+   coisa fica no ponto certo entre o passo anterior e o atual; logo depois volta para a posição real (a física não muda). */
+const Liso = { n: 0, L: [], race: null, raceT: 0 };
+Liso.cada = function (f) {
+  if (player) f(player);
+  if (Game.state === 'menu') f(MenuCar);
+  for (const c of Traffic.cars) f(c);
+  for (const u of Police.units) f(u);
+  for (const a of Animals.list) if (nearView(a.x, a.y, 60)) f(a);
+};
+// antes de cada passo da física: guarda onde cada um estava
+Liso.guarda = function () {
+  const n = ++this.n;
+  this.cada((o) => { o._lx = o.x; o._ly = o.y; o._la = o.a; o._ln = n; });
+  this.race = Act.race; this.raceT = Act.race ? Act.race.t : 0;
+};
+// k = quanto já andou do passo (0 a 1)
+Liso.poe = function (k) {
+  const L = this.L, S = AJUSTE.movimento.saltoMax; L.length = 0;
+  if (!AJUSTE.movimento.liso) return;
+  this.cada((o) => {
+    if (o._ln !== this.n) return; // nasceu agora: não tem posição anterior
+    const dx = o.x - o._lx, dy = o.y - o._ly;
+    if (Math.abs(dx) > S || Math.abs(dy) > S) return;
+    L.push(o, o.x, o.y, o.a);
+    o.x = o._lx + dx * k; o.y = o._ly + dy * k; if (o.a !== undefined) o.a = o._la + angDiff(o._la, o.a) * k;
+  });
+  const R = Act.race; this.rt = null;
+  if (R && R === this.race) { this.rt = R.t; R.t = this.raceT + (R.t - this.raceT) * k; } // adversário do racha
+};
+Liso.tira = function () {
+  const L = this.L; for (let i = 0; i < L.length; i += 4) { L[i].x = L[i + 1]; L[i].y = L[i + 2]; L[i].a = L[i + 3]; } L.length = 0;
+  if (this.rt !== null && this.rt !== undefined && Act.race) Act.race.t = this.rt; this.rt = null;
+};
 let lastT = 0, accT = 0;
 let fpsGate = 0;
 function frame(now) {
@@ -15632,13 +15677,13 @@ function frame(now) {
   if (st === 'playing' || st === 'menu') {
     accT += dt;
     let n = 0;
-    while (accT >= STEP && n < 12) { if (st === 'playing') { if (!Game.carregando) stepPlay(STEP); } else stepMenu(STEP); accT -= STEP; n++; }
+    while (accT >= STEP && n < 12) { Liso.guarda(); if (st === 'playing') { if (!Game.carregando) stepPlay(STEP); } else stepMenu(STEP); accT -= STEP; n++; }
     if (n >= 12) accT = 0;
-    updateCamera(dt);
+    Liso.poe(accT / STEP); updateCamera(dt); Liso.tira();
     Apresenta.update(dt); // viagem da câmera até os lugares da missão
     updateFireflies(dt);
     Weather.update(dt); Agua.atualiza(dt); Dia.update();
-  } else accT = 0;
+  } // pausado: a sobra do passo fica guardada, para o carro não dar um pulinho ao pausar
   // enquanto a tela de carregar está na frente: tudo mudo (volume geral a zero); volta quando ela some
   if (AudioSys.ctx && AudioSys.master && frame.mudo !== !!Game.carregando) {
     frame.mudo = !!Game.carregando;
@@ -15649,7 +15694,7 @@ function frame(now) {
   if (!Game.carregando) { Ambiente.update(dt); PedVoz.update(); } // sons de ambiente por região; voz do pedestre
   Atropelo.update(dt); Embarque.update(dt); Colecao.update(dt); // voz do pedestre abaixando com a distância; atropelamento
   AudioSys.hornOn = Game.state === 'playing' && !!key.horn();
-  render();
+  Liso.poe(accT / STEP); render(); Liso.tira();
   updateHUD(dt);
   Teclas.update(dt);
   if (Screens.current === 'screen-garage') drawGaragePreview(dt);
