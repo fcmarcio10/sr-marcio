@@ -121,7 +121,7 @@ function renderChunk(cx, cy) {
   const cv = makeCanvas(CHUNK, CHUNK), g = cv.getContext('2d');
   const X = cx * CHUNK, Y = cy * CHUNK;
   CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
-  g.translate(-X, -Y);
+  g.translate(-X, -Y); if (Proc.on()) { g._pats = {}; Proc.bloco(g, X, Y); }
   g.fillStyle = pat(g, 'grass'); g.fillRect(X, Y, CHUNK, CHUNK);
   bakeGrid.query(X, Y, X + CHUNK - 1, Y + CHUNK - 1, _bq);
   _bq.sort((a, b) => a.z - b.z || a.o - b.o);
@@ -129,6 +129,7 @@ function renderChunk(cx, cy) {
     if (it.x1 < X || it.x0 > X + CHUNK || it.y1 < Y || it.y0 > Y + CHUNK) continue;
     try { it.fn(g); } catch (err) { console.warn('bake', err); }
   }
+  g._pats = null; // solta as texturas deste bloco (já estão pintadas nele)
   const ch = { cv, used: frameNo };
   chunks.set(cy * 1000 + cx, ch);
   if (chunks.size > maxChunks()) {
@@ -149,7 +150,8 @@ function drawGround(view, force) {
     else { ctx.fillStyle = '#16210f'; ctx.fillRect(cx * CHUNK, cy * CHUNK, CHUNK, CHUNK); }
   }
   if (budget > 0 && !force) {
-    // pré-carrega um anel ao redor da tela
+    // pré-carrega um anel ao redor da tela (um bloco por quadro: com textura procedural cada um custa o dobro)
+    if (Proc.on()) budget = Math.min(budget, 1);
     for (let cy = y0 - 1; cy <= y1 + 1 && budget > 0; cy++) for (let cx = x0 - 1; cx <= x1 + 1 && budget > 0; cx++) {
       if (cx < 0 || cy < 0 || cx * CHUNK >= WORLD_W || cy * CHUNK >= WORLD_H) continue;
       const ch = chunks.get(cy * 1000 + cx);
@@ -316,6 +318,7 @@ function roofSprite(b) {
       if (big && R() < 0.6) { g.strokeStyle = '#888'; g.lineWidth = 1.2; g.beginPath(); const ax = w - 14, ay = 14; occ.push([ax - 12, ay - 2, ax + 5, ay + 14]); g.moveTo(ax, ay); g.lineTo(ax - 10, ay + 12); g.moveTo(ax - 4, ay + 4); g.lineTo(ax + 3, ay + 8); g.stroke(); b.antenna = [ax, ay]; }
     }
   }
+  Proc.telhado(g, b, w, h);
   // detalhes de laje: antena parabólica e varal de roupas
   if (b.dish && w > 22 && h > 22) {
     const dx = R() < 0.5 ? 8 : w - 8, dy = R() < 0.5 ? h - 8 : 8;

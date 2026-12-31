@@ -313,7 +313,7 @@ async function boot() {
   $('hud-phone').addEventListener('click', () => { if (Game.state === 'playing' && !jogoTravado()) Phone.open('home'); });
   $('fps').classList.toggle('hidden', !Settings.showFps);
   prog(0.04, 'Preparando texturas…'); await tick();
-  buildPatterns(); buildLightSprites();
+  buildPatterns(); buildLightSprites(); if (Proc.on()) { for (const k in Proc.MAT) Proc.textura(k); Proc.sujeira(); }
   RNG = mulberry32(20261108);
   const steps = [
     [buildRoadGraph, 'Traçando ruas…'], [buildRiver, 'Enchendo o Rio Jururu…'], [buildRoadSurface, 'Asfaltando as avenidas…'],

@@ -117,6 +117,14 @@ const AJUSTE = {
     comprida: 1.9,               // tamanho da sombra bem cedo e no fim da tarde
     chuva: 0.8,                  // quanto a chuva tira do sol e das sombras
   },
+  // 9) texturas procedurais: o jogo inventa o chão sozinho, sem repetir o desenho (o mapa não muda)
+  procedural: {
+    ligado: true,                // false = os quadradinhos repetidos de antes
+    relevo: 1,                   // altos e baixos do chão (0 = liso)
+    manchas: 1,                  // mato seco/fechado, terra clara/úmida, asfalto gasto (0 = cor única)
+    detalhes: 1,                 // touceiras, florzinhas e pedrinhas (0 = nenhuma)
+    sujeira: 1,                  // desgaste de calçada, piso e telhado (0 = limpo)
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -3177,6 +3185,7 @@ function buildPatterns() {
 }
 function pat(g, name) {
   if (!g._pats) g._pats = {};
+  if (g._proc && Proc.MAT[name]) return Proc.pat(g, name); // blocos do chão: textura procedural (p35_procedural.js)
   let p = g._pats[name];
   if (!p) { p = g.createPattern(PSRC[name], 'repeat'); g._pats[name] = p; }
   return p;
@@ -3192,6 +3201,7 @@ function drawDecal(g, d) {
   switch (d.type) {
     case 'lawn': case 'lawn2': case 'pasture': case 'urban': case 'paved': case 'gravel': case 'earth': case 'sand': case 'plaza': case 'concrete': case 'yard':
       g.fillStyle = pat(g, d.type); g.fillRect(x0, y0, w, h);
+      if (d.type === 'yard' || d.type === 'concrete' || d.type === 'plaza') Proc.suja(g, x0, y0, w, h, d.type === 'plaza' ? 0.55 : 0.9);
       if (d.type === 'yard' || d.type === 'concrete') { g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1); }
       if (d.type === 'paved') {
         g.fillStyle = 'rgba(0,0,0,0.12)';
@@ -3199,7 +3209,7 @@ function drawDecal(g, d) {
       }
       break;
     case 'drive':
-      g.fillStyle = pat(g, 'yard'); g.fillRect(x0, y0, w, h);
+      g.fillStyle = pat(g, 'yard'); g.fillRect(x0, y0, w, h); Proc.suja(g, x0, y0, w, h, 0.9);
       g.fillStyle = 'rgba(0,0,0,0.12)';
       if (w < h) { g.fillRect(x0 + w * 0.2, y0, w * 0.15, h); g.fillRect(x0 + w * 0.65, y0, w * 0.15, h); }
       else { g.fillRect(x0, y0 + h * 0.2, w, h * 0.15); g.fillRect(x0, y0 + h * 0.65, w, h * 0.15); }
@@ -3283,9 +3293,9 @@ function drawDecal(g, d) {
       if (d.type === 'corn') {
         const sp = 12;
         for (let y = y0 + 6 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
-          for (let x = Math.max(x0 + 4, ix0); x < ix1 - 2; x += 5) {
-            const r = hash2(x | 0, y | 0);
-            g.fillStyle = r < 0.3 ? '#3f6a26' : r < 0.7 ? '#4f7d2e' : '#5d8a34';
+          for (let x = x0 + 4 + Math.max(0, Math.floor((ix0 - x0) / 5)) * 5; x < ix1 - 2; x += 5) {
+            const v = Proc.vico(x, y), r = hash2(x | 0, y | 0); if (v < 0.14 && r < 0.6) continue;
+            g.fillStyle = v < 0.3 ? (r < 0.5 ? '#7d8a3a' : '#69803a') : v > 0.7 ? (r < 0.5 ? '#35602a' : '#437028') : r < 0.3 ? '#3f6a26' : r < 0.7 ? '#4f7d2e' : '#5d8a34';
             g.fillRect(x, y - 3 - r * 2, 4, 5 + r * 3);
             if (r > 0.93) { g.fillStyle = '#c8b04a'; g.fillRect(x + 1, y - 2, 2, 2); }
           }
@@ -3295,25 +3305,28 @@ function drawDecal(g, d) {
         for (let y = y0 + 4 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
           g.fillStyle = '#41692a'; g.fillRect(ix0, y - 3, ix1 - ix0, 7);
           g.fillStyle = '#5a8a36';
-          for (let x = ix0; x < ix1; x += 7) { const r = hash2(x | 0, y | 0); g.fillRect(x, y - 3 + r * 3, 5, 1.5); }
+          for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 7)) * 7; x < ix1; x += 7) { const r = hash2(x | 0, y | 0); if (Proc.on()) { const v = Proc.vico(x, y); g.fillStyle = v < 0.3 ? '#8c9a48' : v > 0.7 ? '#4b7c30' : '#5a8a36'; } g.fillRect(x, y - 3 + r * 3, 5, 1.5); }
           g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(ix0, y + 4, ix1 - ix0, 2);
         }
       } else if (d.type === 'soy') {
         const sp = 10;
         for (let y = y0 + 5 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
-          for (let x = ix0; x < ix1; x += 6) {
-            const r = hash2(x | 0, y | 0);
-            g.fillStyle = r < 0.5 ? '#5f8a3a' : '#719b45';
-            g.beginPath(); g.arc(x, y, 2.4 + r, 0, TAU); g.fill();
+          for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 6)) * 6; x < ix1; x += 6) {
+            const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.16 && r < 0.55) continue; // falhas
+            if (!Proc.on()) { g.fillStyle = r < 0.5 ? '#5f8a3a' : '#719b45'; g.beginPath(); g.arc(x, y, 2.4 + r, 0, TAU); g.fill(); continue; }
+            const q = 1.9 + v * 1.3 + r, px = x + (r - 0.5) * 2.4, py = y + (hash2(y | 0, x | 0) - 0.5) * 2;
+            g.fillStyle = 'rgba(20,16,8,0.3)'; g.beginPath(); g.arc(px + 0.9, py + 1.2, q, 0, TAU); g.fill();
+            g.fillStyle = v < 0.3 ? (r < 0.5 ? '#84903f' : '#738a3e') : v > 0.7 ? (r < 0.5 ? '#44752f' : '#528338') : r < 0.5 ? '#5a8637' : '#6a9541'; g.beginPath(); g.arc(px, py, q, 0, TAU); g.fill();
+            g.fillStyle = 'rgba(196,214,120,0.28)'; g.beginPath(); g.arc(px - q * 0.3, py - q * 0.35, q * 0.45, 0, TAU); g.fill();
           }
         }
       } else if (d.type === 'coffee') {
         const sp = 22;
         for (let y = y0 + 11 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
-          for (let x = ix0; x < ix1; x += 11) {
-            const r = hash2(x | 0, y | 0);
+          for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 11)) * 11; x < ix1; x += 11) {
+            const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.1 && r < 0.4) continue;
             g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 3, 7, 0, TAU); g.fill();
-            g.fillStyle = r < 0.5 ? '#1f4420' : '#26502a'; g.beginPath(); g.arc(x, y, 7 + r, 0, TAU); g.fill();
+            g.fillStyle = v < 0.28 ? '#3f5426' : r < 0.5 ? '#1f4420' : '#26502a'; g.beginPath(); g.arc(x, y, 7 + r, 0, TAU); g.fill();
             g.fillStyle = '#33652f'; g.beginPath(); g.arc(x - 2, y - 2, 3.5, 0, TAU); g.fill();
             if (r > 0.55) { g.fillStyle = '#b8322a'; g.fillRect(x + 2, y + 1, 1.6, 1.6); g.fillRect(x - 3, y + 3, 1.6, 1.6); }
           }
@@ -3360,6 +3373,7 @@ function drawEdgeBase(g, e) {
     g.fillStyle = pat(g, edgeWalk(e));
     const s0 = e.perpA, s1 = L - e.perpB;
     g.fillRect(s0, -hw - T.sw, s1 - s0, T.sw); g.fillRect(s0, hw, s1 - s0, T.sw);
+    Proc.suja(g, s0, -hw - T.sw, s1 - s0, T.sw, 0.8); Proc.suja(g, s0, hw, s1 - s0, T.sw, 0.8);
     // meio-fio caiado; amarelo perto das esquinas (proibido estacionar)
     g.fillStyle = CURB_W; g.fillRect(s0, -hw - 2.5, s1 - s0, 2.5); g.fillRect(s0, hw, s1 - s0, 2.5);
     g.fillStyle = CURB_Y; for (const [a, b] of [[s0, s0 + 36], [s1 - 36, s1]]) if (b > a) { g.fillRect(a, -hw - 2.5, b - a, 2.5); g.fillRect(a, hw, b - a, 2.5); }
@@ -3374,7 +3388,7 @@ function drawEdgeBase(g, e) {
     for (const lado of [-1, 1]) { const [p0, p1] = acostamento(e, lado); if (p1 > p0) acostQuebrado(g, e, lado, p0, p1, hw, T.shoulder); }
   }
   if (T.asphalt && edgePave(e) === 'bloquete') {
-    g.fillStyle = pat(g, 'bloquete'); g.fillRect(0, -hw, L, hw * 2);
+    g.fillStyle = pat(g, 'bloquete'); g.fillRect(0, -hw, L, hw * 2); Proc.suja(g, 0, -hw, L, hw * 2, 0.9);
     const R = mulberry32(e.id * 977 + 13);
     // trilhas de pneu escurecidas, manchas de óleo e bloquetes afundados/remendados com cimento
     g.fillStyle = 'rgba(25,25,28,0.16)'; for (const y of [-hw * 0.55, -hw * 0.3, hw * 0.3, hw * 0.55]) g.fillRect(0, y - 3, L, 6);
@@ -3686,7 +3700,7 @@ function drawNode(g, n, asph) {
     }
   }
   g.fillStyle = pat(g, asph ? (blq ? 'bloquete' : 'asphalt') : 'dirt');
-  if (asph) g.fillRect(n.x - hv, n.y - hh, hv * 2, hh * 2);
+  if (asph) { g.fillRect(n.x - hv, n.y - hh, hv * 2, hh * 2); if (blq) Proc.suja(g, n.x - hv, n.y - hh, hv * 2, hh * 2, 0.9); }
   else { g.beginPath(); g.arc(n.x, n.y, Math.max(hv, hh) * 1.15, 0, TAU); g.fill(); g.fillRect(n.x - hv, n.y - hh, hv * 2, hh * 2); }
   if (asph && n.edges.length >= 3) {
     g.fillStyle = 'rgba(0,0,0,0.1)'; g.beginPath(); g.ellipse(n.x, n.y, hv * 0.7, hh * 0.7, 0, 0, TAU); g.fill();
@@ -4623,6 +4637,140 @@ function glowSprite(hex) {
   _glowSpr.set(hex, c);
   return c;
 }
+/* ============================ TEXTURAS PROCEDURAIS ============================ */
+// O chão é inventado por conta: ruído suave (várias camadas) vira relevo, grão e cor, e uma segunda camada presa ao mapa
+// (nunca se repete) espalha mato seco e fechado, terra clara e úmida, asfalto gasto. Tudo é assado nos blocos do chão, uma vez:
+// não custa nada por quadro. Não usa o sorteio do mapa (RNG): só a posição.
+const Proc = { T: {}, S: 512 };
+Proc.on = () => AJUSTE.procedural.ligado;
+// base: cor média (a mesma do jogo de sempre); baixo/alto: cores do fundo e do topo; relevo; grao; mancha: clara e escura presas ao mapa [r,g,b,força]
+Proc.MAT = {
+  grass: { baixo: '#24391c', alto: '#4d6e36', relevo: 1, grao: 0.5, fio: 1, clara: [108, 116, 58, 0.34], escura: [24, 48, 22, 0.34], tufo: 1, flor: 0.5 },
+  lawn: { baixo: '#2c4b24', alto: '#4c7640', relevo: 0.7, grao: 0.4, fio: 1, clara: [104, 128, 62, 0.28], escura: [26, 58, 28, 0.3], tufo: 0.35, flor: 0.3 },
+  lawn2: { baixo: '#365c2c', alto: '#558247', relevo: 0.6, grao: 0.4, fio: 1, faixa: 1, clara: [112, 136, 66, 0.22], escura: [30, 66, 30, 0.24], tufo: 0.15 },
+  pasture: { baixo: '#28401e', alto: '#5a7a38', relevo: 1.1, grao: 0.5, fio: 1, clara: [120, 122, 62, 0.36], escura: [28, 54, 22, 0.34], tufo: 1.5, flor: 0.7, pedra: 0.25 },
+  asphalt: { baixo: '#292b30', alto: '#42444a', liso: 0.4, relevo: 0.3, grao: 1.2, clara: [74, 74, 77, 0.2], escura: [34, 35, 40, 0.24] },
+  paved: { baixo: '#2f3136', alto: '#4b4d53', liso: 0.4, relevo: 0.3, grao: 1.2, clara: [82, 82, 84, 0.2], escura: [38, 39, 44, 0.24] },
+  dirt: { baixo: '#6d452d', alto: '#a87452', relevo: 1.1, grao: 0.6, clara: [184, 138, 98, 0.36], escura: [88, 50, 30, 0.36], pedra: 1 },
+  earth: { baixo: '#55402d', alto: '#846a4b', relevo: 1.1, grao: 0.6, clara: [146, 120, 84, 0.34], escura: [70, 50, 34, 0.34], pedra: 0.8, tufo: 0.12 },
+  soil: { baixo: '#3a2a1d', alto: '#664e38', relevo: 1.4, grao: 0.6, clara: [112, 84, 58, 0.3], escura: [44, 30, 20, 0.34] },
+  sand: { baixo: '#9c875f', alto: '#c6b38a', relevo: 0.8, grao: 0.45, onda: 1, clara: [208, 190, 146, 0.32], escura: [146, 124, 84, 0.26], pedra: 0.15 },
+  gravel: { baixo: '#4a463f', alto: '#87816f', relevo: 0.6, grao: 1.6, clara: [140, 130, 110, 0.26], escura: [70, 62, 52, 0.3], pedra: 1.4 },
+  urban: { baixo: '#4a4842', alto: '#66635b', relevo: 0.6, grao: 0.8, clara: [118, 112, 98, 0.26], escura: [58, 56, 50, 0.32], pedra: 0.3 },
+};
+// ruído que emenda nas bordas (s pontos, começando com "cel" casinhas, várias oitavas)
+Proc.ruido = function (s, cel, oit, sem, ex) {
+  const out = new Float32Array(s * s), curva = (t) => t * t * (3 - 2 * t); let amp = 1, tot = 0;
+  for (let o = 0; o < oit; o++, cel *= 2, amp *= 0.5) {
+    const cy = Math.max(1, Math.round(cel * (ex || 1))), G = new Float32Array(cel * cy), R = mulberry32(sem * 131 + o * 17 + 5); for (let i = 0; i < G.length; i++) G[i] = R();
+    for (let y = 0; y < s; y++) {
+      const v = y * cy / s, y0 = v | 0, fy = curva(v - y0), a = y0 * cel, b = ((y0 + 1) % cy) * cel;
+      for (let x = 0; x < s; x++) { const u = x * cel / s, x0 = u | 0, fx = curva(u - x0), x1 = (x0 + 1) % cel, p = G[a + x0] + (G[a + x1] - G[a + x0]) * fx, q = G[b + x0] + (G[b + x1] - G[b + x0]) * fx; out[y * s + x] += (p + (q - p) * fy) * amp; }
+    }
+    tot += amp;
+  }
+  for (let i = 0; i < out.length; i++) out[i] = out[i] / tot * 2 - 1;
+  return out;
+};
+Proc.campos = function () {
+  if (this.F) return this.F;
+  const s = this.S, g = new Float32Array(s * s), R = mulberry32(4242); for (let i = 0; i < g.length; i++) g[i] = R() * 2 - 1;
+  return (this.F = { macio: this.ruido(s, 8, 4, 1), fino: this.ruido(s, 64, 2, 2), fio: this.ruido(s, 128, 2, 3, 0.35), onda: this.ruido(s, 6, 2, 4), grao: g });
+};
+// cor média de um desenho (para a textura nova ficar com a mesma cor de sempre: noite, dia e mapa não mudam)
+Proc.media = function (cv) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; } return m.map((v) => v * 4 / d.length); };
+Proc.textura = function (nome) {
+  if (this.T[nome]) return this.T[nome];
+  const M = this.MAT[nome], F = this.campos(), s = this.S, A = AJUSTE.procedural, N = s * s, H = new Float32Array(N);
+  for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i++) {
+    let h = F.macio[i] * 0.55 + F.fino[i] * 0.45; if (M.fio) h = h * 0.65 + F.fio[i] * 0.42;
+    if (M.onda) h = h * 0.6 + Math.sin((y / s * 40 + F.onda[i] * 2.2) * TAU) * 0.22;
+    H[i] = h;
+  }
+  const c0 = hexToRgb(M.baixo), c1 = hexToRgb(M.alto), cv = makeCanvas(s, s), g = cv.getContext('2d'), im = g.createImageData(s, s), d = im.data, m = this.media(PSRC[nome]), soma = [0, 0, 0], V = new Float32Array(N * 3);
+  for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i++) {
+    const a = H[((y + s - 1) % s) * s + (x + s - 1) % s], b = H[((y + 1) % s) * s + (x + 1) % s], k = clamp(0.5 + H[i] * 0.75 * (M.liso || 1), 0, 1);
+    const l = (b - a) * -46 * M.relevo * A.relevo + F.grao[i] * 7 * M.grao + (M.faixa ? ((y >> 5) & 1 ? 5 : -5) : 0);
+    for (let c = 0; c < 3; c++) { const v = c0[c] + (c1[c] - c0[c]) * k + l; V[i * 3 + c] = v; soma[c] += v; }
+  }
+  for (let c = 0; c < 3; c++) { const dif = m[c] - soma[c] / N; for (let i = 0; i < N; i++) d[i * 4 + c] = V[i * 3 + c] + dif; }
+  for (let i = 3; i < d.length; i += 4) d[i] = 255;
+  g.putImageData(im, 0, 0);
+  return (this.T[nome] = cv);
+};
+// ruído do mapa inteiro (preso à posição, nunca se repete)
+Proc.mundo = function (x, y, k) {
+  const x0 = Math.floor(x), y0 = Math.floor(y); let u = x - x0, v = y - y0; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  const X = x0 + k * 1013, a = hash2(X, y0), b = hash2(X + 1, y0), c = hash2(X, y0 + 1), d = hash2(X + 1, y0 + 1);
+  return a + (b - a) * u + (c + (d - c) * u - a - (b - a) * u) * v;
+};
+Proc.camada = (x, y, k) => Proc.mundo(x / 330, y / 330, k) * 0.5 + Proc.mundo(x / 120, y / 120, k + 1) * 0.3 + Proc.mundo(x / 42, y / 42, k + 2) * 0.2;
+// manchas do bloco: dois campos calculados uma vez por bloco e usados por todos os materiais dele
+Proc.PA = 8;
+Proc.bloco = function (g, X, Y) {
+  const n = CHUNK / this.PA + 2, a = new Float32Array(n * n), b = new Float32Array(n * n);
+  for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i++) { const x = X + (k - 0.5) * this.PA, y = Y + (j - 0.5) * this.PA; a[i] = suave(0.5, 0.72, this.camada(x, y, 1)); b[i] = suave(0.5, 0.72, this.camada(x, y, 7)); }
+  g._proc = { X, Y, n, a, b };
+};
+Proc.pinta = function (B, nome) {
+  const M = this.MAT[nome], A = AJUSTE.procedural, C = this.tela || (this.tela = makeCanvas(CHUNK, CHUNK)), g = C.getContext('2d'), s = this.S, n = B.n;
+  const ox = ((B.X % s) + s) % s, oy = ((B.Y % s) + s) % s, t = this.textura(nome);
+  for (let y = -oy; y < CHUNK; y += s) for (let x = -ox; x < CHUNK; x += s) g.drawImage(t, x, y);
+  if (Settings.quality === 'baixa') return C;
+  const m = this.mini && this.mini.width === n ? this.mini : (this.mini = makeCanvas(n, n)), mg = m.getContext('2d'), im = mg.createImageData(n, n), d = im.data, c = M.clara, e = M.escura;
+  for (let i = 0; i < n * n; i++) { const p = B.a[i] * c[3] * A.manchas, q = B.b[i] * e[3] * A.manchas * (1 - B.a[i]), z = p + q || 1; d[i * 4] = (c[0] * p + e[0] * q) / z; d[i * 4 + 1] = (c[1] * p + e[1] * q) / z; d[i * 4 + 2] = (c[2] * p + e[2] * q) / z; d[i * 4 + 3] = Math.min(1, p + q) * 255; }
+  mg.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(m, -this.PA, -this.PA, n * this.PA, n * this.PA);
+  if (A.detalhes > 0) this.detalhes(g, B, M, A.detalhes);
+  return C;
+};
+// touceiras, florzinhas e pedrinhas, mais juntas onde o mato é fechado (ou onde a terra é seca)
+Proc.detalhes = function (g, B, M, K) {
+  const esc = new Path2D(), cla = new Path2D(), som = new Path2D(), ped = new Path2D(), luz = new Path2D(), fl = [new Path2D(), new Path2D(), new Path2D()], G = 16, x0 = Math.floor(B.X / G) - 1, y0 = Math.floor(B.Y / G) - 1, q = CHUNK / G + 2;
+  let T = 0, P = 0, Q = 0;
+  for (let j = 0; j <= q; j++) for (let k = 0; k <= q; k++) {
+    const cx = x0 + k, cy = y0 + j, r = hash2(cx * 3 + 11, cy * 5 + 7), x = (cx + hash2(cx, cy + 901)) * G - B.X, y = (cy + hash2(cx + 577, cy)) * G - B.Y, f = this.mundo(cx / 7, cy / 7, 21);
+    if (M.tufo && r < f * f * 0.75 * M.tufo * K) {
+      const t = 2.2 + hash2(cx + 5, cy + 3) * 2.6; T++;
+      for (let i = -2; i <= 2; i++) { const w = hash2(cx * 7 + i, cy * 3) - 0.5, D = i & 1 ? cla : esc; D.moveTo(x + i * 0.7, y); D.quadraticCurveTo(x + i * 0.9, y - t * 0.6, x + i * 1.5 + w * 2, y - t - w); }
+    } else if (M.flor && r > 1 - 0.05 * M.flor * K && f > 0.45) { Q++; const D = fl[(cx + cy * 3 & 0xff) % 3]; for (let i = 0; i < 3; i++) { const a = x + (hash2(cx + i, cy) - 0.5) * 9, b = y + (hash2(cx, cy + i) - 0.5) * 9; D.moveTo(a + 0.9, b); D.arc(a, b, 0.9, 0, TAU); } } else if (M.pedra && hash2(cx + 71, cy + 31) < 0.2 * M.pedra * K * (1.3 - f)) {
+      const t = 0.8 + hash2(cx, cy + 77) * 1.5, a = r * 3; P++;
+      som.moveTo(x + 0.8 + t, y + 0.9); som.ellipse(x + 0.8, y + 0.9, t, t * 0.75, 0, 0, TAU); ped.moveTo(x + t * Math.cos(a), y + t * Math.sin(a)); ped.ellipse(x, y, t, t * 0.75, a, 0, TAU); luz.moveTo(x - t * 0.3 + t * 0.4, y - t * 0.3); luz.arc(x - t * 0.3, y - t * 0.3, t * 0.4, 0, TAU);
+    }
+  }
+  if (T) { g.lineWidth = 0.9; g.strokeStyle = 'rgba(20,38,14,0.55)'; g.stroke(esc); g.strokeStyle = 'rgba(146,170,82,0.5)'; g.stroke(cla); }
+  if (Q) ['rgba(236,232,214,0.75)', 'rgba(232,196,74,0.75)', 'rgba(206,146,196,0.7)'].forEach((c, i) => { g.fillStyle = c; g.fill(fl[i]); });
+  if (P) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fill(som); g.fillStyle = 'rgba(142,132,116,0.85)'; g.fill(ped); g.fillStyle = 'rgba(214,206,190,0.5)'; g.fill(luz); }
+};
+// pincel do material para este bloco, sempre alinhado ao mapa (mesmo dentro de uma rua desenhada virada): sem emenda entre blocos
+Proc.pat = function (g, nome) {
+  let p = g._pats['#' + nome];
+  if (!p) p = g._pats['#' + nome] = g.createPattern(this.pinta(g._proc, nome), 'repeat');
+  p.setTransform(g.getTransform().invertSelf());
+  return p;
+};
+// sujeira e desgaste por cima de piso, calçada e telhado (manchas escuras e claras, relevo fino)
+Proc.sujeira = function () {
+  if (this.suj) return this.suj;
+  const s = 512, F = this.campos(), F2 = this.ruido(s, 5, 5, 9), cv = makeCanvas(s, s), g = cv.getContext('2d'), im = g.createImageData(s, s), d = im.data;
+  for (let i = 0; i < s * s; i++) { const v = F2[i] * 0.8 + F.fino[i] * 0.18 + F.grao[i] * 0.07, e = clamp(-v, 0, 1), l = clamp(v, 0, 1); d[i * 4] = e ? 34 : 246; d[i * 4 + 1] = e ? 30 : 238; d[i * 4 + 2] = e ? 26 : 220; d[i * 4 + 3] = (e ? e * 0.62 : l * 0.34) * 255; }
+  g.putImageData(im, 0, 0); return (this.suj = cv);
+};
+Proc.suja = function (g, x, y, w, h, k) {
+  if (!this.on() || !g._proc) return; let p = g._pats['#suj']; if (!p) p = g._pats['#suj'] = g.createPattern(this.sujeira(), 'repeat');
+  p.setTransform(g.getTransform().invertSelf().translate(-g._proc.X, -g._proc.Y));
+  const a = g.globalAlpha; g.globalAlpha = a * (k || 1) * AJUSTE.procedural.sujeira; g.fillStyle = p; g.fillRect(x, y, w, h); g.globalAlpha = a;
+};
+// telhado: cada construção pega um pedaço diferente da sujeira e um tom um pouco diferente
+Proc.telhado = function (g, b, w, h) {
+  if (!this.on()) return; const s = b.seed | 0, ox = hash2(s, 3) * 512 | 0, oy = hash2(s, 9) * 512 | 0, t = hash2(s, 21) - 0.5, K = AJUSTE.procedural.sujeira, p = g.createPattern(this.sujeira(), 'repeat');
+  g.save(); g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = t < 0 ? `rgba(40,34,44,${(-t * 0.3 * K).toFixed(3)})` : `rgba(255,232,196,${(t * 0.26 * K).toFixed(3)})`; g.fillRect(0, 0, w, h);
+  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(0.6)); g.globalAlpha = 0.65 * K; g.fillStyle = p; g.fillRect(0, 0, w, h);
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, `rgba(255,248,226,${0.1 * K})`); gr.addColorStop(0.5, 'rgba(255,248,226,0)'); gr.addColorStop(1, `rgba(16,16,34,${0.14 * K})`); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.restore();
+};
+// plantação: talhões mais viçosos e mais secos, com falhas (o número vai de 0 = seco/falho a 1 = viçoso)
+Proc.vico = (x, y) => (Proc.on() ? clamp((Proc.camada(x * 1.3, y * 1.3, 31) - 0.28) * 2.2, 0, 1) : 0.5);
 /* ============================ VEÍCULOS DO JOGADOR ============================ */
 const CARS = [
   { id: 'pampeiro', name: 'Gou Quadrado 1.6', model: 'quadrado', price: 0, max: 418, acc: 118, brk: 330, steer: 1.0, grip: 1.0, pitch: 1.0, cyl: 4, fuel: 1.0, desc: 'O hatch quadradinho dos anos 80 que todo brasileiro já teve, ou já empurrou. Faróis retangulares, grade de frisos e valentia de sobra.' },
@@ -9259,7 +9407,7 @@ function renderChunk(cx, cy) {
   const cv = makeCanvas(CHUNK, CHUNK), g = cv.getContext('2d');
   const X = cx * CHUNK, Y = cy * CHUNK;
   CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
-  g.translate(-X, -Y);
+  g.translate(-X, -Y); if (Proc.on()) { g._pats = {}; Proc.bloco(g, X, Y); }
   g.fillStyle = pat(g, 'grass'); g.fillRect(X, Y, CHUNK, CHUNK);
   bakeGrid.query(X, Y, X + CHUNK - 1, Y + CHUNK - 1, _bq);
   _bq.sort((a, b) => a.z - b.z || a.o - b.o);
@@ -9267,6 +9415,7 @@ function renderChunk(cx, cy) {
     if (it.x1 < X || it.x0 > X + CHUNK || it.y1 < Y || it.y0 > Y + CHUNK) continue;
     try { it.fn(g); } catch (err) { console.warn('bake', err); }
   }
+  g._pats = null; // solta as texturas deste bloco (já estão pintadas nele)
   const ch = { cv, used: frameNo };
   chunks.set(cy * 1000 + cx, ch);
   if (chunks.size > maxChunks()) {
@@ -9287,7 +9436,8 @@ function drawGround(view, force) {
     else { ctx.fillStyle = '#16210f'; ctx.fillRect(cx * CHUNK, cy * CHUNK, CHUNK, CHUNK); }
   }
   if (budget > 0 && !force) {
-    // pré-carrega um anel ao redor da tela
+    // pré-carrega um anel ao redor da tela (um bloco por quadro: com textura procedural cada um custa o dobro)
+    if (Proc.on()) budget = Math.min(budget, 1);
     for (let cy = y0 - 1; cy <= y1 + 1 && budget > 0; cy++) for (let cx = x0 - 1; cx <= x1 + 1 && budget > 0; cx++) {
       if (cx < 0 || cy < 0 || cx * CHUNK >= WORLD_W || cy * CHUNK >= WORLD_H) continue;
       const ch = chunks.get(cy * 1000 + cx);
@@ -9454,6 +9604,7 @@ function roofSprite(b) {
       if (big && R() < 0.6) { g.strokeStyle = '#888'; g.lineWidth = 1.2; g.beginPath(); const ax = w - 14, ay = 14; occ.push([ax - 12, ay - 2, ax + 5, ay + 14]); g.moveTo(ax, ay); g.lineTo(ax - 10, ay + 12); g.moveTo(ax - 4, ay + 4); g.lineTo(ax + 3, ay + 8); g.stroke(); b.antenna = [ax, ay]; }
     }
   }
+  Proc.telhado(g, b, w, h);
   // detalhes de laje: antena parabólica e varal de roupas
   if (b.dish && w > 22 && h > 22) {
     const dx = R() < 0.5 ? 8 : w - 8, dy = R() < 0.5 ? h - 8 : 8;
@@ -16006,7 +16157,7 @@ async function boot() {
   $('hud-phone').addEventListener('click', () => { if (Game.state === 'playing' && !jogoTravado()) Phone.open('home'); });
   $('fps').classList.toggle('hidden', !Settings.showFps);
   prog(0.04, 'Preparando texturas…'); await tick();
-  buildPatterns(); buildLightSprites();
+  buildPatterns(); buildLightSprites(); if (Proc.on()) { for (const k in Proc.MAT) Proc.textura(k); Proc.sujeira(); }
   RNG = mulberry32(20261108);
   const steps = [
     [buildRoadGraph, 'Traçando ruas…'], [buildRiver, 'Enchendo o Rio Jururu…'], [buildRoadSurface, 'Asfaltando as avenidas…'],

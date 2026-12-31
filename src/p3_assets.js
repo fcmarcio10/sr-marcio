@@ -115,6 +115,7 @@ function buildPatterns() {
 }
 function pat(g, name) {
   if (!g._pats) g._pats = {};
+  if (g._proc && Proc.MAT[name]) return Proc.pat(g, name); // blocos do chão: textura procedural (p35_procedural.js)
   let p = g._pats[name];
   if (!p) { p = g.createPattern(PSRC[name], 'repeat'); g._pats[name] = p; }
   return p;
@@ -130,6 +131,7 @@ function drawDecal(g, d) {
   switch (d.type) {
     case 'lawn': case 'lawn2': case 'pasture': case 'urban': case 'paved': case 'gravel': case 'earth': case 'sand': case 'plaza': case 'concrete': case 'yard':
       g.fillStyle = pat(g, d.type); g.fillRect(x0, y0, w, h);
+      if (d.type === 'yard' || d.type === 'concrete' || d.type === 'plaza') Proc.suja(g, x0, y0, w, h, d.type === 'plaza' ? 0.55 : 0.9);
       if (d.type === 'yard' || d.type === 'concrete') { g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1); }
       if (d.type === 'paved') {
         g.fillStyle = 'rgba(0,0,0,0.12)';
@@ -137,7 +139,7 @@ function drawDecal(g, d) {
       }
       break;
     case 'drive':
-      g.fillStyle = pat(g, 'yard'); g.fillRect(x0, y0, w, h);
+      g.fillStyle = pat(g, 'yard'); g.fillRect(x0, y0, w, h); Proc.suja(g, x0, y0, w, h, 0.9);
       g.fillStyle = 'rgba(0,0,0,0.12)';
       if (w < h) { g.fillRect(x0 + w * 0.2, y0, w * 0.15, h); g.fillRect(x0 + w * 0.65, y0, w * 0.15, h); }
       else { g.fillRect(x0, y0 + h * 0.2, w, h * 0.15); g.fillRect(x0, y0 + h * 0.65, w, h * 0.15); }
@@ -221,9 +223,9 @@ function drawDecal(g, d) {
       if (d.type === 'corn') {
         const sp = 12;
         for (let y = y0 + 6 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
-          for (let x = Math.max(x0 + 4, ix0); x < ix1 - 2; x += 5) {
-            const r = hash2(x | 0, y | 0);
-            g.fillStyle = r < 0.3 ? '#3f6a26' : r < 0.7 ? '#4f7d2e' : '#5d8a34';
+          for (let x = x0 + 4 + Math.max(0, Math.floor((ix0 - x0) / 5)) * 5; x < ix1 - 2; x += 5) {
+            const v = Proc.vico(x, y), r = hash2(x | 0, y | 0); if (v < 0.14 && r < 0.6) continue;
+            g.fillStyle = v < 0.3 ? (r < 0.5 ? '#7d8a3a' : '#69803a') : v > 0.7 ? (r < 0.5 ? '#35602a' : '#437028') : r < 0.3 ? '#3f6a26' : r < 0.7 ? '#4f7d2e' : '#5d8a34';
             g.fillRect(x, y - 3 - r * 2, 4, 5 + r * 3);
             if (r > 0.93) { g.fillStyle = '#c8b04a'; g.fillRect(x + 1, y - 2, 2, 2); }
           }
@@ -233,25 +235,28 @@ function drawDecal(g, d) {
         for (let y = y0 + 4 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
           g.fillStyle = '#41692a'; g.fillRect(ix0, y - 3, ix1 - ix0, 7);
           g.fillStyle = '#5a8a36';
-          for (let x = ix0; x < ix1; x += 7) { const r = hash2(x | 0, y | 0); g.fillRect(x, y - 3 + r * 3, 5, 1.5); }
+          for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 7)) * 7; x < ix1; x += 7) { const r = hash2(x | 0, y | 0); if (Proc.on()) { const v = Proc.vico(x, y); g.fillStyle = v < 0.3 ? '#8c9a48' : v > 0.7 ? '#4b7c30' : '#5a8a36'; } g.fillRect(x, y - 3 + r * 3, 5, 1.5); }
           g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(ix0, y + 4, ix1 - ix0, 2);
         }
       } else if (d.type === 'soy') {
         const sp = 10;
         for (let y = y0 + 5 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
-          for (let x = ix0; x < ix1; x += 6) {
-            const r = hash2(x | 0, y | 0);
-            g.fillStyle = r < 0.5 ? '#5f8a3a' : '#719b45';
-            g.beginPath(); g.arc(x, y, 2.4 + r, 0, TAU); g.fill();
+          for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 6)) * 6; x < ix1; x += 6) {
+            const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.16 && r < 0.55) continue; // falhas
+            if (!Proc.on()) { g.fillStyle = r < 0.5 ? '#5f8a3a' : '#719b45'; g.beginPath(); g.arc(x, y, 2.4 + r, 0, TAU); g.fill(); continue; }
+            const q = 1.9 + v * 1.3 + r, px = x + (r - 0.5) * 2.4, py = y + (hash2(y | 0, x | 0) - 0.5) * 2;
+            g.fillStyle = 'rgba(20,16,8,0.3)'; g.beginPath(); g.arc(px + 0.9, py + 1.2, q, 0, TAU); g.fill();
+            g.fillStyle = v < 0.3 ? (r < 0.5 ? '#84903f' : '#738a3e') : v > 0.7 ? (r < 0.5 ? '#44752f' : '#528338') : r < 0.5 ? '#5a8637' : '#6a9541'; g.beginPath(); g.arc(px, py, q, 0, TAU); g.fill();
+            g.fillStyle = 'rgba(196,214,120,0.28)'; g.beginPath(); g.arc(px - q * 0.3, py - q * 0.35, q * 0.45, 0, TAU); g.fill();
           }
         }
       } else if (d.type === 'coffee') {
         const sp = 22;
         for (let y = y0 + 11 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
-          for (let x = ix0; x < ix1; x += 11) {
-            const r = hash2(x | 0, y | 0);
+          for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 11)) * 11; x < ix1; x += 11) {
+            const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.1 && r < 0.4) continue;
             g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 3, 7, 0, TAU); g.fill();
-            g.fillStyle = r < 0.5 ? '#1f4420' : '#26502a'; g.beginPath(); g.arc(x, y, 7 + r, 0, TAU); g.fill();
+            g.fillStyle = v < 0.28 ? '#3f5426' : r < 0.5 ? '#1f4420' : '#26502a'; g.beginPath(); g.arc(x, y, 7 + r, 0, TAU); g.fill();
             g.fillStyle = '#33652f'; g.beginPath(); g.arc(x - 2, y - 2, 3.5, 0, TAU); g.fill();
             if (r > 0.55) { g.fillStyle = '#b8322a'; g.fillRect(x + 2, y + 1, 1.6, 1.6); g.fillRect(x - 3, y + 3, 1.6, 1.6); }
           }
@@ -298,6 +303,7 @@ function drawEdgeBase(g, e) {
     g.fillStyle = pat(g, edgeWalk(e));
     const s0 = e.perpA, s1 = L - e.perpB;
     g.fillRect(s0, -hw - T.sw, s1 - s0, T.sw); g.fillRect(s0, hw, s1 - s0, T.sw);
+    Proc.suja(g, s0, -hw - T.sw, s1 - s0, T.sw, 0.8); Proc.suja(g, s0, hw, s1 - s0, T.sw, 0.8);
     // meio-fio caiado; amarelo perto das esquinas (proibido estacionar)
     g.fillStyle = CURB_W; g.fillRect(s0, -hw - 2.5, s1 - s0, 2.5); g.fillRect(s0, hw, s1 - s0, 2.5);
     g.fillStyle = CURB_Y; for (const [a, b] of [[s0, s0 + 36], [s1 - 36, s1]]) if (b > a) { g.fillRect(a, -hw - 2.5, b - a, 2.5); g.fillRect(a, hw, b - a, 2.5); }
@@ -312,7 +318,7 @@ function drawEdgeBase(g, e) {
     for (const lado of [-1, 1]) { const [p0, p1] = acostamento(e, lado); if (p1 > p0) acostQuebrado(g, e, lado, p0, p1, hw, T.shoulder); }
   }
   if (T.asphalt && edgePave(e) === 'bloquete') {
-    g.fillStyle = pat(g, 'bloquete'); g.fillRect(0, -hw, L, hw * 2);
+    g.fillStyle = pat(g, 'bloquete'); g.fillRect(0, -hw, L, hw * 2); Proc.suja(g, 0, -hw, L, hw * 2, 0.9);
     const R = mulberry32(e.id * 977 + 13);
     // trilhas de pneu escurecidas, manchas de óleo e bloquetes afundados/remendados com cimento
     g.fillStyle = 'rgba(25,25,28,0.16)'; for (const y of [-hw * 0.55, -hw * 0.3, hw * 0.3, hw * 0.55]) g.fillRect(0, y - 3, L, 6);
@@ -624,7 +630,7 @@ function drawNode(g, n, asph) {
     }
   }
   g.fillStyle = pat(g, asph ? (blq ? 'bloquete' : 'asphalt') : 'dirt');
-  if (asph) g.fillRect(n.x - hv, n.y - hh, hv * 2, hh * 2);
+  if (asph) { g.fillRect(n.x - hv, n.y - hh, hv * 2, hh * 2); if (blq) Proc.suja(g, n.x - hv, n.y - hh, hv * 2, hh * 2, 0.9); }
   else { g.beginPath(); g.arc(n.x, n.y, Math.max(hv, hh) * 1.15, 0, TAU); g.fill(); g.fillRect(n.x - hv, n.y - hh, hv * 2, hh * 2); }
   if (asph && n.edges.length >= 3) {
     g.fillStyle = 'rgba(0,0,0,0.1)'; g.beginPath(); g.ellipse(n.x, n.y, hv * 0.7, hh * 0.7, 0, 0, TAU); g.fill();

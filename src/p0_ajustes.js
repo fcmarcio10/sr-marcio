@@ -117,6 +117,14 @@ const AJUSTE = {
     comprida: 1.9,               // tamanho da sombra bem cedo e no fim da tarde
     chuva: 0.8,                  // quanto a chuva tira do sol e das sombras
   },
+  // 9) texturas procedurais: o jogo inventa o chão sozinho, sem repetir o desenho (o mapa não muda)
+  procedural: {
+    ligado: true,                // false = os quadradinhos repetidos de antes
+    relevo: 1,                   // altos e baixos do chão (0 = liso)
+    manchas: 1,                  // mato seco/fechado, terra clara/úmida, asfalto gasto (0 = cor única)
+    detalhes: 1,                 // touceiras, florzinhas e pedrinhas (0 = nenhuma)
+    sujeira: 1,                  // desgaste de calçada, piso e telhado (0 = limpo)
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
