@@ -384,9 +384,9 @@ class Player {
           const vn = this.vx * nx + this.vy * ny;
           // raspando na parede: faíscas e chiado
           const vtan = Math.abs(-this.vx * ny + this.vy * nx);
-          const verde = o.tag === 'forest' || o.tag === 'tree';
+          const verde = o.tag === 'forest' || o.tag === 'tree', mole = verde || o.tag === 'terra';
           if (verde && vtan > 100 && chance(0.4)) Particles.emit('leaf', cx - nx * r + rnd(-6, 6), cy - ny * r + rnd(-6, 6), rnd(-50, 50), rnd(-50, 50), rnd(0.6, 1.2), 2); // raspando na mata: folhas, sem faísca
-          if (!verde && vtan > 140 && vn > -60) { if (chance(0.5)) Particles.emit('spark', cx - nx * r, cy - ny * r, -this.vx * 0.3 + rnd(-60, 60), -this.vy * 0.3 + rnd(-60, 60), rnd(0.15, 0.35), 2); this.scrapeT = 0.12; }
+          if (!mole && vtan > 140 && vn > -60) { if (chance(0.5)) Particles.emit('spark', cx - nx * r, cy - ny * r, -this.vx * 0.3 + rnd(-60, 60), -this.vy * 0.3 + rnd(-60, 60), rnd(0.15, 0.35), 2); this.scrapeT = 0.12; }
           if (vn < 0) {
             const B = AJUSTE.batida, fb = Pancada.forca(-vn), e = lerp(B.quiqueFraco, B.quiqueForte, Math.pow(fb, 0.6)); // batida forte quica menos (a lataria amassa e segura)
             const deLado = vtan / (vtan - vn + 1); // 1 = raspando de lado, 0 = de frente

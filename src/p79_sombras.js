@@ -151,6 +151,7 @@ Sombras.altos = function (ctx, view) {
       case 'phone': { sbSeg(P, o.x, o.y, o.x + sx * o.h, o.y + sy * o.h, 1.8); sbCirc(P, o.x + sx * o.h, o.y + sy * o.h, 6); break; }
       case 'flood': { sbSeg(P, o.x, o.y, o.x + sx * o.h, o.y + sy * o.h, 2.6); break; }
       case 'canopy': { const H = o.h; P.moveTo(o.x0 + sx * H, o.y0 + sy * H); P.lineTo(o.x1 + sx * H, o.y0 + sy * H); P.lineTo(o.x1 + sx * H, o.y1 + sy * H); P.lineTo(o.x0 + sx * H, o.y1 + sy * H); P.closePath(); break; }
+      case 'rock': Rocha.sombra(P, o, sx, sy); break;
       case 'watertower': case 'silo': { const H = o.h || 60, r = o.r || 14; sbSeg(P, o.x, o.y, o.x + sx * H, o.y + sy * H, r * 1.6); sbCirc(P, o.x + sx * H, o.y + sy * H, r); break; }
     }
   }

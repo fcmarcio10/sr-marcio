@@ -35,6 +35,7 @@ function ruaRet(e, s0, s1, d0, d1, sd) {
 function posMontagem() {
   const sv = RNG; RNG = mulberry32(78078);
   try { lotesEEstradinhas(); bairroDaPonte(); outdoorsNoPasto(); palmeirasNobres(); empenas(); } finally { RNG = sv; }
+  Rocha.monta(); // pedras e montes: batida igual ao desenho
   World.tall = World.tall.filter((t) => !t.removed);
   Juncao.monta(); // asfalto encontrando a terra (sorteio próprio de cada encontro)
   Verde.monta(); // moitas, canteiros com flores e capim alto nos gramados (sorteio próprio)

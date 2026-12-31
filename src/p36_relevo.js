@@ -35,6 +35,9 @@ Relevo.casca = function (cx, cy) {
   if (!L.length) return null;
   const K = pontos('chao'), cv = makeCanvas(CHUNK * K, CHUNK * K), g = cv.getContext('2d'), antes = CHUNK_BOX; CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
   g.scale(K, K); g.translate(-X, -Y); g._topo = true; for (const d of L) drawDecal(g, d); CHUNK_BOX = antes;
+  // onde outra coisa foi posta por cima da plantação (aterro, estrada, terreiro) não tem copa
+  for (let y = Y; y < Y + CHUNK; y += GC) for (let x = X; x < X + CHUNK; x += GC) if (groundAt(x + 5, y + 5) !== SF.FIELD) g.clearRect(x, y, GC, GC);
+  for (const p of World.props || []) if (p.x > X - 14 && p.x < X + CHUNK + 14 && p.y > Y - 14 && p.y < Y + CHUNK + 14) g.clearRect(p.x - 11, p.y - 11, 22, 22);
   return { cv, L, K };
 };
 Relevo.chao = function (ctx, view) {

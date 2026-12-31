@@ -701,6 +701,7 @@ function drawBuilding(ctx, b) {
   if (ox > 0.3) dw(ctx, b, x0, y1, x0, y0, ox, oy, 'W'); else if (ox < -0.3) dw(ctx, b, x1, y0, x1, y1, ox, oy, 'E');
   if (oy > 0.3) dw(ctx, b, x0, y0, x1, y0, ox, oy, 'N'); else if (oy < -0.3) dw(ctx, b, x1, y1, x0, y1, ox, oy, 'S');
   ctx.drawImage(roofSprite(b), x0 + ox, y0 + oy, x1 - x0, y1 - y0);
+  Pbr.telhado(ctx, b, x0 + ox, y0 + oy, x1 - x0, y1 - y0);
   if (b.party) drawParty(ctx, b, x0 + ox, y0 + oy);
   if (alpha < 1) ctx.globalAlpha = 1;
 }
@@ -1004,24 +1005,7 @@ function drawTall(ctx, o) {
       ctx.font = '800 11px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#3a6fa0'; ctx.fillText('ÁGUA', tx, ty + o.r * 0.7);
       break;
     }
-    case 'rock': {
-      // morro de granito em camadas, mais estreito e claro em cima
-      const N = 7;
-      for (let k = 0; k <= N; k++) {
-        const t = k / N, [ox, oy] = offAt(o.x, o.y, o.h * t), rr = o.r * (1 - t * 0.62);
-        const sh = 0.55 + t * 0.4;
-        const cxk = o.x + ox, cyk = o.y + oy;
-        const gr = ctx.createRadialGradient(cxk - rr * 0.35, cyk - rr * 0.35, rr * 0.1, cxk, cyk, rr * 1.1);
-        gr.addColorStop(0, `rgb(${Math.round(120 * sh + 40)},${Math.round(122 * sh + 40)},${Math.round(128 * sh + 42)})`); gr.addColorStop(1, `rgb(${Math.round(60 * sh + 20)},${Math.round(62 * sh + 20)},${Math.round(70 * sh + 22)})`);
-        ctx.fillStyle = gr; ctx.beginPath();
-        for (let q = 0; q <= 24; q++) { const an = q / 24 * TAU, wob = 1 + 0.09 * Math.sin(an * 3 + o.seed * 20 + k) + 0.05 * Math.sin(an * 7 + o.seed * 9); const px = cxk + Math.cos(an) * rr * 1.08 * wob, py = cyk + Math.sin(an) * rr * wob; if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-        ctx.closePath(); ctx.fill();
-        if (k > 1 && k < N) { ctx.strokeStyle = 'rgba(40,44,52,0.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(o.x + ox, o.y + oy, rr * 0.92, o.seed * 6 + k, o.seed * 6 + k + 1.4); ctx.stroke(); }
-      }
-      const [tx, ty] = offAt(o.x, o.y, o.h);
-      ctx.fillStyle = 'rgba(70,110,50,0.55)'; ctx.beginPath(); ctx.ellipse(o.x + tx - o.r * 0.08, o.y + ty - o.r * 0.06, o.r * 0.22, o.r * 0.16, 0, 0, TAU); ctx.fill();
-      break;
-    }
+    case 'rock': Rocha.desenha(ctx, o); break;
     case 'crane': {
       // guindaste de porto: 4 pernas, pórtico no alto e a lança apontando para o mar
       const [ox, oy] = offAt(o.x, o.y, o.h), legs = [[-16, -16], [16, -16], [16, 16], [-16, 16]];
@@ -1706,6 +1690,7 @@ function render() {
   Agua.desenhaChao(ctx, view); // rio correndo, ondas do mar e chão molhado
   Juncao.molhado(ctx, view); // encontro do asfalto com a terra na chuva: barro e poça
   Mata.chao(ctx, view); // vento nas copas da mata, plantação balançando e tufos de mato nos campos
+  Pbr.piso(ctx, view); // grãos do asfalto molhado brilhando perto dos postes
   Ultra.molhando(ctx, view); // Ultra: o chão vai molhando aos poucos quando a chuva chega
   Relevo.buracos(ctx, view);
   Weather.drawPuddles(ctx, view);
@@ -1804,6 +1789,7 @@ function render() {
     ctx.globalCompositeOperation = 'source-over';
   }
   ctx.setTransform(z, 0, 0, z * SQ, W / 2 - cx * z, Hh / 2 - cy * z * SQ);
+  Pbr.noite(ctx, view); // postes e letreiros brilhando na lataria
   emissivePass(view, _talls);
   Agua.luar(ctx, view); // espuma do mar e brilho do rio por cima da escuridão (luar)
   pm('emissive');

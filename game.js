@@ -142,6 +142,21 @@ const AJUSTE = {
     miudo: 1,                    // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
     minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (era 0.75)
   },
+  // 12) materiais PBR: metal (0 = tinta ou vidro, 1 = metal puro), aspero (0 = espelho, 1 = fosco), verniz (aspereza da camada transparente por cima)
+  pbr: {
+    ligado: true,                // false = sem materiais
+    lataria: { metal: 0.12, aspero: 0.42, verniz: 0.16 },  // pintura de fábrica
+    metalica: { metal: 0.6, aspero: 0.34, verniz: 0.13 },  // acabamento metálico da oficina
+    fosco: { metal: 0, aspero: 0.68 },                     // acabamento fosco
+    vidro: { metal: 0, aspero: 0.14 },
+    cromo: { metal: 1, aspero: 0.2 },
+    asfaltoMolhado: { aspero: 0.36 },
+    brilho: 0.8,                 // brilho do sol na lataria
+    reflexo: 0.55,               // céu e nuvens refletidos na lataria e no vidro
+    noite: 0.75,                 // brilho dos postes e letreiros na lataria
+    telhado: 1,                  // sol nos telhados de metal
+    molhado: 0.8,                // postes brilhando nos grãos do asfalto molhado
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -3956,11 +3971,7 @@ function drawProp(g, p) {
       g.fillStyle = '#f5e6b0'; g.fillRect(-7, -5, 14, 8);
       g.fillStyle = '#222'; g.fillRect(-11, 4, 4, 4); g.fillRect(7, 4, 4, 4);
       break;
-    case 'mound':
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(6, 8, 44, 30, 0, 0, TAU); g.fill();
-      for (let i = 0; i < 4; i++) { g.fillStyle = ['#7a6248', '#8a7258', '#6a5240', '#9a8268'][i]; g.beginPath(); g.ellipse(-i * 3, -i * 3, 42 - i * 9, 28 - i * 6, 0, 0, TAU); g.fill(); }
-      g.fillStyle = '#b0a080'; for (let i = 0; i < 12; i++) g.fillRect((hash2(i, 3) - 0.5) * 60, (hash2(i, 4) - 0.5) * 36, 3, 2);
-      break;
+    case 'mound': break; // monte de terra do aterro: tem altura e batida (p37_rocha.js)
     case 'hole':
       if (p.soBuraco) break; // Relevo.buracos desenha
       g.fillStyle = '#141416'; g.beginPath(); g.ellipse(0, 0, 11, 7, 0.3, 0, TAU); g.fill();
@@ -4233,6 +4244,7 @@ function drawVehicle(ctx, m, color, x, y, a, o) {
   else if (m.kind === 'tractor') drawTractor(ctx, m, color, o);
   else if (m.kind === 'moto') drawMoto(ctx, m, color, o);
   else drawCar(ctx, m, color, o);
+  Pbr.carro(ctx, m, o, x, y, as); // brilho e reflexo dos materiais
   ctx.restore();
 }
 function drawMoto(ctx, m, color, o) {
@@ -4872,6 +4884,9 @@ Relevo.casca = function (cx, cy) {
   if (!L.length) return null;
   const K = pontos('chao'), cv = makeCanvas(CHUNK * K, CHUNK * K), g = cv.getContext('2d'), antes = CHUNK_BOX; CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
   g.scale(K, K); g.translate(-X, -Y); g._topo = true; for (const d of L) drawDecal(g, d); CHUNK_BOX = antes;
+  // onde outra coisa foi posta por cima da plantação (aterro, estrada, terreiro) não tem copa
+  for (let y = Y; y < Y + CHUNK; y += GC) for (let x = X; x < X + CHUNK; x += GC) if (groundAt(x + 5, y + 5) !== SF.FIELD) g.clearRect(x, y, GC, GC);
+  for (const p of World.props || []) if (p.x > X - 14 && p.x < X + CHUNK + 14 && p.y > Y - 14 && p.y < Y + CHUNK + 14) g.clearRect(p.x - 11, p.y - 11, 22, 22);
   return { cv, L, K };
 };
 Relevo.chao = function (ctx, view) {
@@ -4929,6 +4944,75 @@ Relevo.farol = function (ctx) {
   for (const [i, a] of [[n % this.D, 1 - q], [(n + 1) % this.D, q]]) { if (a < 0.02) continue; g.globalAlpha = a; g.fillStyle = g.createPattern(this.luzLado(i), 'repeat'); g.fillRect(I.fx - len * 1.2, I.fy - len * 1.2, len * 2.4, len * 2.4); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(CONE, 0, 0, w, h);
   ctx.save(); ctx.globalAlpha = Math.min(1, f * 0.75); ctx.translate(I.fx, I.fy); ctx.rotate(p.a); ctx.drawImage(o, 0, 0, w, h, 0, -alt / 2, len, alt); ctx.restore();
+};
+/* ============================ PEDRAS E MONTES (forma, desenho e batida iguais) ============================ */
+// Uma forma só (contorno) decide tudo: o desenho, a sombra e onde o carro bate. A pedra é um morro de verdade: cada ponto tem altura,
+// a luz é calculada pela inclinação e o desenho é cortado em fatias que sobem com a mesma conta de perspectiva dos prédios (PAR).
+const Rocha = { lista: [] };
+Rocha.TIPO = {
+  granito: { ex: 1.08, ey: 1, onda: 1, fatias: 16 },
+  terra: { ex: 1, ey: 0.68, onda: 0.9, fatias: 7 },
+};
+Rocha.contorno = function (o, an) {
+  const T = this.TIPO[o.tipo || 'granito'], w = o.r * (1 + T.onda * (0.09 * Math.sin(an * 3 + o.seed * 20) + 0.05 * Math.sin(an * 7 + o.seed * 9) + 0.04 * Math.sin(an * 2 + o.seed * 31)));
+  return [Math.cos(an) * w * T.ex, Math.sin(an) * w * T.ey];
+};
+// raio na altura t (0 = chão, 1 = topo) e o contrário
+Rocha.raio = (t) => Math.pow(1 - Math.pow(t, 1.3), 0.42);
+Rocha.altura = (s) => (s >= 1 ? 0 : Math.pow(1 - Math.pow(s, 1 / 0.42), 1 / 1.3));
+Rocha.caminho = function (o, s) {
+  const P = new Path2D(); for (let i = 0; i < 64; i++) { const [x, y] = this.contorno(o, i / 64 * TAU); i ? P.lineTo(x * s, y * s) : P.moveTo(x * s, y * s); } P.closePath(); return P;
+};
+Rocha.pinta = function (o) {
+  const T = this.TIPO[o.tipo || 'granito'], terra = o.tipo === 'terra', R = o.r * 1.27, K = Math.min(2, 640 / (2 * R)), n = Math.ceil(R * 2 * K), F = Proc.campos(), fs = 512, m = 511, sd = Math.floor(o.seed * 509);
+  const H = new Float32Array(n * n), S = new Float32Array(n * n), f = (A, x, y, k) => A[((Math.floor(y * k) + sd * 3) & m) * fs + ((Math.floor(x * k) + sd) & m)];
+  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
+    const X = x / K - R, Y = y / K - R, an = Math.atan2(Y / T.ey, X / T.ex), c = this.contorno(o, an), s = Math.hypot(X, Y) / Math.hypot(c[0], c[1]); S[i] = s;
+    H[i] = this.altura(s) * o.h * (terra ? 1.3 : 0.75) + (f(F.macio, X, Y, 1.4) * 0.09 * (terra ? 0.5 : 1) * Math.min(o.r, 90) + f(F.macio, X + 90, Y, 4) * 2.4 + f(F.fino, X, Y, 2) * 0.55) * Math.min(1, (1.05 - Math.min(1, s)) * 5);
+  }
+  const cv = makeCanvas(n, n), g = cv.getContext('2d'), im = g.createImageData(n, n), d = im.data, L = [-0.5, -0.52, 0.69];
+  for (let y = 1, i; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+    i = y * n + x; const s = S[i], q = i * 4; if (s > 1.12) continue;
+    const X = x / K - R, Y = y / K - R, dx = (H[i + 1] - H[i - 1]) * K / 2, dy = (H[i + n] - H[i - n]) * K / 2, l = 1 / Math.hypot(dx, dy, 1), luz = Math.max(0, (-dx * L[0] - dy * L[1] + L[2]) * l), incl = 1 - l;
+    const v = f(F.macio, X + 40, Y, 0.9), gr = f(F.grao, X, Y, K), fi = f(F.fino, X, Y, 1.3), an = Math.atan2(Y, X);
+    let c = terra ? [138 + v * 22, 108 + v * 17, 78 + v * 12] : [150 + v * 20, 144 + v * 19, 136 + v * 17];
+    if (!terra) {
+      const esc = Math.max(0, f(F.macio, an * 60 + 200, s * 26, 3)) * clamp(s * 1.6 - 0.35, 0, 1); for (let k = 0; k < 3; k++) c[k] *= 1 - esc * 0.55; // escorrido de água (riscas escuras descendo)
+      const racha = Math.abs(f(F.macio, X, Y + 60, 1.1)); if (racha < 0.022) for (let k = 0; k < 3; k++) c[k] *= 0.62; // rachadura
+      const mus = clamp((f(F.macio, X + 300, Y + 120, 1.6) - 0.12) * 4 + fi * 0.8 - incl * 1.6, 0, 1) * 0.72; c = [lerp(c[0], 88, mus), lerp(c[1], 108, mus), lerp(c[2], 58, mus)]; // musgo e capim só onde é mais plano, em manchas quebradas
+    }
+    const k = (0.4 + luz * 0.82) * (1 + gr * 0.075 + fi * 0.06) * (1 - 0.3 * suave(0.86, 1.02, s)); // pé da pedra mais escuro
+    for (let j = 0; j < 3; j++) d[q + j] = c[j] * k; d[q + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); o.img = cv; o.K = K; o.R = R; o.fat = [];
+  for (let k = 0; k < T.fatias; k++) { const t = k / T.fatias; o.fat.push([o.h * t, this.caminho(o, this.raio(t))]); }
+};
+Rocha.desenha = function (ctx, o) {
+  if (!o.img) this.pinta(o); if (!o.pat) { o.pat = ctx.createPattern(o.img, 'no-repeat'); o.pat.setTransform(new DOMMatrix().translate(-o.R, -o.R).scale(1 / o.K)); }
+  for (const [h, P] of o.fat) { const [ox, oy] = offAt(o.x, o.y, h); ctx.save(); ctx.translate(o.x + ox, o.y + oy); ctx.fillStyle = o.pat; ctx.fill(P); if (!h) { ctx.strokeStyle = 'rgba(20,18,16,0.45)'; ctx.lineWidth = 1.2; ctx.stroke(P); } ctx.restore(); }
+};
+// sombra do sol no formato da pedra
+Rocha.sombra = function (P, o, sx, sy) {
+  const n = Math.max(3, Math.ceil(Math.hypot(sx, sy) * o.h / 9)), pts = []; for (let i = 0; i < 24; i++) pts.push(this.contorno(o, i / 24 * TAU));
+  for (let k = 0; k <= n; k++) { const t = k / n * 0.97, s = this.raio(t), H = o.h * t; sbPoli(P, pts.map((p) => [o.x + p[0] * s + sx * H, o.y + p[1] * s + sy * H])); }
+};
+// batida no contorno desenhado: uma bola no meio e um anel de bolinhas encostadas por dentro da beira; árvore que nasceu dentro da pedra sai
+Rocha.monta = function () {
+  for (const [i, m] of (World.props || []).filter((p) => p.type === 'mound').entries()) { const o = { kind: 'rock', tipo: 'terra', x: m.x, y: m.y, r: 42, h: 17, seed: hash2(m.x + i, m.y) }; addTall(o, o.x - 90, o.y - 90, o.x + 90, o.y + 90); }
+  for (const o of World.tall.filter((t) => t.kind === 'rock')) {
+    this.lista.push(o); const T = this.TIPO[o.tipo || 'granito'], tag = o.tipo === 'terra' ? 'terra' : 'bld', q = [];
+    colGrid.query(o.x - 260, o.y - 260, o.x + 260, o.y + 260, q);
+    for (const c of q) {
+      if (c.t !== 1 || c.tag === 'none') continue;
+      if (Math.abs(c.x - o.x) < 0.01 && Math.abs(c.y - o.y) < 0.01 && c.tag === 'bld') { c.tag = 'none'; c.r = 0; c.x = c.y = -1e6; continue; } // a bola antiga, que não batia com o desenho
+      const an = Math.atan2((c.y - o.y) / T.ey, (c.x - o.x) / T.ex), b = this.contorno(o, an); if (c.tag !== 'tree' || Math.hypot(c.x - o.x, c.y - o.y) > Math.hypot(b[0], b[1]) + 20) continue;
+      const t = World.tall.find((z) => z.col === c); if (t) t.removed = true; c.x = c.y = -1e6; c.r = 0; c.tag = 'none'; c.brk = null;
+    }
+    const rr = o.r * Math.min(T.ex, T.ey) * 0.24, n = 48; o.cols = [];
+    for (let i = 0; i < n; i++) { const [x, y] = this.contorno(o, i / n * TAU), [xa, ya] = this.contorno(o, (i - 0.5) / n * TAU), [xb, yb] = this.contorno(o, (i + 0.5) / n * TAU), l = Math.hypot(xb - xa, yb - ya); o.cols.push(addCircCol(o.x + x - (yb - ya) / l * rr, o.y + y + (xb - xa) / l * rr, rr, tag)); }
+    const mi = o.r * Math.min(T.ex, T.ey) * 0.66; for (const k of T.ex / T.ey > 1.3 ? [-0.3, 0, 0.3] : [0]) o.cols.push(addCircCol(o.x + k * o.r, o.y, mi, tag));
+    this.pinta(o); // pintada na abertura do jogo: nada trava quando a pedra aparece
+  }
 };
 /* ============================ VEÍCULOS DO JOGADOR ============================ */
 const CARS = [
@@ -5316,9 +5400,9 @@ class Player {
           const vn = this.vx * nx + this.vy * ny;
           // raspando na parede: faíscas e chiado
           const vtan = Math.abs(-this.vx * ny + this.vy * nx);
-          const verde = o.tag === 'forest' || o.tag === 'tree';
+          const verde = o.tag === 'forest' || o.tag === 'tree', mole = verde || o.tag === 'terra';
           if (verde && vtan > 100 && chance(0.4)) Particles.emit('leaf', cx - nx * r + rnd(-6, 6), cy - ny * r + rnd(-6, 6), rnd(-50, 50), rnd(-50, 50), rnd(0.6, 1.2), 2); // raspando na mata: folhas, sem faísca
-          if (!verde && vtan > 140 && vn > -60) { if (chance(0.5)) Particles.emit('spark', cx - nx * r, cy - ny * r, -this.vx * 0.3 + rnd(-60, 60), -this.vy * 0.3 + rnd(-60, 60), rnd(0.15, 0.35), 2); this.scrapeT = 0.12; }
+          if (!mole && vtan > 140 && vn > -60) { if (chance(0.5)) Particles.emit('spark', cx - nx * r, cy - ny * r, -this.vx * 0.3 + rnd(-60, 60), -this.vy * 0.3 + rnd(-60, 60), rnd(0.15, 0.35), 2); this.scrapeT = 0.12; }
           if (vn < 0) {
             const B = AJUSTE.batida, fb = Pancada.forca(-vn), e = lerp(B.quiqueFraco, B.quiqueForte, Math.pow(fb, 0.6)); // batida forte quica menos (a lataria amassa e segura)
             const deLado = vtan / (vtan - vn + 1); // 1 = raspando de lado, 0 = de frente
@@ -10146,6 +10230,7 @@ function drawBuilding(ctx, b) {
   if (ox > 0.3) dw(ctx, b, x0, y1, x0, y0, ox, oy, 'W'); else if (ox < -0.3) dw(ctx, b, x1, y0, x1, y1, ox, oy, 'E');
   if (oy > 0.3) dw(ctx, b, x0, y0, x1, y0, ox, oy, 'N'); else if (oy < -0.3) dw(ctx, b, x1, y1, x0, y1, ox, oy, 'S');
   ctx.drawImage(roofSprite(b), x0 + ox, y0 + oy, x1 - x0, y1 - y0);
+  Pbr.telhado(ctx, b, x0 + ox, y0 + oy, x1 - x0, y1 - y0);
   if (b.party) drawParty(ctx, b, x0 + ox, y0 + oy);
   if (alpha < 1) ctx.globalAlpha = 1;
 }
@@ -10449,24 +10534,7 @@ function drawTall(ctx, o) {
       ctx.font = '800 11px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#3a6fa0'; ctx.fillText('ÁGUA', tx, ty + o.r * 0.7);
       break;
     }
-    case 'rock': {
-      // morro de granito em camadas, mais estreito e claro em cima
-      const N = 7;
-      for (let k = 0; k <= N; k++) {
-        const t = k / N, [ox, oy] = offAt(o.x, o.y, o.h * t), rr = o.r * (1 - t * 0.62);
-        const sh = 0.55 + t * 0.4;
-        const cxk = o.x + ox, cyk = o.y + oy;
-        const gr = ctx.createRadialGradient(cxk - rr * 0.35, cyk - rr * 0.35, rr * 0.1, cxk, cyk, rr * 1.1);
-        gr.addColorStop(0, `rgb(${Math.round(120 * sh + 40)},${Math.round(122 * sh + 40)},${Math.round(128 * sh + 42)})`); gr.addColorStop(1, `rgb(${Math.round(60 * sh + 20)},${Math.round(62 * sh + 20)},${Math.round(70 * sh + 22)})`);
-        ctx.fillStyle = gr; ctx.beginPath();
-        for (let q = 0; q <= 24; q++) { const an = q / 24 * TAU, wob = 1 + 0.09 * Math.sin(an * 3 + o.seed * 20 + k) + 0.05 * Math.sin(an * 7 + o.seed * 9); const px = cxk + Math.cos(an) * rr * 1.08 * wob, py = cyk + Math.sin(an) * rr * wob; if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-        ctx.closePath(); ctx.fill();
-        if (k > 1 && k < N) { ctx.strokeStyle = 'rgba(40,44,52,0.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(o.x + ox, o.y + oy, rr * 0.92, o.seed * 6 + k, o.seed * 6 + k + 1.4); ctx.stroke(); }
-      }
-      const [tx, ty] = offAt(o.x, o.y, o.h);
-      ctx.fillStyle = 'rgba(70,110,50,0.55)'; ctx.beginPath(); ctx.ellipse(o.x + tx - o.r * 0.08, o.y + ty - o.r * 0.06, o.r * 0.22, o.r * 0.16, 0, 0, TAU); ctx.fill();
-      break;
-    }
+    case 'rock': Rocha.desenha(ctx, o); break;
     case 'crane': {
       // guindaste de porto: 4 pernas, pórtico no alto e a lança apontando para o mar
       const [ox, oy] = offAt(o.x, o.y, o.h), legs = [[-16, -16], [16, -16], [16, 16], [-16, 16]];
@@ -11151,6 +11219,7 @@ function render() {
   Agua.desenhaChao(ctx, view); // rio correndo, ondas do mar e chão molhado
   Juncao.molhado(ctx, view); // encontro do asfalto com a terra na chuva: barro e poça
   Mata.chao(ctx, view); // vento nas copas da mata, plantação balançando e tufos de mato nos campos
+  Pbr.piso(ctx, view); // grãos do asfalto molhado brilhando perto dos postes
   Ultra.molhando(ctx, view); // Ultra: o chão vai molhando aos poucos quando a chuva chega
   Relevo.buracos(ctx, view);
   Weather.drawPuddles(ctx, view);
@@ -11249,6 +11318,7 @@ function render() {
     ctx.globalCompositeOperation = 'source-over';
   }
   ctx.setTransform(z, 0, 0, z * SQ, W / 2 - cx * z, Hh / 2 - cy * z * SQ);
+  Pbr.noite(ctx, view); // postes e letreiros brilhando na lataria
   emissivePass(view, _talls);
   Agua.luar(ctx, view); // espuma do mar e brilho do rio por cima da escuridão (luar)
   pm('emissive');
@@ -15100,6 +15170,7 @@ function ruaRet(e, s0, s1, d0, d1, sd) {
 function posMontagem() {
   const sv = RNG; RNG = mulberry32(78078);
   try { lotesEEstradinhas(); bairroDaPonte(); outdoorsNoPasto(); palmeirasNobres(); empenas(); } finally { RNG = sv; }
+  Rocha.monta(); // pedras e montes: batida igual ao desenho
   World.tall = World.tall.filter((t) => !t.removed);
   Juncao.monta(); // asfalto encontrando a terra (sorteio próprio de cada encontro)
   Verde.monta(); // moitas, canteiros com flores e capim alto nos gramados (sorteio próprio)
@@ -15671,6 +15742,7 @@ Sombras.altos = function (ctx, view) {
       case 'phone': { sbSeg(P, o.x, o.y, o.x + sx * o.h, o.y + sy * o.h, 1.8); sbCirc(P, o.x + sx * o.h, o.y + sy * o.h, 6); break; }
       case 'flood': { sbSeg(P, o.x, o.y, o.x + sx * o.h, o.y + sy * o.h, 2.6); break; }
       case 'canopy': { const H = o.h; P.moveTo(o.x0 + sx * H, o.y0 + sy * H); P.lineTo(o.x1 + sx * H, o.y0 + sy * H); P.lineTo(o.x1 + sx * H, o.y1 + sy * H); P.lineTo(o.x0 + sx * H, o.y1 + sy * H); P.closePath(); break; }
+      case 'rock': Rocha.sombra(P, o, sx, sy); break;
       case 'watertower': case 'silo': { const H = o.h || 60, r = o.r || 14; sbSeg(P, o.x, o.y, o.x + sx * H, o.y + sy * H, r * 1.6); sbCirc(P, o.x + sx * H, o.y + sy * H, r); break; }
     }
   }
@@ -16020,6 +16092,145 @@ Recordes.html = function () {
   return '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Recordes</div>' +
     '<div class="rc-sub">Percursos</div>' + World.races.map(sec).join('') +
     '<div class="rc-sub">Rachas</div>' + (World.rachas || []).map(sec).join('');
+};
+/* ============================ MATERIAIS PBR ============================ */
+// PBR = cada material tem "quanto é metal" e "quanto é áspero", e o brilho sai da física da luz (GGX/Cook-Torrance + Fresnel).
+// Aqui não existe placa de vídeo fazendo isso por ponto: cada carro ganha um mapa de relevo (para onde cada pedacinho da lataria aponta) e
+// um mapa de materiais; o brilho é calculado ponto a ponto uma vez para cada direção da luz e guardado. No jogo só cola o desenho pronto.
+const Pbr = { mapas: new Map(), cache: new Map(), AZ: 32, EL: [0.2, 0.45, 0.75, 1.05, 1.35], K: 2.5, N: 0 };
+Pbr.on = () => AJUSTE.pbr.ligado && Settings.quality !== 'baixa';
+// V = olhando de cima; devolve [brilho] de uma camada: rug = aspereza, f0 = reflexo de frente (metal alto, tinta e vidro baixo)
+Pbr.ggx = function (nx, ny, nz, L, rug, f0) {
+  const nl = nx * L[0] + ny * L[1] + nz * L[2]; if (nl <= 0 || nz <= 0) return 0;
+  let hx = L[0], hy = L[1], hz = L[2] + 1; const l = 1 / Math.hypot(hx, hy, hz); hx *= l; hy *= l; hz *= l;
+  const nh = Math.max(0, nx * hx + ny * hy + nz * hz), a = rug * rug, a2 = a * a, q = nh * nh * (a2 - 1) + 1, D = a2 / (Math.PI * q * q);
+  const k = (rug + 1) * (rug + 1) / 8, G = 1 / ((nl * (1 - k) + k) * (nz * (1 - k) + k)), F = f0 + (1 - f0) * Math.pow(1 - hz, 5);
+  return D * G * F / 4 * nl;
+};
+// relevo e materiais do carro: 1 lataria, 2 vidro, 3 cromo, 0 sem brilho
+Pbr.mapa = function (m) {
+  let M = this.mapas.get(m.id); if (M) return M;
+  const K = this.K, w = Math.ceil(m.L * K) + 4, h = Math.ceil(m.W * K) + 4, hl = m.L / 2, hw = m.W / 2, car = m.kind === 'car', c = makeCanvas(w, h), g = c.getContext('2d');
+  g.translate(w / 2, h / 2); g.scale(K, K); if (car) g.fill(bodyPath(m)); else { g.beginPath(); rrect(g, -hl + 1, -hw + 1.5, m.L - 2, m.W - 3, 2); g.fill(); }
+  const A = g.getImageData(0, 0, w, h).data, Z = new Float32Array(w * h), mat = new Uint8Array(w * h), ws = m.L * m.ws, rf = m.L * m.rf, rr = m.L * m.rr, rw = m.L * m.rw, R = 5;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const u = (x + 0.5 - w / 2) / K, v = Math.abs((y + 0.5 - h / 2) / K), e = Math.max(0, Math.min(hl - Math.abs(u), hw - v)), b = Math.max(0, R - e) / R; let z = -b * b * 3 - 3.9 * (v / hw) ** 2 - 4.6 * (u / hl) ** 2; mat[i] = 1; // capô e teto abaulados: o brilho vira um risco que anda
+    if (car) {
+      const cu = u >= ws || u <= rw ? 0 : u > rf ? (ws - u) / (ws - rf) : u < rr ? (u - rw) / (rr - rw) : 1, cv = clamp((hw - 1.6 - v) / 2.6, 0, 1); z += 4.6 * Math.min(cu, cv);
+      if (cu > 0 && ((cu < 1 && v < hw - 2.6 && (m.bed === undefined || u > 0 || u > rr - 3)) || (v > hw - 3.6 && v < hw - 1.5 && u > rw + 1 && u < ws - 1))) mat[i] = 2;
+      if (m.chrome && Math.abs(u) > hl - 1.9) mat[i] = 3; if (m.bed !== undefined && u < m.L * m.bed && u > -hl + 2 && v < hw - 2.4) mat[i] = 0;
+    }
+    if (A[i * 4 + 3] < 128) mat[i] = 0; Z[i] = z;
+  }
+  const N = new Float32Array(w * h * 3); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, dx = (Z[i + 1] - Z[i - 1]) * K / 2, dy = (Z[i + w] - Z[i - w]) * K / 2, l = 1 / Math.hypot(dx, dy, 1); N[i * 3] = -dx * l; N[i * 3 + 1] = -dy * l; N[i * 3 + 2] = l; }
+  M = { w, h, N, mat, A }; this.mapas.set(m.id, M); return M;
+};
+Pbr.CORES = { sol: [255, 244, 220], branca: [214, 228, 255], quente: [255, 196, 122] };
+// brilho pronto de um carro para uma direção de luz (az = lado, el = altura)
+Pbr.brilho = function (m, fin, az, el, cor) {
+  const k = m.id + fin + az + '|' + el + cor; let E = this.cache.get(k); if (E) { E.u = frameNo; return E.c; }
+  const M = this.mapa(m), P = AJUSTE.pbr, t = az / this.AZ * TAU, e = this.EL[el], L = [Math.cos(t) * Math.cos(e), Math.sin(t) * Math.cos(e), Math.sin(e)], T = [null, P[fin], P.vidro, P.cromo], C = this.CORES[cor], c = makeCanvas(M.w, M.h), g = c.getContext('2d'), im = g.createImageData(M.w, M.h), d = im.data;
+  for (let i = 0; i < M.mat.length; i++) {
+    const q = T[M.mat[i]]; if (!q) continue; const nx = M.N[i * 3], ny = M.N[i * 3 + 1], nz = M.N[i * 3 + 2];
+    let s = this.ggx(nx, ny, nz, L, q.aspero, lerp(0.05, 0.75, q.metal)) * (q.verniz ? 0.5 : 1); if (q.verniz) s += this.ggx(nx, ny, nz, L, q.verniz, 0.05); // tinta + camada de verniz por cima
+    d[i * 4] = C[0]; d[i * 4 + 1] = C[1]; d[i * 4 + 2] = C[2]; d[i * 4 + 3] = 255 * (1 - Math.exp(-s * (cor === 'sol' ? 3 : 14))); // sol: exposição de dia; postes: olho acostumado com o escuro
+  }
+  g.putImageData(im, 0, 0); this.cache.set(k, { c, u: frameNo });
+  if (this.cache.size > 1400) for (const [q, v] of this.cache) if (frameNo - v.u > 200) this.cache.delete(q);
+  return c;
+};
+Pbr.acab = (o) => (o.kit && o.kit.finish === 'fosco' ? 'fosco' : o.kit && o.kit.finish === 'metal' ? 'metalica' : 'lataria');
+// cola o brilho (já no sistema do carro), misturando as direções vizinhas para ele deslizar sem pular
+Pbr.cola = function (ctx, m, fin, rel, el, cor, f) {
+  if (f < 0.02) return; const M = this.mapa(m), u = (((rel / TAU) % 1) + 1) % 1 * this.AZ, a = Math.floor(u), q = u - a; let j = 0; while (j < this.EL.length - 2 && el > this.EL[j + 1]) j++; const p = clamp((el - this.EL[j]) / (this.EL[j + 1] - this.EL[j]), 0, 1);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [i, x] of [[a, 1 - q], [a + 1, q]]) for (const [e, y] of [[j, 1 - p], [j + 1, p]]) { const w = x * y * f; if (w < 0.015) continue; ctx.globalAlpha = Math.min(1, w); ctx.drawImage(this.brilho(m, fin, i % this.AZ, e, cor), -M.w / 2 / this.K, -M.h / 2 / this.K, M.w / this.K, M.h / this.K); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+};
+// quanto cada ponto espelha o que está em volta (Fresnel: mais nas beiradas; vidro e cromo mais que a tinta)
+Pbr.espelho = function (m, fin) {
+  const M = this.mapa(m), k = 'e' + fin; if (M[k]) return M[k]; const P = AJUSTE.pbr, T = [null, P[fin], P.vidro, P.cromo], c = makeCanvas(M.w, M.h), g = c.getContext('2d'), im = g.createImageData(M.w, M.h);
+  for (let i = 0; i < M.mat.length; i++) { const q = T[M.mat[i]]; if (!q) continue; const f0 = lerp(0.05, 0.75, q.metal), F = f0 + (1 - f0) * Math.pow(1 - M.N[i * 3 + 2], 5); im.data[i * 4 + 3] = 255 * clamp((F * 1.6 + 0.04) * (1 - (q.verniz || q.aspero)) * (M.mat[i] === 2 ? 1.9 : 1), 0, 0.85); }
+  g.putImageData(im, 0, 0); return (M[k] = c);
+};
+// o que é refletido: céu com nuvens e a silhueta de copas e prédios, preso ao mapa (o reflexo corre pela lataria quando o carro anda)
+Pbr.ceu = function () {
+  if (this.ceuC) return this.ceuC; const s = 256, F = Proc.ruido(s, 4, 4, 88), c = makeCanvas(s, s), g = c.getContext('2d'), im = g.createImageData(s, s), d = im.data;
+  for (let i = 0; i < s * s; i++) { const v = suave(-0.18, 0.3, F[i]), e = suave(0.16, 0.3, -F[i]); d[i * 4] = lerp(lerp(120, 250, v), 36, e); d[i * 4 + 1] = lerp(lerp(168, 252, v), 50, e); d[i * 4 + 2] = lerp(lerp(214, 255, v), 52, e); d[i * 4 + 3] = 255 * (0.5 + 0.5 * Math.max(v, e)); }
+  g.putImageData(im, 0, 0); return (this.ceuC = c);
+};
+// dentro de drawVehicle, com o carro já virado
+Pbr.carro = function (ctx, m, o, x, y, as) {
+  if (!this.on() || m.kind === 'moto' || m.kind === 'tractor') return; const A = AJUSTE.pbr, fin = this.acab(o), limpo = (1 - clamp(o.dirt || 0, 0, 1) * 0.75) * (1 - clamp((o.damage || 0) / 100, 0, 1) * 0.45);
+  if (o.noSq) { this.cola(ctx, m, fin, -2.2 - as, 0.75, 'branca', 0.8 * A.brilho * limpo); return; } // garagem: luz de vitrine
+  const sol = typeof Dia === 'undefined' ? 0 : Dia.sol; if (sol < 0.05) return;
+  if (A.reflexo && altaQ()) {
+    const M = this.mapa(m), t = this.tela || (this.tela = makeCanvas(340, 100)), g = t.getContext('2d'), k = this.K; if (M.w <= 340 && M.h <= 100) {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(this.espelho(m, fin), 0, 0); g.globalCompositeOperation = 'source-in';
+      if (!this.ceuP) this.ceuP = g.createPattern(this.ceu(), 'repeat'); g.translate(M.w / 2, M.h / 2); g.scale(k, k); g.rotate(-as); g.scale(0.42, 0.42); g.translate(-x * 1.5, -y * 1.5); g.fillStyle = this.ceuP; g.fillRect(x * 1.5 - 400, y * 1.5 - 400, 800, 800);
+      ctx.globalAlpha = clamp(sol * A.reflexo * limpo * 0.8, 0, 1); ctx.drawImage(t, 0, 0, M.w, M.h, -M.w / 2 / k, -M.h / 2 / k, M.w / k, M.h / k); ctx.globalAlpha = 1;
+    }
+  }
+  if (Sol.a > 0.04) this.cola(ctx, m, fin, Math.atan2(-Sol.dy, -Sol.dx) - as, Math.atan(1 / Math.max(0.15, Math.hypot(Sol.dx, Sol.dy))), 'sol', Sol.a * A.brilho * limpo);
+};
+Pbr.apagada = (L) => (L.dieAt && Game.time > L.dieAt) || (Dia.apaga && (L.lamp ? Dia.posteApagado(L.x * 7 + L.y * 13) : Dia.desligada(L.x * 7 + L.y * 13)));
+// de noite: cada poste e letreiro perto acende a lataria do lado dele, e o brilho escorre pelo carro quando você passa (desenhado depois da escuridão)
+Pbr.noite = function (ctx, view) {
+  if (!this.on()) return; const n = clamp((Cam.dark - 0.2) / 0.5, 0, 1); if (n < 0.05) return; const q = [], A = AJUSTE.pbr;
+  const um = (m, x, y, a, o, max) => {
+    if (m.kind === 'moto' || m.kind === 'tractor' || !inView(view, x, y, 60)) return; const c = this.coberto(x, y); if (!c) return;
+    lightGrid.query(x - 10, y - 10, x + 10, y + 10, q); const L = [];
+    for (const l of q) { if (l.telhado || this.apagada(l)) continue; const d = Math.hypot(l.x - x, l.y - y), k = 1 - d / l.r; if (k > 0.04) L.push([l.i * k * 1.25 * (l.flick && Math.sin(Game.time * 23 + l.seed * 50) + Math.sin(Game.time * 7.3 + l.seed * 9) > 1.2 ? 0.25 : 1), l, d]); }
+    L.sort((p, r) => r[0] - p[0]); const corte = L[max] ? L[max][0] : 0; // a luz que fica de fora desconta das outras: nenhuma aparece ou some de repente
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); const fin = this.acab(o), limpo = 1 - clamp(o.dirt || 0, 0, 1) * 0.75;
+    for (const [f, l, d] of L.slice(0, max)) this.cola(ctx, m, fin, Math.atan2(l.y - y, l.x - x) - a, Math.atan((l.lamp ? 46 : 26) / Math.max(4, d)), l.col === 'sodium' || l.col === 'warm' ? 'quente' : 'branca', Math.min(1, (f - corte) * 1.7) * n * A.noite * limpo * c);
+    ctx.restore();
+  };
+  if (Game.state !== 'menu' && player) um(player.m, player.x, player.y, player.a, { kit: carKit(player.car.id), dirt: Profile.dirt }, 3);
+  if (typeof MenuCar !== 'undefined' && MenuCar.on && Game.state === 'menu') um(MenuCar.m, MenuCar.x, MenuCar.y, MenuCar.a, { kit: MenuCar.kit }, 3);
+  for (const c of Traffic.cars) um(c.m, c.x, c.y, c.a, {}, 2);
+};
+// embaixo de árvore, cobertura ou prédio alto o brilho não aparece por cima
+Pbr.coberto = function (x, y) {
+  let k = 1;
+  for (const o of _talls) {
+    if (o.kind === 'tree' && o.type !== 'bush') { const [ox, oy] = offAt(o.x, o.y, o.h), r = 24 * o.size, d = Math.hypot(o.x + ox - x, o.y + oy - y); if (d < r + 24) k = Math.min(k, clamp((d - r) / 24, 0, 1)); }
+    else if (o.kind === 'canopy') { if (x > o.x0 - 10 && x < o.x1 + 10 && y > o.y0 - 10 && y < o.y1 + 10) return 0; }
+    else if (o.kind === 'bld') { const [ox, oy] = bldOffset(o); if (x > Math.min(o.x0, o.x0 + ox) - 14 && x < Math.max(o.x1, o.x1 + ox) + 14 && y > Math.min(o.y0, o.y0 + oy) - 14 && y < Math.max(o.y1, o.y1 + oy) + 14) return 0; }
+    else if (o.kind === 'rock' && Math.hypot(o.x - x, o.y - y) < o.r * 1.4 && o.h > 40) { const [ox, oy] = offAt(o.x, o.y, o.h); if (Math.hypot(o.x + ox - x, o.y + oy - y) < o.r) return 0; }
+  }
+  return k;
+};
+// telhado de metal: a mancha do sol fica num ponto do mapa em relação à câmera, então o brilho corre pela chapa quando você passa
+Pbr.telhado = function (ctx, b, x, y, w, h) {
+  if (!this.on() || !AJUSTE.pbr.telhado || !Sol.a || (b.roofType !== 'corrugated' && b.roofType !== 'container' && !b.vidro)) return;
+  const nx = Math.round(w / 26), S = this.mancha || this.fazMancha(), f = hash2(b.seed | 0, 5) * 0.4 - 0.2, D = 420; // cada telhado tem um caimento diferente
+  const mx = Cam.x - Sol.dx * D * (1 + f), my = Cam.y - Sol.dy * D * (1 + f), R = 520, q = S.width / (2 * R);
+  const x0 = Math.max(x, mx - R), y0 = Math.max(y, my - R), x1 = Math.min(x + w, mx + R), y1 = Math.min(y + h, my + R); if (x1 - x0 < 1 || y1 - y0 < 1) return;
+  const a = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * clamp(Sol.a * AJUSTE.pbr.telhado * 0.42, 0, 1); ctx.drawImage(S, (x0 - mx + R) * q, (y0 - my + R) * q, (x1 - x0) * q, (y1 - y0) * q, x0, y0, x1 - x0, y1 - y0); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'source-over';
+};
+Pbr.fazMancha = function () {
+  const s = 128, c = makeCanvas(s, s), g = c.getContext('2d'), im = g.createImageData(s, s), top = this.ggx(0, 0, 1, [0, 0, 1], 0.5, 0.6);
+  for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i += 4) { const d = Math.hypot(x - 64, y - 64) / 64, t = d * 1.1, v = this.ggx(0, 0, 1, [Math.sin(t), 0, Math.cos(t)], 0.5, 0.6) / top; im.data[i] = 255; im.data[i + 1] = 243; im.data[i + 2] = 214; im.data[i + 3] = 255 * v * (1 - suave(0.75, 1, d)); }
+  g.putImageData(im, 0, 0); return (this.mancha = c);
+};
+// asfalto molhado perto de cada poste: cada grão vira um espelhinho virado para um lado; só acende o que devolve a luz para a câmera
+Pbr.piso = function (ctx, view) {
+  const A = AJUSTE.pbr, f = clamp((Weather.wet - 0.1) / 0.6, 0, 1) * clamp((Cam.dark - 0.25) / 0.5, 0, 1) * A.molhado; if (!this.on() || f < 0.03) return;
+  const q = []; let faz = forceGround ? 99 : 1; lightGrid.query(view.x0, view.y0, view.x1, view.y1, q); ctx.globalCompositeOperation = 'lighter';
+  for (const L of q) { if (L.telhado || !L.lamp && !L.shop || this.apagada(L) || !inView(view, L.x, L.y, 110)) continue; if (L.pisoU === undefined) { if (!faz) continue; faz--; L.piso = this.fazPiso(L); } L.pisoU = frameNo; if (!L.piso) continue; ctx.globalAlpha = Math.min(1, f * L.i); ctx.drawImage(L.piso, L.x - 100, L.y - 100, 200, 200); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (frameNo % 600 === 0) for (const L of World.lights) if (L.pisoU !== undefined && frameNo - L.pisoU > 600) { L.piso = null; L.pisoU = undefined; }
+};
+Pbr.fazPiso = function (L) {
+  const s = 280, R = 100, F = Proc.campos(), P = AJUSTE.pbr.asfaltoMolhado, cv = makeCanvas(s, s), g = cv.getContext('2d'), im = g.createImageData(s, s), d = im.data, C = hexToRgb(lightHex(L.col)), G = [F.grao, F.fino]; let tem = 0;
+  for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i++) {
+    const X = (x / s - 0.5) * 2 * R, Y = (y / s - 0.5) * 2 * R, r = Math.hypot(X, Y); if (r > R) continue; const gd = groundAt(L.x + X, L.y + Y), k = gd === SF.ROAD ? 1 : gd === SF.SIDEWALK || gd === SF.PAVED ? 0.45 : 0; if (!k) continue; tem++;
+    const wx = (Math.floor((L.x + X) * 1.4) & 511), wy = (Math.floor((L.y + Y) * 1.4) & 511), nx = G[0][wy * 512 + wx] * 0.07 + G[1][wy * 512 + wx] * 0.1, ny = G[0][((wy + 97) & 511) * 512 + ((wx + 31) & 511)] * 0.07 + G[1][((wy + 200) & 511) * 512 + wx] * 0.1, l = 1 / Math.hypot(nx, ny, 1), dd = Math.hypot(r, 46);
+    const v = this.ggx(nx * l, ny * l, l, [-X / dd, -Y / dd, 46 / dd], P.aspero, 0.06) * (46 * 46 / (dd * dd)) * k * (1 - suave(0.7, 1, r / R));
+    d[i * 4] = C[0]; d[i * 4 + 1] = C[1]; d[i * 4 + 2] = C[2]; d[i * 4 + 3] = 255 * (1 - Math.exp(-v * 7));
+  }
+  if (tem < 200) return null; g.putImageData(im, 0, 0); return cv;
 };
 /* ============================ JOGO / LOOP PRINCIPAL ============================ */
 const Game = {

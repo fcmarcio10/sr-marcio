@@ -142,6 +142,21 @@ const AJUSTE = {
     miudo: 1,                    // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
     minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (era 0.75)
   },
+  // 12) materiais PBR: metal (0 = tinta ou vidro, 1 = metal puro), aspero (0 = espelho, 1 = fosco), verniz (aspereza da camada transparente por cima)
+  pbr: {
+    ligado: true,                // false = sem materiais
+    lataria: { metal: 0.12, aspero: 0.42, verniz: 0.16 },  // pintura de fábrica
+    metalica: { metal: 0.6, aspero: 0.34, verniz: 0.13 },  // acabamento metálico da oficina
+    fosco: { metal: 0, aspero: 0.68 },                     // acabamento fosco
+    vidro: { metal: 0, aspero: 0.14 },
+    cromo: { metal: 1, aspero: 0.2 },
+    asfaltoMolhado: { aspero: 0.36 },
+    brilho: 0.8,                 // brilho do sol na lataria
+    reflexo: 0.55,               // céu e nuvens refletidos na lataria e no vidro
+    noite: 0.75,                 // brilho dos postes e letreiros na lataria
+    telhado: 1,                  // sol nos telhados de metal
+    molhado: 0.8,                // postes brilhando nos grãos do asfalto molhado
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

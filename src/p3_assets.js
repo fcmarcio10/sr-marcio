@@ -865,11 +865,7 @@ function drawProp(g, p) {
       g.fillStyle = '#f5e6b0'; g.fillRect(-7, -5, 14, 8);
       g.fillStyle = '#222'; g.fillRect(-11, 4, 4, 4); g.fillRect(7, 4, 4, 4);
       break;
-    case 'mound':
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(6, 8, 44, 30, 0, 0, TAU); g.fill();
-      for (let i = 0; i < 4; i++) { g.fillStyle = ['#7a6248', '#8a7258', '#6a5240', '#9a8268'][i]; g.beginPath(); g.ellipse(-i * 3, -i * 3, 42 - i * 9, 28 - i * 6, 0, 0, TAU); g.fill(); }
-      g.fillStyle = '#b0a080'; for (let i = 0; i < 12; i++) g.fillRect((hash2(i, 3) - 0.5) * 60, (hash2(i, 4) - 0.5) * 36, 3, 2);
-      break;
+    case 'mound': break; // monte de terra do aterro: tem altura e batida (p37_rocha.js)
     case 'hole':
       if (p.soBuraco) break; // Relevo.buracos desenha
       g.fillStyle = '#141416'; g.beginPath(); g.ellipse(0, 0, 11, 7, 0.3, 0, TAU); g.fill();
@@ -1142,6 +1138,7 @@ function drawVehicle(ctx, m, color, x, y, a, o) {
   else if (m.kind === 'tractor') drawTractor(ctx, m, color, o);
   else if (m.kind === 'moto') drawMoto(ctx, m, color, o);
   else drawCar(ctx, m, color, o);
+  Pbr.carro(ctx, m, o, x, y, as); // brilho e reflexo dos materiais
   ctx.restore();
 }
 function drawMoto(ctx, m, color, o) {
