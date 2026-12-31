@@ -1699,14 +1699,14 @@ function render() {
   Agua.desenhaChao(ctx, view); // rio correndo, ondas do mar e chão molhado
   Juncao.molhado(ctx, view); // encontro do asfalto com a terra na chuva: barro e poça
   Mata.chao(ctx, view); // vento nas copas da mata, plantação balançando e tufos de mato nos campos
-  Pbr.piso(ctx, view); // grãos do asfalto molhado brilhando perto dos postes
+  if (!Gpu.chao(ctx, view)) Pbr.piso(ctx, view); // mapa de normais do chão na placa de vídeo (ou, sem ela, os grãos do asfalto molhado perto dos postes)
   Ultra.molhando(ctx, view); // Ultra: o chão vai molhando aos poucos quando a chuva chega
   Relevo.buracos(ctx, view);
   Weather.drawPuddles(ctx, view);
   Skids.draw(ctx, view);
   Weather.drawRipples(ctx, view);
   Ultra.respingos(ctx, view); // Ultra: gotas batendo no chão
-  Relevo.farol(ctx); // o farol raspa no relevo do chão
+  if (!Gpu.on('chao')) Relevo.farol(ctx); // o farol raspa no relevo do chão
   Debris.draw(ctx, view);
   Atropelo.desenhaSangue(ctx, view);
   Colecao.desenha(ctx, view); // panelas de barro e placas de zoeira

@@ -30,7 +30,7 @@ Ceu.passo = function (linhas) {
   for (let k = 0; k < linhas; k++) {
     const j = this.linha, el = (j + 0.5) / H * Math.PI / 2, z = Math.sin(el), c = Math.cos(el);
     for (let i = 0; i < W; i++) { const az = i / W * TAU; this.cor(this.E, Math.cos(az) * c, Math.sin(az) * c, z, this.F, o); const q = (j * W + i) * 3; this.mapa[q] = o[0]; this.mapa[q + 1] = o[1]; this.mapa[q + 2] = o[2]; const w = c * z; for (let m = 0; m < 3; m++) this.soma[m] += Math.min(4, o[m]) * w; this.soma[3] += w; }
-    if (++this.linha >= H) { this.linha = 0; this.media = [0, 1, 2].map((m) => this.soma[m] / this.soma[3]); this.pronto = true; this.pintaPlano(); if (k + 1 < linhas) { this.E = this.estado(); this.soma = [0, 0, 0, 0]; } }
+    if (++this.linha >= H) { this.linha = 0; this.media = [0, 1, 2].map((m) => this.soma[m] / this.soma[3]); this.pronto = true; this.vez = (this.vez || 0) + 1; this.pintaPlano(); if (k + 1 < linhas) { this.E = this.estado(); this.soma = [0, 0, 0, 0]; } }
   }
 };
 // pula direto para a hora certa (relógio mudou de repente, chuva trocada, jogo abrindo)

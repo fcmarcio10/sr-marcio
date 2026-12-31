@@ -194,6 +194,13 @@ const AJUSTE = {
     ritmo: 7,                    // vai e vem por segundo
     some: 6,                     // rapidez com que acaba (maior = mais curta)
   },
+  // 19) placa de vídeo: o que ela faz por cima do desenho (cada parte pode ser desligada: false)
+  gpu: {
+    ligado: true,
+    chao: true,                  // mapa de normais, material e luz do céu no chão
+    relevo: 1,                   // força do mapa de normais do chão
+    brilhoChao: 1,               // brilho do sol, dos postes e dos faróis nos grãos do chão
+  },
   // 18) correção de cor de cinema: [sombra R, G, B, luz R, G, B, contraste, saturação]; positivo = mais daquela cor
   cores: {
     ligado: true,

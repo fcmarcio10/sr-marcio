@@ -80,7 +80,7 @@ Tremida.update = function (dt) {
 // Uma curva para cada cor (vermelho, verde, azul), como em filme: tom próprio nas sombras e nas luzes, por hora, chuva e lugar.
 // Preto continua preto e branco continua branco: nada fica lavado nem estoura. A placa de vídeo é quem faz a conta.
 const Cor = { T: 24 };
-Cor.on = () => AJUSTE.cores.ligado && Settings.cores !== 'natural' && Settings.quality !== 'baixa' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+Cor.on = () => AJUSTE.cores.ligado && Settings.quality !== 'baixa' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 Cor.look = function () {
   const Q = AJUSTE.cores, n = Dia.noite === undefined ? 1 : clamp(1 - Dia.sol, 0, 1), o = Dia.dourada() * clamp(Dia.sol * 1.5, 0, 1), c = clamp(Cam.city === undefined ? 0.5 : Cam.city, 0, 1), ch = clamp(Math.max(Weather.rain || 0, (Weather.wet || 0) * 0.6), 0, 1);
   const mix = (A, B, t) => A.map((v, i) => lerp(v, B[i], t)); let L = mix(mix(Q.dia, Q.dourada, o), mix(Q.roca, Q.cidade, c), n); return mix(L, Q.chuva, ch * 0.6);
