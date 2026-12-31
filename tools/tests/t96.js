@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   const mig = await p.evaluate(() => [Settings.cam, Settings.zoom]);
   await p.click('[data-act="settings"]'); await p.waitForTimeout(400);
   await p.click('[data-tab="video"]'); await p.waitForTimeout(150);
-  const semOpcao = await p.evaluate(() => !document.querySelector('[data-seg="cam"]') && !/câmera/i.test(document.querySelector('.set-pane[data-pane="video"]').textContent));
+  const semOpcao = await p.evaluate(() => !document.querySelector('[data-seg="cam"]') && ![...document.querySelectorAll('.set-pane[data-pane="video"] .set-row')].some((r) => /câmera|altura/i.test(r.textContent) && !r.querySelector('[data-seg="tremida"]')));
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await p.click('[data-act="play"]'); await p.waitForFunction(() => Game.carregando === false, null, { timeout: 30000 });
   await p.evaluate(() => { Profile.tut = 99; Events.spawnT = 1e9; });
