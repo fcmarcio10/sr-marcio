@@ -14,6 +14,15 @@ const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 Dia.hora = () => ((Profile.time % 1440) + 1440) % 1440 / 60;
 Dia.semana = () => ((Profile.dia === undefined ? 5 : Profile.dia) % 7 + 7) % 7;
 Dia.fimDeSemana = () => { const d = Dia.semana(); return d === 0 || d === 6; };
+// cor do céu na virada (0 = começo, 1 = fim): dourado, rosa e roxo no fim de tarde; ao contrário de manhã
+Dia.corCeu = function () {
+  const h = this.hora(), C = AJUSTE.dia.ceu, t = clamp(h < 12 ? 1 - (h - 5) / 1.9 : (h - 17.2) / 2, 0, 1) * 2, i = Math.min(1, Math.floor(t));
+  return [0, 1, 2].map((k) => lerp(C[i][k], C[i + 1][k], t - i));
+};
+// hora dourada: 1 com o sol baixinho (6h30 e 17h30), 0 no meio do dia
+Dia.dourada = function () { const h = this.hora(); return h < 12 ? 1 - suave(6.4, 8.6, h) : suave(15.4, 17.6, h); };
+Dia.comSol = () => 1 - AJUSTE.dia.chuva * clamp(Weather.rain || 0, 0, 1); // chovendo, o sol some atrás da nuvem
+Dia.compSombra = function (th) { return 0.32 + (AJUSTE.dia.novo ? AJUSTE.dia.comprida - 0.32 : 1.25) * Math.pow(1 - Math.sin(th), 1.4); };
 Dia.update = function () {
   const h = Dia.hora();
   this.sol = h < 12 ? suave(5, 6.7, h) : 1 - suave(17.3, 19, h);
@@ -102,7 +111,7 @@ Dia.desenhaNeblina = function (ctx, W, H) {
 Dia.sombrasSol = function (ctx, view) {
   if (this.sol < 0.04 || Settings.quality === 'baixa') return;
   const h = this.hora(), th = clamp(Math.PI * (h - 6) / 12, 0.08, Math.PI - 0.08);
-  const comp = 0.32 + 1.25 * Math.pow(1 - Math.sin(th), 1.4); // tamanho da sombra por altura
+  const comp = this.compSombra(th); // tamanho da sombra por altura
   const dx = -Math.cos(th), dy = 0.5; // sol do leste de manhã, do oeste à tarde, um pouco ao norte (hemisfério sul)
   const P = new Path2D(), m = 160 * comp + 40;
   const hull = (pts) => { pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
@@ -112,6 +121,7 @@ Dia.sombrasSol = function (ctx, view) {
     const H = hull([[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1], [b.x0 + ox, b.y0 + oy], [b.x1 + ox, b.y0 + oy], [b.x1 + ox, b.y1 + oy], [b.x0 + ox, b.y1 + oy]]);
     H.forEach((p, i) => (i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]))); P.closePath();
   }
+  if (AJUSTE.dia.novo) { ctx.save(); sombraFill(ctx, P, 0.36 * this.sol * SOMBRA_K() * this.comSol(), 5); ctx.restore(); return; }
   ctx.save(); if (ultraQ()) { ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(18,22,44,${(0.16 * this.sol).toFixed(3)})`; ctx.stroke(P); } // Ultra: meia-sombra macia na beira
   ctx.fillStyle = `rgba(18,22,44,${(0.36 * this.sol * (ultraQ() ? 1.4 : 1)).toFixed(3)})`; ctx.fill(P); ctx.restore();
 };
@@ -124,6 +134,10 @@ Dia.saturacao = function () {
 // luz do sol de dia: um toque quente e mais contraste (estilo cinema), por cima de tudo
 Dia.luzSol = function (ctx, W, H) {
   if (this.sol < 0.04 || Settings.quality === 'baixa') return;
+  if (AJUSTE.dia.novo) { // sol igual na tela toda: clareia e esquenta o chão sem estourar o branco
+    const Q = AJUSTE.dia, o = this.dourada(), a = Math.min(0.85, (Q.sol + Q.dourada * o) * this.sol * this.comSol() * (ultraQ() ? 1.3 : 1)), c = [0, 1, 2].map((i) => Math.round(lerp(Q.corDoSol[i], Q.corDourada[i], o)));
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(${c.join()},${a.toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); return;
+  }
   const U = ultraQ(), k = this.sol * (U ? 1.7 : 1), sx = -(typeof Sol !== 'undefined' ? Sol.dx : 0), sy = -(typeof Sol !== 'undefined' ? Sol.dy : 0.5), l = Math.hypot(sx, sy) || 1;
   // lado de onde vem o sol (oposto às sombras): mais claro e quente; o outro lado fica um pouco mais frio
   const cx = W / 2 + sx / l * W * 0.6, cy = H / 2 + sy / l * H * 0.6, fx = W / 2 - sx / l * W * 0.6, fy = H / 2 - sy / l * H * 0.6;

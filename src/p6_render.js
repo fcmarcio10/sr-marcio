@@ -1357,9 +1357,9 @@ function lightPass(view, cx, cy) {
   const cty = clamp(Cam.city === undefined ? 0.5 : Cam.city, 0, 1), au = Dia.aurora, dk = clamp(Cam.dark + au * 0.12, 0, 0.95);
   // luar azulado na roça, céu roxo-alaranjado na cidade; no amanhecer e no fim de tarde o céu fica laranja-rosado
   const cr = Math.round(lerp(20 - 4 * cty, 170, au)), cg = Math.round(lerp(32 - 16 * cty, 80, au)), cb = Math.round(lerp(66 - 24 * cty, 60, au));
-  const NT = AJUSTE.noite, MU = NT.multiplica;
+  const NT = AJUSTE.noite, MU = NT.multiplica, LF = MU ? clamp(dk / 0.5, 0, 1) : 1; // de dia a luz da lâmpada não aparece no chão (antes o farol sujava o asfalto de marrom)
   if (MU) { // cor que multiplica a cena: branco de dia, azul funda de noite, alaranjada no amanhecer e no fim de tarde
-    const q = clamp(dk / 0.88, 0, 1), P = [235, 150, 118], C = [0, 1, 2].map((i) => lerp(255, lerp(lerp(NT.roca[i], NT.cidade[i], cty) * 255, P[i], au), q)), cor = (m) => `rgb(${C.map((v) => Math.round(v * m)).join()})`, bq = 1 - (1 - NT.beira) * q;
+    const q = clamp(dk / 0.88, 0, 1), P = AJUSTE.dia.novo ? Dia.corCeu() : [235, 150, 118], C = [0, 1, 2].map((i) => lerp(255, lerp(lerp(NT.roca[i], NT.cidade[i], cty) * 255, P[i], au), q)), cor = (m) => `rgb(${C.map((v) => Math.round(v * m)).join()})`, bq = 1 - (1 - NT.beira) * q;
     if (Settings.quality !== 'baixa') {
       const gr = lctx.createRadialGradient(lw / 2, lh / 2, lh * 0.3, lw / 2, lh / 2, Math.hypot(lw, lh) * 0.55);
       gr.addColorStop(0, cor(1)); gr.addColorStop(0.55, cor(lerp(1, bq, 0.2))); gr.addColorStop(1, cor(bq)); lctx.fillStyle = gr;
@@ -1383,15 +1383,15 @@ function lightPass(view, cx, cy) {
     if (L.dieAt) { if (T > L.dieAt) continue; i *= Math.random() < 0.5 ? 0.1 : 1; }
     if (Dia.apaga && (L.lamp ? Dia.posteApagado(L.x * 7 + L.y * 13) : Dia.desligada(L.x * 7 + L.y * 13))) continue; // de manhã as luzes apagam uma a uma (e acendem de tardinha)
     if (L.flick) { const f = Math.sin(T * 23 + L.seed * 50) + Math.sin(T * 7.3 + L.seed * 9); i *= f > 1.2 ? 0.25 : 1; }
-    lctx.globalAlpha = MU ? Math.min(1, i * NT.luz) : i;
+    lctx.globalAlpha = MU ? Math.min(1, i * NT.luz) * LF : i;
     lctx.drawImage(MU ? luzSprite(LSPR, lightHex(L.col), NT.corDaLuz) : LSPR, L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
   }
   const cone = (c, len, alpha) => {
     const I = carLightsInfo(c);
-    lctx.save(); lctx.translate(I.fx, I.fy); lctx.rotate(c.a); lctx.globalAlpha = alpha;
+    lctx.save(); lctx.translate(I.fx, I.fy); lctx.rotate(c.a); lctx.globalAlpha = alpha * LF;
     lctx.drawImage(FACHO, -4, -len / 4, len, len / 2);
     lctx.restore();
-    lctx.globalAlpha = alpha * 0.6;
+    lctx.globalAlpha = alpha * 0.6 * LF;
     lctx.drawImage(VOLTA, c.x - 34, c.y - 34, 68, 68);
   };
   for (const c of Traffic.cars) {
@@ -1407,7 +1407,7 @@ function lightPass(view, cx, cy) {
     for (const s of [-1, 1]) {
       const k = playerLamp(s); if (k <= 0.01) continue;
       const len = base * (0.45 + 0.55 * k);
-      lctx.save(); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = Math.min(1, 0.72 * k * (MU ? NT.farolForca : 1));
+      lctx.save(); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = Math.min(1, 0.72 * k * (MU ? NT.farolForca : 1)) * LF;
       lctx.drawImage(FACHO, -2, -len * 0.21, len, len * 0.42);
       lctx.restore();
     }

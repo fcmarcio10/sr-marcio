@@ -103,6 +103,20 @@ const AJUSTE = {
     farol: '#ffe9c4',            // cor dos faróis no chão
     brilho: 0.9,                 // força dos halos coloridos (somam sem estourar em branco)
   },
+  // 8) dia, fim de tarde e sombras: sol quente igual na tela toda e sombra azulada (não preta)
+  dia: {
+    novo: true,                  // false = como era antes (degradê preso na tela e sombra quase preta)
+    sol: 0.7,                    // força do sol (0 = dia nublado)
+    corDoSol: [255, 240, 200],   // cor do sol no meio do dia
+    corDourada: [255, 212, 148], // cor do sol na manhãzinha e no fim de tarde
+    dourada: 0.04,               // força a mais do sol nessas horas
+    // cor do céu no fim de tarde, na ordem em que passa: dourado, rosa, roxo (de manhã passa ao contrário)
+    ceu: [[255, 220, 178], [246, 158, 138], [124, 98, 176]],
+    sombra: 0.74,                // força das sombras (0 a 1)
+    corDaSombra: [70, 88, 150],  // cor da sombra (azulada: é o céu que clareia ela)
+    comprida: 1.9,               // tamanho da sombra bem cedo e no fim da tarde
+    chuva: 0.8,                  // quanto a chuva tira do sol e das sombras
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

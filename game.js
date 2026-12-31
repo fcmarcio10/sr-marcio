@@ -103,6 +103,20 @@ const AJUSTE = {
     farol: '#ffe9c4',            // cor dos faróis no chão
     brilho: 0.9,                 // força dos halos coloridos (somam sem estourar em branco)
   },
+  // 8) dia, fim de tarde e sombras: sol quente igual na tela toda e sombra azulada (não preta)
+  dia: {
+    novo: true,                  // false = como era antes (degradê preso na tela e sombra quase preta)
+    sol: 0.7,                    // força do sol (0 = dia nublado)
+    corDoSol: [255, 240, 200],   // cor do sol no meio do dia
+    corDourada: [255, 212, 148], // cor do sol na manhãzinha e no fim de tarde
+    dourada: 0.04,               // força a mais do sol nessas horas
+    // cor do céu no fim de tarde, na ordem em que passa: dourado, rosa, roxo (de manhã passa ao contrário)
+    ceu: [[255, 220, 178], [246, 158, 138], [124, 98, 176]],
+    sombra: 0.74,                // força das sombras (0 a 1)
+    corDaSombra: [70, 88, 150],  // cor da sombra (azulada: é o céu que clareia ela)
+    comprida: 1.9,               // tamanho da sombra bem cedo e no fim da tarde
+    chuva: 0.8,                  // quanto a chuva tira do sol e das sombras
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -10481,9 +10495,9 @@ function lightPass(view, cx, cy) {
   const cty = clamp(Cam.city === undefined ? 0.5 : Cam.city, 0, 1), au = Dia.aurora, dk = clamp(Cam.dark + au * 0.12, 0, 0.95);
   // luar azulado na roça, céu roxo-alaranjado na cidade; no amanhecer e no fim de tarde o céu fica laranja-rosado
   const cr = Math.round(lerp(20 - 4 * cty, 170, au)), cg = Math.round(lerp(32 - 16 * cty, 80, au)), cb = Math.round(lerp(66 - 24 * cty, 60, au));
-  const NT = AJUSTE.noite, MU = NT.multiplica;
+  const NT = AJUSTE.noite, MU = NT.multiplica, LF = MU ? clamp(dk / 0.5, 0, 1) : 1; // de dia a luz da lâmpada não aparece no chão (antes o farol sujava o asfalto de marrom)
   if (MU) { // cor que multiplica a cena: branco de dia, azul funda de noite, alaranjada no amanhecer e no fim de tarde
-    const q = clamp(dk / 0.88, 0, 1), P = [235, 150, 118], C = [0, 1, 2].map((i) => lerp(255, lerp(lerp(NT.roca[i], NT.cidade[i], cty) * 255, P[i], au), q)), cor = (m) => `rgb(${C.map((v) => Math.round(v * m)).join()})`, bq = 1 - (1 - NT.beira) * q;
+    const q = clamp(dk / 0.88, 0, 1), P = AJUSTE.dia.novo ? Dia.corCeu() : [235, 150, 118], C = [0, 1, 2].map((i) => lerp(255, lerp(lerp(NT.roca[i], NT.cidade[i], cty) * 255, P[i], au), q)), cor = (m) => `rgb(${C.map((v) => Math.round(v * m)).join()})`, bq = 1 - (1 - NT.beira) * q;
     if (Settings.quality !== 'baixa') {
       const gr = lctx.createRadialGradient(lw / 2, lh / 2, lh * 0.3, lw / 2, lh / 2, Math.hypot(lw, lh) * 0.55);
       gr.addColorStop(0, cor(1)); gr.addColorStop(0.55, cor(lerp(1, bq, 0.2))); gr.addColorStop(1, cor(bq)); lctx.fillStyle = gr;
@@ -10507,15 +10521,15 @@ function lightPass(view, cx, cy) {
     if (L.dieAt) { if (T > L.dieAt) continue; i *= Math.random() < 0.5 ? 0.1 : 1; }
     if (Dia.apaga && (L.lamp ? Dia.posteApagado(L.x * 7 + L.y * 13) : Dia.desligada(L.x * 7 + L.y * 13))) continue; // de manhã as luzes apagam uma a uma (e acendem de tardinha)
     if (L.flick) { const f = Math.sin(T * 23 + L.seed * 50) + Math.sin(T * 7.3 + L.seed * 9); i *= f > 1.2 ? 0.25 : 1; }
-    lctx.globalAlpha = MU ? Math.min(1, i * NT.luz) : i;
+    lctx.globalAlpha = MU ? Math.min(1, i * NT.luz) * LF : i;
     lctx.drawImage(MU ? luzSprite(LSPR, lightHex(L.col), NT.corDaLuz) : LSPR, L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
   }
   const cone = (c, len, alpha) => {
     const I = carLightsInfo(c);
-    lctx.save(); lctx.translate(I.fx, I.fy); lctx.rotate(c.a); lctx.globalAlpha = alpha;
+    lctx.save(); lctx.translate(I.fx, I.fy); lctx.rotate(c.a); lctx.globalAlpha = alpha * LF;
     lctx.drawImage(FACHO, -4, -len / 4, len, len / 2);
     lctx.restore();
-    lctx.globalAlpha = alpha * 0.6;
+    lctx.globalAlpha = alpha * 0.6 * LF;
     lctx.drawImage(VOLTA, c.x - 34, c.y - 34, 68, 68);
   };
   for (const c of Traffic.cars) {
@@ -10531,7 +10545,7 @@ function lightPass(view, cx, cy) {
     for (const s of [-1, 1]) {
       const k = playerLamp(s); if (k <= 0.01) continue;
       const len = base * (0.45 + 0.55 * k);
-      lctx.save(); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = Math.min(1, 0.72 * k * (MU ? NT.farolForca : 1));
+      lctx.save(); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = Math.min(1, 0.72 * k * (MU ? NT.farolForca : 1)) * LF;
       lctx.drawImage(FACHO, -2, -len * 0.21, len, len * 0.42);
       lctx.restore();
     }
@@ -14132,6 +14146,15 @@ const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 Dia.hora = () => ((Profile.time % 1440) + 1440) % 1440 / 60;
 Dia.semana = () => ((Profile.dia === undefined ? 5 : Profile.dia) % 7 + 7) % 7;
 Dia.fimDeSemana = () => { const d = Dia.semana(); return d === 0 || d === 6; };
+// cor do céu na virada (0 = começo, 1 = fim): dourado, rosa e roxo no fim de tarde; ao contrário de manhã
+Dia.corCeu = function () {
+  const h = this.hora(), C = AJUSTE.dia.ceu, t = clamp(h < 12 ? 1 - (h - 5) / 1.9 : (h - 17.2) / 2, 0, 1) * 2, i = Math.min(1, Math.floor(t));
+  return [0, 1, 2].map((k) => lerp(C[i][k], C[i + 1][k], t - i));
+};
+// hora dourada: 1 com o sol baixinho (6h30 e 17h30), 0 no meio do dia
+Dia.dourada = function () { const h = this.hora(); return h < 12 ? 1 - suave(6.4, 8.6, h) : suave(15.4, 17.6, h); };
+Dia.comSol = () => 1 - AJUSTE.dia.chuva * clamp(Weather.rain || 0, 0, 1); // chovendo, o sol some atrás da nuvem
+Dia.compSombra = function (th) { return 0.32 + (AJUSTE.dia.novo ? AJUSTE.dia.comprida - 0.32 : 1.25) * Math.pow(1 - Math.sin(th), 1.4); };
 Dia.update = function () {
   const h = Dia.hora();
   this.sol = h < 12 ? suave(5, 6.7, h) : 1 - suave(17.3, 19, h);
@@ -14220,7 +14243,7 @@ Dia.desenhaNeblina = function (ctx, W, H) {
 Dia.sombrasSol = function (ctx, view) {
   if (this.sol < 0.04 || Settings.quality === 'baixa') return;
   const h = this.hora(), th = clamp(Math.PI * (h - 6) / 12, 0.08, Math.PI - 0.08);
-  const comp = 0.32 + 1.25 * Math.pow(1 - Math.sin(th), 1.4); // tamanho da sombra por altura
+  const comp = this.compSombra(th); // tamanho da sombra por altura
   const dx = -Math.cos(th), dy = 0.5; // sol do leste de manhã, do oeste à tarde, um pouco ao norte (hemisfério sul)
   const P = new Path2D(), m = 160 * comp + 40;
   const hull = (pts) => { pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
@@ -14230,6 +14253,7 @@ Dia.sombrasSol = function (ctx, view) {
     const H = hull([[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1], [b.x0 + ox, b.y0 + oy], [b.x1 + ox, b.y0 + oy], [b.x1 + ox, b.y1 + oy], [b.x0 + ox, b.y1 + oy]]);
     H.forEach((p, i) => (i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]))); P.closePath();
   }
+  if (AJUSTE.dia.novo) { ctx.save(); sombraFill(ctx, P, 0.36 * this.sol * SOMBRA_K() * this.comSol(), 5); ctx.restore(); return; }
   ctx.save(); if (ultraQ()) { ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(18,22,44,${(0.16 * this.sol).toFixed(3)})`; ctx.stroke(P); } // Ultra: meia-sombra macia na beira
   ctx.fillStyle = `rgba(18,22,44,${(0.36 * this.sol * (ultraQ() ? 1.4 : 1)).toFixed(3)})`; ctx.fill(P); ctx.restore();
 };
@@ -14242,6 +14266,10 @@ Dia.saturacao = function () {
 // luz do sol de dia: um toque quente e mais contraste (estilo cinema), por cima de tudo
 Dia.luzSol = function (ctx, W, H) {
   if (this.sol < 0.04 || Settings.quality === 'baixa') return;
+  if (AJUSTE.dia.novo) { // sol igual na tela toda: clareia e esquenta o chão sem estourar o branco
+    const Q = AJUSTE.dia, o = this.dourada(), a = Math.min(0.85, (Q.sol + Q.dourada * o) * this.sol * this.comSol() * (ultraQ() ? 1.3 : 1)), c = [0, 1, 2].map((i) => Math.round(lerp(Q.corDoSol[i], Q.corDourada[i], o)));
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(${c.join()},${a.toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); return;
+  }
   const U = ultraQ(), k = this.sol * (U ? 1.7 : 1), sx = -(typeof Sol !== 'undefined' ? Sol.dx : 0), sy = -(typeof Sol !== 'undefined' ? Sol.dy : 0.5), l = Math.hypot(sx, sy) || 1;
   // lado de onde vem o sol (oposto às sombras): mais claro e quente; o outro lado fica um pouco mais frio
   const cx = W / 2 + sx / l * W * 0.6, cy = H / 2 + sy / l * H * 0.6, fx = W / 2 - sx / l * W * 0.6, fy = H / 2 - sy / l * H * 0.6;
@@ -15172,24 +15200,38 @@ const Sol = { a: 0, dx: 0, dy: 0 };
 const SOMBRA_COR = (a) => `rgba(16,20,40,${Math.min(0.85, a).toFixed(3)})`; // sombra azulada (o céu clareia a sombra)
 // Ultra: sombra 45% mais forte e com borda macia (meia-sombra em volta, como sombra de sol de verdade)
 const SOMBRA_K = () => (ultraQ() ? 1.6 : 1);
-function sombraFill(ctx, P, a) { if (ultraQ()) { ctx.lineJoin = 'round'; ctx.lineWidth = 4.2; ctx.strokeStyle = SOMBRA_COR(a * 0.3); ctx.stroke(P); ctx.lineWidth = 2; ctx.strokeStyle = SOMBRA_COR(a * 0.25); ctx.stroke(P); } ctx.fillStyle = SOMBRA_COR(a); ctx.fill(P); }
+// sombra que multiplica as cores do chão (fica azulada e o desenho do chão continua aparecendo); beira macia só no Ultra: no Alto o traço aparecia por dentro onde duas partes se cruzam
+function sombraCorMult(a) { const D = AJUSTE.dia, k = Math.min(0.9, a / 0.36 * D.sombra); return `rgb(${D.corDaSombra.map((v) => Math.round(lerp(255, v, k))).join()})`; }
+function sombraFill(ctx, P, a, beira) {
+  if (AJUSTE.dia.novo) {
+    ctx.globalCompositeOperation = 'multiply';
+    if (ultraQ()) { ctx.lineJoin = 'round'; ctx.lineWidth = beira || 2.4; ctx.strokeStyle = sombraCorMult(a * 0.12); ctx.stroke(P); }
+    ctx.fillStyle = sombraCorMult(a); ctx.fill(P); ctx.globalCompositeOperation = 'source-over'; return;
+  }
+  if (ultraQ()) { ctx.lineJoin = 'round'; ctx.lineWidth = 4.2; ctx.strokeStyle = SOMBRA_COR(a * 0.3); ctx.stroke(P); ctx.lineWidth = 2; ctx.strokeStyle = SOMBRA_COR(a * 0.25); ctx.stroke(P); } ctx.fillStyle = SOMBRA_COR(a); ctx.fill(P);
+}
 Sol.calc = function () {
   if (typeof Dia === 'undefined' || Settings.quality === 'baixa') { this.a = 0; return; }
   const h = Dia.hora(), th = clamp(Math.PI * (h - 6) / 12, 0.08, Math.PI - 0.08);
-  const comp = 0.32 + 1.25 * Math.pow(1 - Math.sin(th), 1.4); // de manhã cedo e no fim da tarde, sombras compridas
-  this.dx = -Math.cos(th) * comp; this.dy = 0.5 * comp; this.a = Dia.sol > 0.04 ? Dia.sol : 0;
+  const comp = Dia.compSombra(th); // de manhã cedo e no fim da tarde, sombras compridas
+  this.dx = -Math.cos(th) * comp; this.dy = 0.5 * comp; this.a = Dia.sol > 0.04 ? Dia.sol * (AJUSTE.dia.novo ? Dia.comSol() : 1) : 0;
 };
 // ---- formas (tudo em coordenadas do mundo, somado num Path2D) ----
+// todo polígono entra no mesmo sentido (o dos círculos): em sentidos opostos, onde dois se cruzam ficava um furo claro
+function sbPoli(P, q) {
+  let A = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; A += a[0] * b[1] - b[0] * a[1]; }
+  for (let i = 0; i < q.length; i++) { const p = q[A < 0 ? q.length - 1 - i : i]; i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]); } P.closePath();
+}
 function sbSeg(P, x1, y1, x2, y2, w) { // traço grosso como polígono (para ir no mesmo caminho)
   const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w / 2, ny = dx / l * w / 2;
-  P.moveTo(x1 + nx, y1 + ny); P.lineTo(x2 + nx, y2 + ny); P.lineTo(x2 - nx, y2 - ny); P.lineTo(x1 - nx, y1 - ny); P.closePath();
+  P.moveTo(x1 - nx, y1 - ny); P.lineTo(x2 - nx, y2 - ny); P.lineTo(x2 + nx, y2 + ny); P.lineTo(x1 + nx, y1 + ny); P.closePath(); // mesmo sentido dos círculos
 }
 function sbCirc(P, x, y, r) { P.moveTo(x + r, y); P.arc(x, y, r, 0, TAU); }
 function sbElip(P, x, y, rx, ry, a) { P.moveTo(x + Math.cos(a) * rx, y + Math.sin(a) * rx); P.ellipse(x, y, rx, ry, a, 0, TAU); }
 // pegada (polígono) arrastada pela sombra: desenha na base, no meio e na ponta (fica uma forma comprida e cheia)
 function sbArrasta(P, pts, sx, sy) {
-  for (const t of [0, 0.34, 0.67, 1]) { pts.forEach((p, i) => (i ? P.lineTo(p[0] + sx * t, p[1] + sy * t) : P.moveTo(p[0] + sx * t, p[1] + sy * t))); P.closePath(); }
-  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; P.moveTo(a[0], a[1]); P.lineTo(b[0], b[1]); P.lineTo(b[0] + sx, b[1] + sy); P.lineTo(a[0] + sx, a[1] + sy); P.closePath(); }
+  for (const t of [0, 0.34, 0.67, 1]) sbPoli(P, pts.map((p) => [p[0] + sx * t, p[1] + sy * t]));
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; sbPoli(P, [a, b, [b[0] + sx, b[1] + sy], [a[0] + sx, a[1] + sy]]); }
 }
 function sbRet(cx, cy, L, W, a) { const c = Math.cos(a), s = Math.sin(a); return [[-L / 2, -W / 2], [L / 2, -W / 2], [L / 2, W / 2], [-L / 2, W / 2]].map(([u, v]) => [cx + c * u - s * v, cy + s * u + c * v]); }
 // pessoa: pernas (andando), quadril, tronco, braços balançando e cabeça, esticada na direção da sombra
@@ -15203,7 +15245,7 @@ function sbPessoa(P, an, sx, sy) {
   for (const k of [-1, 1]) { const fx = x + hx * sw * 2.2 * k + nx * k * 0.9, fy = y + hy * sw * 2.2 * k + ny * k * 0.9; sbSeg(P, fx, fy, q[0] + nx * k * 1, q[1] + ny * k * 1, 1.7); }
   // tronco (mais largo nos ombros)
   const a1 = at(0.44, -1.7), a2 = at(0.44, 1.7), b1 = at(0.8, 2.4), b2 = at(0.8, -2.4);
-  P.moveTo(a1[0], a1[1]); P.lineTo(a2[0], a2[1]); P.lineTo(b1[0], b1[1]); P.lineTo(b2[0], b2[1]); P.closePath();
+  sbPoli(P, [a1, a2, b1, b2]);
   // braços (balançam ao contrário das pernas)
   for (const k of [-1, 1]) { const o = at(0.78, 2.5 * k), m = at(0.5, 3 * k); sbSeg(P, o[0], o[1], m[0] - hx * sw * 1.6 * k, m[1] - hy * sw * 1.6 * k, 1.2); }
   // pescoço e cabeça
@@ -15309,7 +15351,7 @@ Sombras.altos = function (ctx, view) {
 function sombraCarroSol(ctx, m, x, y, as, sq) {
   if (!Sol.a || Settings.quality === 'baixa') return;
   const H = m.kind === 'bus' ? 16 : m.kind === 'truck' ? 13 : m.kind === 'moto' ? 6 : 7;
-  ctx.save(); ctx.fillStyle = SOMBRA_COR(0.34 * Sol.a * SOMBRA_K());
+  ctx.save(); if (AJUSTE.dia.novo) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sombraCorMult(0.34 * Sol.a * SOMBRA_K()); } else ctx.fillStyle = SOMBRA_COR(0.34 * Sol.a * SOMBRA_K());
   for (const t of [0.45, 1]) { ctx.save(); ctx.translate(x + Sol.dx * H * t, y + Sol.dy * H * t); ctx.scale(1, 1 / sq); ctx.rotate(as); ctx.globalAlpha = t === 1 ? 1 : 0.55; if (m.kind === 'car') ctx.fill(bodyPath(m)); else { ctx.beginPath(); rrect(ctx, -m.L / 2, -m.W / 2, m.L, m.W, m.kind === 'moto' ? 3 : 5); ctx.fill(); } ctx.restore(); }
   ctx.restore();
 }
