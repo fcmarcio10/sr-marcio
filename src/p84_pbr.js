@@ -68,7 +68,7 @@ Pbr.ceu = function () {
 Pbr.carro = function (ctx, m, o, x, y, as) {
   if (!this.on() || m.kind === 'moto' || m.kind === 'tractor') return; const A = AJUSTE.pbr, fin = this.acab(o), limpo = (1 - clamp(o.dirt || 0, 0, 1) * 0.75) * (1 - clamp((o.damage || 0) / 100, 0, 1) * 0.45);
   if (o.noSq) { this.cola(ctx, m, fin, -2.2 - as, 0.75, 'branca', 0.8 * A.brilho * limpo); return; } // garagem: luz de vitrine
-  const sol = typeof Dia === 'undefined' ? 0 : Dia.sol; if (sol < 0.05) return;
+  const sol = typeof Dia === 'undefined' ? 0 : Dia.sol; if (sol < 0.05) return; if (!o.parked && Gpu.carro(ctx, x + '|' + y, 0, sol)) return; // feito na placa de vídeo
   if (o.parked) { /* carro estacionado é pintado no chão uma vez só: reflexo parado não faz sentido */ }
   else if (Raio.cola(ctx, m, fin, x, y, as, sol * limpo, o.eu ? 2 : 3)) { /* raios refletidos: prédios, árvores e céu de verdade */ }
   else if (A.reflexo && altaQ()) {
@@ -83,9 +83,9 @@ Pbr.carro = function (ctx, m, o, x, y, as) {
 Pbr.apagada = (L) => (L.dieAt && Game.time > L.dieAt) || (Dia.apaga && (L.lamp ? Dia.posteApagado(L.x * 7 + L.y * 13) : Dia.desligada(L.x * 7 + L.y * 13)));
 // de noite: cada poste e letreiro perto acende a lataria do lado dele, e o brilho escorre pelo carro quando você passa (desenhado depois da escuridão)
 Pbr.noite = function (ctx, view) {
-  if (!this.on()) return; const n = clamp((Cam.dark - 0.2) / 0.5, 0, 1); if (n < 0.05) return; const q = [], A = AJUSTE.pbr;
+  if (!this.on()) return; const n = clamp((Cam.dark - 0.2) / 0.5, 0, 1); if (n < 0.05) return; Gpu.parados(ctx, 1, n); const q = [], A = AJUSTE.pbr;
   const um = (m, x, y, a, o, max) => {
-    if (m.kind === 'moto' || m.kind === 'tractor' || !inView(view, x, y, 60)) return; const c = this.coberto(x, y); if (!c) return;
+    if (m.kind === 'moto' || m.kind === 'tractor' || !inView(view, x, y, 60)) return; const c = this.coberto(x, y); if (!c) return; if (Gpu.feitos) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(Math.sin(a) * SQ, Math.cos(a))); const ok = Gpu.carro(ctx, x + '|' + y, 1, n * c); ctx.restore(); if (ok) return; }
     lightGrid.query(x - 10, y - 10, x + 10, y + 10, q); const L = [];
     for (const l of q) { if (l.telhado || this.apagada(l)) continue; const d = Math.hypot(l.x - x, l.y - y), k = 1 - d / l.r; if (k > 0.04) L.push([l.i * k * 1.25 * (l.flick && Math.sin(Game.time * 23 + l.seed * 50) + Math.sin(Game.time * 7.3 + l.seed * 9) > 1.2 ? 0.25 : 1), l, d]); }
     L.sort((p, r) => r[0] - p[0]); const corte = L[max] ? L[max][0] : 0; // a luz que fica de fora desconta das outras: nenhuma aparece ou some de repente

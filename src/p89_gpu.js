@@ -99,7 +99,7 @@ Gpu.normal = function (ch, cx, cy) { // mapa de normais do bloco (feito uma vez,
 };
 const GL_CHAO_V = GL_MAPA + `uniform vec3 uO; out vec2 w; out vec2 uv; void main(){ uv=vec2(gl_VertexID&1,gl_VertexID>>1); w=uO.xy+uv*uO.z; gl_Position=naTela(w); }`;
 const GL_CHAO = GL_MAPA + GL_PBR + GL_LUZES + `in vec2 w; in vec2 uv; out vec4 o; uniform sampler2D uNm; uniform vec4 uSol; uniform vec3 uCorSol; uniform vec4 uF; // força, molhado, brilho, noite
-void main(){ vec4 t=texture(uNm,uv); vec3 n=normalize(vec3((t.rg*2.-1.)*5.*uF.x*(1.-uF.y*.45),1.)),v=normalize(vec3((uCam-w)*PAR,1.)); float duro=1.-smoothstep(.76,.9,t.a),mol=uF.y*mix(.25,1.,duro),r=clamp(mix(t.a,.3,mol*.85),.24,1.); n=normalize(mix(n,vec3(0,0,1),mol*.35*duro));
+void main(){ vec4 t=texture(uNm,uv); vec3 n=normalize(vec3((t.rg*2.-1.)*5.*uF.x*(1.-uF.y*.7),1.)),v=normalize(vec3((uCam-w)*PAR,1.)); float duro=1.-smoothstep(.76,.9,t.a),mol=uF.y*mix(.25,1.,duro),r=clamp(mix(t.a,.3,mol*.85),.24,1.); n=normalize(mix(n,vec3(0,0,1),mol*.35*duro));
   vec3 cima=difusa(vec3(0,0,1)),lado=difusa(n); float amb=uF.w*.3+uSol.a*.55; vec3 chato=cima/dot(cima,vec3(.333))*amb,rel=chato*clamp(lado/cima,.4,1.8),esp=vec3(0.); vec3 f0=vec3(mix(.035,.05,mol)); // luz do céu: cada grão pega a cor do lado do céu para onde aponta
   if(uSol.a>0.){ float a=uSol.a; chato+=uCorSol*a*uSol.z; rel+=uCorSol*a*max(dot(n,uSol.xyz),0.); esp+=uCorSol*a*ggx(n,v,uSol.xyz,r)*fres(f0,dot(v,normalize(v+uSol.xyz)))*1.4; }
   for(int i=0;i<uN;i++){ vec2 d=uLp[i].xy-w; float dl=length(d); float a=alcance(i,w,d,dl); if(a<=.003) continue; vec3 l=normalize(vec3(d,uLp[i].z)); float z=max(l.z,.22); chato+=uLc[i].rgb*a*z; rel+=uLc[i].rgb*a*clamp(dot(n,l)+z-l.z,0.,1.4); esp+=uLc[i].rgb*a*ggx(n,v,l,r)*fres(f0,dot(v,normalize(v+l)))*3.; }
@@ -111,4 +111,55 @@ Gpu.chao = function (ctx, view) {
   this.vai(); this.usa('chao', GL_CHAO_V, GL_CHAO); this.u({ ...this.comum, uSol: this.sol(), uCorSol: this.corSol(), uF: [A.relevo, Weather.wet || 0, A.brilhoChao, clamp(Cam.dark / 0.5, 0, 1)] });
   for (const [x, y, t] of L) { this.u({ uNm: t, uO: [x * CHUNK, y * CHUNK, CHUNK] }); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
   this.cola(ctx); return true;
+};
+
+/* ---------- 2) carros: tinta + camada de verniz + ambiente refletido ---------- */
+// Cada carro é iluminado ponto a ponto: a tinta (com flocos de metal na metálica) e, por cima dela, o verniz transparente, que é outra superfície
+// com o próprio reflexo. O que aparece no verniz e no vidro é o céu HDR, os prédios (com janelas acesas) e as copas em volta, achados por raio.
+const GL_CARRO_V = `uniform vec4 uT; uniform vec2 uTela; out vec2 uv; void main(){ uv=vec2(gl_VertexID&1,gl_VertexID>>1); vec2 p=uT.xy+uv*uT.zw; gl_Position=vec4(p/uTela*2.-1.,0.,1.); gl_Position.y=-gl_Position.y; }`;
+const GL_CARRO = GL_MAPA + GL_PBR + GL_LUZES + GL_RUIDO + `in vec2 uv; out vec4 o; uniform sampler2D uN1,uM1; uniform vec4 uP,uSol,uMat,uB[8],uBc[8],uA[6]; uniform vec2 uG; uniform vec3 uCorSol; uniform vec4 uE; uniform int uNoite;
+// uP = x,y,cos,sen; uMat = metal,aspereza,verniz,flocos; uE = limpo,amassado,brilho,luz das janelas
+vec3 volta(vec3 p,vec3 r,float rug){ float t=1e9; int h=-1; float f=0.;
+  for(int i=0;i<8;i++){ if(uBc[i].a<=0.) break; vec2 a=(uB[i].xy-p.xy)/r.xy,b=(uB[i].zw-p.xy)/r.xy,mi=min(a,b),ma=max(a,b); float t0=max(mi.x,mi.y),t1=min(min(ma.x,ma.y),(uBc[i].a-p.z)/r.z); if(t0>0.&&t0<t1&&t0<t){ t=t0; h=i; f=mi.x>mi.y?1.:2.; } }
+  float ar=-1.; for(int i=0;i<6;i++){ if(uA[i].w<=0.) break; vec3 c=uA[i].xyz-p; float b=dot(c,r),d=dot(c,c)-b*b,R=uA[i].w; if(b>0.&&b<t&&d<R*R){ t=b; ar=1.-d/(R*R); } }
+  vec3 amb=difusa(vec3(0,0,1)); float sol=uSol.a;
+  if(ar>=0.){ vec3 q=p+r*t; return vec3(.11,.2,.06)*(amb*.9+uCorSol*sol*1.1)*(.55+.9*ru(q.xy*.5+q.z*.4)); }
+  if(h>=0){ vec3 q=p+r*t; vec2 e=vec2(f<1.5?q.y:q.x,q.z)/13.,c=floor(e),k=fract(e); float lado=max(0.,f<1.5?-sign(r.x)*uSol.x:-sign(r.y)*uSol.y); vec3 w=uBc[h].rgb*(amb*.75+uCorSol*sol*lado*1.7); float bl=.02+rug*.3; // rua embaixo escurece o pé da parede
+    float v=smoothstep(.25-bl,.25+bl,k.x)*smoothstep(.78+bl,.78-bl,k.x)*smoothstep(.3-bl,.3+bl,k.y)*smoothstep(.8+bl,.8-bl,k.y)*step(q.z,uBc[h].a-5.); vec3 jan=hs(c+uB[h].xy)>.58?vec3(3.4,2.1,.95)*uE.w+w*.35:w*.4+amb*.12; return mix(w*mix(.55,1.,clamp(q.z/40.,0.,1.)),jan,v); }
+  return min(ceu(r,rug),vec3(6.)); }
+void main(){ vec4 m=texture(uM1,uv); float cob=max(m.r,max(m.g,m.b)); if(m.a<.02||cob<.02){ o=vec4(0.); return; } vec2 l0=(uv-.5)*uG; vec3 n=texture(uN1,uv).xyz*2.-1.;
+  if(uE.y>0.){ vec2 q=l0*.32; n.xy+=(vec2(ru(q+vec2(.4,0)),ru(q+vec2(0,.4)))-ru(q))*uE.y*1.8; } // lataria amassada: o reflexo entorta
+  vec3 n1=normalize(vec3(n.xy,max(n.z,.05))); float R=mix(mix(uMat.y,.14,m.g),.2,m.b),met=mix(uMat.x*(1.-m.g),1.,m.b); vec2 fl=floor(l0*2.6); vec3 nf=normalize(n1+vec3((vec2(hs(fl),hs(fl+7.))-.5)*uMat.w*m.r,0.));
+  vec2 c=uP.zw; vec3 N=vec3(c.x*n1.x-c.y*n1.y,c.y*n1.x+c.x*n1.y,n1.z),F=vec3(c.x*nf.x-c.y*nf.y,c.y*nf.x+c.x*nf.y,nf.z); vec3 p=vec3(uP.xy+vec2(c.x*l0.x-c.y*l0.y,c.y*l0.x+c.x*l0.y),9.),V=normalize(vec3((uCam-p.xy)*PAR,1.));
+  float ver=uMat.z>0.?1.-m.b:m.g,nv=clamp(dot(N,V),0.,1.),fv=.04+.96*pow(1.-nv,5.); vec3 f0=vec3(mix(.045,.7,met)),luz=vec3(0.); // verniz: índice 1,5 (4% de frente, 100% de lado)
+  if(uNoite==0){ luz+=uCorSol*uSol.a*(ggx(F,V,uSol.xyz,R)*fres(f0,dot(V,normalize(V+uSol.xyz)))*(1.-fv*ver)+ver*ggx(N,V,uSol.xyz,max(uMat.z,.11))*.05*6.)*1.6; }
+  else for(int i=0;i<uN;i++){ vec3 d=vec3(uLp[i].xy-p.xy,uLp[i].z-9.); float dl=length(d.xy),a=alcance(i,p.xy,d.xy,dl); if(a<=.004) continue; vec3 l=normalize(d); luz+=uLc[i].rgb*a*(ggx(F,V,l,R)*fres(f0,dot(V,normalize(V+l)))*(1.-fv*ver)+ver*ggx(N,V,l,max(uMat.z,.11))*.05*5.)*5.; }
+  vec3 rN=reflect(-V,N); rN.z=max(rN.z,.03); vec3 e1=volta(p,normalize(rN),.05),e2=met>.02?ceu(reflect(-V,F),R)*f0*met:vec3(0.);
+  float esp=clamp((fv-.022)*mix(2.6,6.4,m.g)+m.b*.55+met*m.r*.05,0.,.85)*max(ver,m.b); // quanto espelha: vidro e beiradas muito, meio da pintura pouco
+  vec3 am=e1*esp*(uNoite==1?1.5:1.)+e2*(uNoite==1?.3:.22); float S=uE.x*cob*m.a; vec3 cor=(luz*uE.z+am)*S; cor=1.-exp(-cor*1.25); float al=uNoite==1?max(cor.r,max(cor.g,cor.b)):clamp(esp*.75*S,0.,.8); o=vec4(min(cor,vec3(max(al,max(cor.r,max(cor.g,cor.b))))),max(al,max(cor.r,max(cor.g,cor.b))*.999)); }`;
+Gpu.modelo = function (m) { // mapas do carro com o dobro de detalhe: normais, material e transparência
+  const T = this.mods || (this.mods = new Map()); let r = T.get(m.id); if (r) return r; const K = Pbr.K, Q = Pbr.mapas; Pbr.K = 5; Pbr.mapas = new Map(); const M = Pbr.mapa(m); Pbr.K = K; Pbr.mapas = Q; const n = M.w * M.h, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) a[i * 4 + k] = M.N[i * 3 + k] * 127.5 + 127.5; a[i * 4 + 3] = 255; const q = M.mat[i]; if (q) b[i * 4 + q - 1] = 255; b[i * 4 + 3] = M.A[i * 4 + 3]; }
+  r = { w: M.w / 5, h: M.h / 5, n: this.tex({ w: M.w, h: M.h, d: a, mip: true }), m: this.tex({ w: M.w, h: M.h, d: b, mip: true }) }; T.set(m.id, r); return r;
+};
+Gpu.carros = function (view) { // ilumina todos os carros da tela de uma vez, num mosaico que depois é colado carro por carro
+  this.feitos = null; if (!this.on('carros') || !this.quadro(view) || !Pbr.on()) return; const L = [], A = AJUSTE.pbr, dia = Dia.sol, noi = clamp((Cam.dark - 0.2) / 0.5, 0, 1);
+  const poe = (c0, m, x, y, a, kit, dirt, dano) => { if (m.kind === 'moto' || m.kind === 'tractor' || !inView(view, x, y, 60)) return; L.push({ id: x + '|' + y, park: c0.model && !c0.m ? c0 : null, m, x, y, a: Math.atan2(Math.sin(a) * SQ, Math.cos(a)), fin: Pbr.acab({ kit }), limpo: (1 - clamp(dirt || 0, 0, 1) * 0.75) * (1 - clamp(dano || 0, 0, 1) * 0.35), dano: clamp(dano || 0, 0, 1) }); };
+  if (player && Game.state !== 'menu') poe(player, player.m, player.x, player.y, player.a, carKit(player.car.id), Profile.dirt, (Profile.damage || 0) / 100); if (MenuCar.on && Game.state === 'menu') poe(MenuCar, MenuCar.m, MenuCar.x, MenuCar.y, MenuCar.a, MenuCar.kit);
+  for (const c of Traffic.cars) { const Z = c.zones; poe(c, c.m, c.x, c.y, c.a, null, 0, Z ? Math.max(Z.f || 0, Z.r || 0, Z.l || 0, Z.rt || 0) : 0); } for (const u of Police.units) poe(u, VMODELS.police, u.x, u.y, u.a);
+  const nd = L.length; for (const p of PARKED) if (inView(view, p.x, p.y, 30)) { poe(p, VMODELS[p.model], p.x, p.y, p.a); if (L.length - nd > 40) break; }
+  if (!L.length) return; const K = Math.min(5, Cam.zoom * RS * 1.1), W = canvas.width, H = canvas.height, F = this.feitos = new Map(); let x = 0, y = 0, lin = 0;
+  this.vai(); this.usa('carro', GL_CARRO_V, GL_CARRO); this.u({ ...this.comum, uTela: [W, H], uSol: this.sol(), uCorSol: this.corSol() }); const g = this.gl;
+  for (const c of L) { const M = this.modelo(c.m), w = Math.ceil(M.w * K), h = Math.ceil(M.h * K), q = A[c.fin], { B, A: V } = Raio.perto(c.x, c.y), b = new Float32Array(32), bc = new Float32Array(32), av = new Float32Array(24);
+    B.slice(0, 8).forEach((o, i) => { b.set([o.x0, o.y0, o.x1, o.y1], i * 4); bc.set([...o._rgb, o.h], i * 4); }); V.slice(0, 6).forEach((t, i) => av.set([t.x, t.y, (t.h || 40) * 0.85, 20 * (t.size || 1)], i * 4));
+    const f = { K, w, h, park: c.park }; for (const n of [0, 1]) { if (n ? noi < 0.05 : dia < 0.05) continue; if (x + w > W) { x = 0; y += lin; lin = 0; } if (y + h > H) break;
+      this.u({ uT: [x, y, w, h], uG: [M.w, M.h], uN1: M.n, uM1: M.m, uP: [c.x, c.y, Math.cos(c.a), Math.sin(c.a)], uMat: [q.metal, q.aspero, q.verniz || 0, c.fin === 'metalica' ? 0.22 : c.fin === 'lataria' ? 0.05 : 0], uB: b, uBc: bc, uA: av, uE: [c.limpo, c.dano, n ? A.noite * 1.3 : A.brilho * 1.25, Dia.noite > 0.35 ? 1 : 0], uNoite: n }); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); f[n] = [x, y]; x += w; lin = Math.max(lin, h); }
+    F.set(c.id, f); }
+  const m = this.mosaico || (this.mosaico = makeCanvas(W, H)); if (m.width !== W || m.height !== H) { m.width = W; m.height = H; } const h = Math.min(H, y + lin), t = m.getContext('2d'); t.globalCompositeOperation = 'copy'; if (h) t.drawImage(this.cv, 0, 0, W, h, 0, 0, W, h);
+};
+Gpu.carro = function (ctx, id, noite, f) { // cola o carro pronto (o ctx já está no lugar e no ângulo dele); false = não foi feito
+  const F = this.feitos && this.feitos.get(id), p = F && F[noite]; if (!F) return false; if (!p || f < 0.02) return true; const w = F.w / F.K, h = F.h / F.K; ctx.globalAlpha = Math.min(1, f); if (noite) ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(this.mosaico, p[0], p[1], F.w, F.h, -w / 2, -h / 2, w, h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return true;
+};
+Gpu.parados = function (ctx, noite, n) { // carro estacionado: pintado no chão, mas o reflexo dele é feito na hora
+  if (!this.feitos) return; for (const [k, f] of this.feitos) if (f.park) { const p = f.park, c = noite ? Pbr.coberto(p.x, p.y) : 1; if (!c) continue; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); this.carro(ctx, k, noite, c * n); ctx.restore(); }
 };
