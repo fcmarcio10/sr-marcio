@@ -1,10 +1,12 @@
 /* ============================ TEXTURAS ============================ */
 const PSRC = {};
 function tex(size, base, fn) {
-  const c = makeCanvas(size, size), g = c.getContext('2d');
+  const c = makeCanvas(size * 2, size * 2), g = c.getContext('2d'); g.scale(2, 2); // o dobro de pontos (pat() encolhe de volta)
   const R = mulberry32((size * 7919 + base.length * 131 + base.charCodeAt(1) * 17) | 0);
   g.fillStyle = base; g.fillRect(0, 0, size, size);
   fn(g, size, R);
+  const mi = AJUSTE.nitidez.miudo; // grão miúdo: metade claro, metade escuro (a cor média não muda)
+  if (mi) { g.setTransform(1, 0, 0, 1, 0, 0); const Q = mulberry32(size + 77), S = size * 2, n = S * S * 0.16; for (let i = 0; i < n; i++) { g.fillStyle = i & 1 ? `rgba(255,255,255,${0.1 * mi})` : `rgba(0,0,0,${0.13 * mi})`; g.fillRect((Q() * S) | 0, (Q() * S) | 0, 1 + (i % 7 === 0), 1); } }
   return c;
 }
 function speck(g, s, R, n, cols, rmin, rmax) {
@@ -117,7 +119,7 @@ function pat(g, name) {
   if (!g._pats) g._pats = {};
   if (g._proc && Proc.MAT[name]) return Proc.pat(g, name); // blocos do chão: textura procedural (p35_procedural.js)
   let p = g._pats[name];
-  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); g._pats[name] = p; }
+  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); p.setTransform(new DOMMatrix().scale(0.5)); g._pats[name] = p; }
   return p;
 }
 let CHUNK_BOX = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -197,7 +199,7 @@ function drawDecal(g, d) {
       for (let x = x1 - 10; x >= x0 + 10; x -= step) g.lineTo(x, y1 - 4 - hash2(x | 0, y1 | 0) * 14);
       for (let y = y1 - 10; y >= y0 + 10; y -= step) g.lineTo(x0 + 4 + hash2(x0 | 0, y | 0) * 14, y);
       g.closePath();
-      g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 0; g.shadowOffsetX = 6; g.shadowOffsetY = 8; g.fill(); g.restore();
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 0; g.shadowOffsetX = 6 * g.getTransform().a; g.shadowOffsetY = 8 * g.getTransform().a; g.fill(); g.restore();
       g.fill();
       // copas de árvore por toda a mata (antes o miolo era um chão liso): sombra, copa, tufos e luz de cima
       {
@@ -219,7 +221,8 @@ function drawDecal(g, d) {
       break;
     }
     case 'corn': case 'cane': case 'soy': case 'coffee': case 'garden': {
-      g.fillStyle = pat(g, 'soil'); g.fillRect(x0, y0, w, h);
+      const topo = g._topo; // só a copa das plantas (camada alta do relevo)
+      if (!topo) { g.fillStyle = pat(g, 'soil'); g.fillRect(x0, y0, w, h); }
       if (d.type === 'corn') {
         const sp = 12;
         for (let y = y0 + 6 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
@@ -236,7 +239,7 @@ function drawDecal(g, d) {
           g.fillStyle = '#41692a'; g.fillRect(ix0, y - 3, ix1 - ix0, 7);
           g.fillStyle = '#5a8a36';
           for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 7)) * 7; x < ix1; x += 7) { const r = hash2(x | 0, y | 0); if (Proc.on()) { const v = Proc.vico(x, y); g.fillStyle = v < 0.3 ? '#8c9a48' : v > 0.7 ? '#4b7c30' : '#5a8a36'; } g.fillRect(x, y - 3 + r * 3, 5, 1.5); }
-          g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(ix0, y + 4, ix1 - ix0, 2);
+          if (!topo) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(ix0, y + 4, ix1 - ix0, 2); }
         }
       } else if (d.type === 'soy') {
         const sp = 10;
@@ -245,7 +248,7 @@ function drawDecal(g, d) {
             const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.16 && r < 0.55) continue; // falhas
             if (!Proc.on()) { g.fillStyle = r < 0.5 ? '#5f8a3a' : '#719b45'; g.beginPath(); g.arc(x, y, 2.4 + r, 0, TAU); g.fill(); continue; }
             const q = 1.9 + v * 1.3 + r, px = x + (r - 0.5) * 2.4, py = y + (hash2(y | 0, x | 0) - 0.5) * 2;
-            g.fillStyle = 'rgba(20,16,8,0.3)'; g.beginPath(); g.arc(px + 0.9, py + 1.2, q, 0, TAU); g.fill();
+            if (!topo) { g.fillStyle = 'rgba(20,16,8,0.3)'; g.beginPath(); g.arc(px + 0.9, py + 1.2, q, 0, TAU); g.fill(); }
             g.fillStyle = v < 0.3 ? (r < 0.5 ? '#84903f' : '#738a3e') : v > 0.7 ? (r < 0.5 ? '#44752f' : '#528338') : r < 0.5 ? '#5a8637' : '#6a9541'; g.beginPath(); g.arc(px, py, q, 0, TAU); g.fill();
             g.fillStyle = 'rgba(196,214,120,0.28)'; g.beginPath(); g.arc(px - q * 0.3, py - q * 0.35, q * 0.45, 0, TAU); g.fill();
           }
@@ -255,7 +258,7 @@ function drawDecal(g, d) {
         for (let y = y0 + 11 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
           for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 11)) * 11; x < ix1; x += 11) {
             const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.1 && r < 0.4) continue;
-            g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 3, 7, 0, TAU); g.fill();
+            if (!topo) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 3, 7, 0, TAU); g.fill(); }
             g.fillStyle = v < 0.28 ? '#3f5426' : r < 0.5 ? '#1f4420' : '#26502a'; g.beginPath(); g.arc(x, y, 7 + r, 0, TAU); g.fill();
             g.fillStyle = '#33652f'; g.beginPath(); g.arc(x - 2, y - 2, 3.5, 0, TAU); g.fill();
             if (r > 0.55) { g.fillStyle = '#b8322a'; g.fillRect(x + 2, y + 1, 1.6, 1.6); g.fillRect(x - 3, y + 3, 1.6, 1.6); }
@@ -267,6 +270,7 @@ function drawDecal(g, d) {
           for (let x = x0 + 12; x < x1 - 10; x += 10) { g.fillStyle = hash2(x | 0, y | 0) < 0.5 ? '#7db84a' : '#5f9a3a'; g.beginPath(); g.arc(x, y + 11, 4, 0, TAU); g.fill(); }
         }
       }
+      if (!topo && Relevo.on() && AJUSTE.relevo.plantas && Relevo.ALT[d.type]) { g.fillStyle = 'rgba(14,18,6,0.26)'; g.fillRect(x0, y0, w, h); } // embaixo da copa é mais escuro
       break;
     }
   }
@@ -375,6 +379,9 @@ function drawEdgeBase(g, e) {
       for (let s = 0; s <= L; s += 24) { const yy = y + wob(s, y); if (s) g.lineTo(s, yy); else g.moveTo(s, yy); }
       g.stroke();
       g.strokeStyle = 'rgba(200,150,110,0.12)'; g.lineWidth = 1.2; g.stroke();
+      if (AJUSTE.relevo.ligado) for (const [d, cor] of [[-2.9, 'rgba(38,20,10,0.42)'], [2.9, 'rgba(232,186,142,0.34)']]) { // sulco fundo: parede de um lado na sombra e a do outro pegando luz
+        const q = e.h ? d : -d; g.strokeStyle = cor; g.lineWidth = 1.3; g.beginPath(); for (let s = 0; s <= L; s += 24) { const yy = y + wob(s, y) + q; if (s) g.lineTo(s, yy); else g.moveTo(s, yy); } g.stroke();
+      }
     }
     // faixa de capim no meio da estrada e entre as trilhas
     for (const y of [-18, 0, 18]) {
@@ -864,6 +871,7 @@ function drawProp(g, p) {
       g.fillStyle = '#b0a080'; for (let i = 0; i < 12; i++) g.fillRect((hash2(i, 3) - 0.5) * 60, (hash2(i, 4) - 0.5) * 36, 3, 2);
       break;
     case 'hole':
+      if (p.soBuraco) break; // Relevo.buracos desenha
       g.fillStyle = '#141416'; g.beginPath(); g.ellipse(0, 0, 11, 7, 0.3, 0, TAU); g.fill();
       g.strokeStyle = 'rgba(120,110,90,0.6)'; g.lineWidth = 1.2; g.stroke();
       g.fillStyle = 'rgba(80,140,190,0.35)'; g.beginPath(); g.ellipse(-2, 1, 6, 3, 0.3, 0, TAU); g.fill();
@@ -1417,7 +1425,7 @@ function drawTractor(ctx, m, color, o) {
 
 /* ============================ ÁRVORES ============================ */
 const _treeSprites = new Map();
-const TREE_RES = 2;
+const TREE_RES = 4;
 // silhueta preta da árvore (para a sombra ficar com o mesmo contorno da copa)
 const _sombraArv = new Map();
 function sombraArvore(type, v) {
@@ -1511,6 +1519,11 @@ function treeSprite(type, v) {
       for (let i = 0; i < 50; i++) { g.fillRect((R() - 0.5) * rad * 1.6, (R() - 0.5) * rad * 1.6, 1.4, 1.4); }
     }
     if (type === 'mango' && v % 2 === 0) { for (let i = 0; i < 5; i++) { const a = R() * TAU, d = rad * (0.4 + R() * 0.4); blob(Math.cos(a) * d, Math.sin(a) * d, 1.8, '#e0a020', '#ffd060'); } } // mangas
+  }
+  if (AJUSTE.nitidez.miudo) { // folhinhas miúdas claras e escuras só por cima da copa
+    g.globalCompositeOperation = 'source-atop'; const Q = mulberry32(v * 91 + type.length), cla = new Path2D(), esc = new Path2D(), rr = type === 'bush' ? 13 : 27;
+    for (let i = 0; i < (type === 'bush' ? 260 : 900); i++) { const a = Q() * TAU, d = Math.sqrt(Q()) * rr, x = Math.cos(a) * d, y = Math.sin(a) * d, t = Q() * TAU, l = 0.6 + Q() * 0.6, D = Q() < 0.5 - (x + y) * 0.008 ? cla : esc; D.moveTo(x + Math.cos(t) * l, y + Math.sin(t) * l); D.ellipse(x, y, l, l * 0.45, t, 0, TAU); }
+    g.fillStyle = `rgba(16,34,10,${0.26 * AJUSTE.nitidez.miudo})`; g.fill(esc); g.fillStyle = `rgba(236,248,176,${0.24 * AJUSTE.nitidez.miudo})`; g.fill(cla); g.globalCompositeOperation = 'source-over';
   }
   _treeSprites.set(k, c);
   return c;

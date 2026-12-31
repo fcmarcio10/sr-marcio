@@ -125,6 +125,23 @@ const AJUSTE = {
     detalhes: 1,                 // touceiras, florzinhas e pedrinhas (0 = nenhuma)
     sujeira: 1,                  // desgaste de calçada, piso e telhado (0 = limpo)
   },
+  // 10) relevo do chão (imitação de displacement)
+  relevo: {
+    ligado: true,                // false = chão sem altura
+    torroes: 1,                  // torrões e sulcos da terra, com sombra própria (0 = nenhum)
+    sombra: 1,                   // força da sombra que o relevo faz nele mesmo
+    plantas: 1,                  // altura da plantação e do capim (0 = achatados no chão)
+    buracos: 1,                  // profundidade dos buracos do asfalto (0 = pintados)
+    farol: 1,                    // relevo aparecendo na luz do farol de noite (0 = desligado)
+  },
+  // 11) nitidez das texturas: quantos pontos de desenho cabem em cada passo do mapa (1 = como era antes, borrado)
+  nitidez: {
+    chao: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // chão, ruas, calçadas e copa da plantação
+    telhado: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // telhados, lajes e letreiros
+    parede: 1.75,                // paredes com janelas, em relação a antes
+    miudo: 1,                    // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
+    minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (era 0.75)
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -146,6 +163,8 @@ Pancada.camera = function (dx, dy, forca) {
 };
 // metas de velocidade (desafio e conquista) acompanham a velocidade dos carros, de 5 em 5 km/h
 const META_VEL = (v) => Math.floor(v * AJUSTE.motor.velocidade / 5) * 5;
+
+function pontos(tipo) { return AJUSTE.nitidez[tipo][Settings.quality] || 1; } // pontos por passo do mapa no gráfico escolhido
 /* =====================================================================
    BR NIGHT DRIVE
    Jogo de exploração noturna top-down 2.5D — HTML5 Canvas + JS puro
@@ -1102,10 +1121,12 @@ const DECAL_SURF = {
   concrete: SF.PAVED, plaza: SF.PAVED, walk: SF.PAVED, corn: SF.FIELD, cane: SF.FIELD, coffee: SF.FIELD, soy: SF.FIELD,
   hill: SF.GRASS, pasture: SF.GRASS, earth: SF.EARTH, soccer: SF.EARTH, forest: SF.GRASS, garden: SF.FIELD, sand: SF.SAND, pool: SF.WATER, court: SF.PAVED,
 };
+const PLANTIOS = []; // plantações (a copa delas é uma camada à parte: p36_relevo.js)
 function decal(x0, y0, x1, y1, type, opt) {
   const d = { x0, y0, x1, y1, type, seed: (hash2(x0 | 0, y0 | 0) * 1e6) | 0, opt: opt || {} };
   bake(x0, y0, x1, y1, d.opt.z !== undefined ? d.opt.z : 1, (g) => drawDecal(g, d));
   if (DECAL_SURF[type] !== undefined && !d.opt.noSurf) gFill(x0, y0, x1, y1, DECAL_SURF[type]);
+  if (type === 'soy' || type === 'corn' || type === 'cane' || type === 'coffee') PLANTIOS.push(d);
   return d;
 }
 function decalR(r, type, opt) { return decal(r[0], r[1], r[2], r[3], type, opt); }
@@ -1883,11 +1904,11 @@ function buildRoadProps() {
       if (T.id === 'street' && e.len > 400 && chance(0.18)) {
         const s = e.len * rnd(0.35, 0.65), sd = chance(0.5) ? 1 : -1, o = e.hw - 9;
         const px = e.a.x + e.dx * s + nx * o * sd, py = e.a.y + e.dy * s + ny * o * sd;
-        addProp('hole', px - nx * 4 * sd, py - ny * 4 * sd, { z: 5.6, R: 20 });
+        const bur = addProp('hole', px - nx * 4 * sd, py - ny * 4 * sd, { z: 5.6, R: 20 });
         if (hash2(Math.round(px) + 913, Math.round(py) + 77) < 0.4) {
           // 40% das obras ficaram só com o buraco (sem cones nem cavalete); o sorteio do mapa avança igual
           for (let k = 0; k < 5; k++) rnd();
-          World.buracos.push({ x: px - nx * 4 * sd, y: py - ny * 4 * sd, r: 10, t: -9 });
+          World.buracos.push({ x: px - nx * 4 * sd, y: py - ny * 4 * sd, r: 10, a: 0.3, obra: true, t: -9 }); if (bur) bur.soBuraco = true; // desenhado na hora, no mesmo lugar que o carro sente (o alargamento da rua empurrava o desenho para a calçada)
         } else {
           World.obras.push({ x: e.a.x + e.dx * s + nx * T.lanes[0] * sd, y: e.a.y + e.dy * s + ny * T.lanes[0] * sd, name: 'Obra na ' + e.name });
           for (const d of [-26, -9, 9, 26]) addProp('cone', px + e.dx * d, py + e.dy * d, { col: 'circ', cr: 3, R: 14 });
@@ -2421,7 +2442,7 @@ function addBuracos() {
       const k = 0.7 + R() * 0.45, a = R() * 3, p = { type: 'buraco', x, y, k, a };
       if (regionKeyAt(x, y) === 'camburi' || regionKeyAt(x, y) === 'orla') continue; // área nobre: asfalto liso
       bake(x - 16, y - 16, x + 16, y + 16, 5.6, (gc) => drawBuraco(gc, p));
-      World.buracos.push({ x, y, r: 9 * k, t: -9 });
+      World.buracos.push({ x, y, r: 9 * k, a, t: -9 });
     }
   }
 }
@@ -3071,10 +3092,12 @@ function pistaPorCima() {
 /* ============================ TEXTURAS ============================ */
 const PSRC = {};
 function tex(size, base, fn) {
-  const c = makeCanvas(size, size), g = c.getContext('2d');
+  const c = makeCanvas(size * 2, size * 2), g = c.getContext('2d'); g.scale(2, 2); // o dobro de pontos (pat() encolhe de volta)
   const R = mulberry32((size * 7919 + base.length * 131 + base.charCodeAt(1) * 17) | 0);
   g.fillStyle = base; g.fillRect(0, 0, size, size);
   fn(g, size, R);
+  const mi = AJUSTE.nitidez.miudo; // grão miúdo: metade claro, metade escuro (a cor média não muda)
+  if (mi) { g.setTransform(1, 0, 0, 1, 0, 0); const Q = mulberry32(size + 77), S = size * 2, n = S * S * 0.16; for (let i = 0; i < n; i++) { g.fillStyle = i & 1 ? `rgba(255,255,255,${0.1 * mi})` : `rgba(0,0,0,${0.13 * mi})`; g.fillRect((Q() * S) | 0, (Q() * S) | 0, 1 + (i % 7 === 0), 1); } }
   return c;
 }
 function speck(g, s, R, n, cols, rmin, rmax) {
@@ -3187,7 +3210,7 @@ function pat(g, name) {
   if (!g._pats) g._pats = {};
   if (g._proc && Proc.MAT[name]) return Proc.pat(g, name); // blocos do chão: textura procedural (p35_procedural.js)
   let p = g._pats[name];
-  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); g._pats[name] = p; }
+  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); p.setTransform(new DOMMatrix().scale(0.5)); g._pats[name] = p; }
   return p;
 }
 let CHUNK_BOX = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -3267,7 +3290,7 @@ function drawDecal(g, d) {
       for (let x = x1 - 10; x >= x0 + 10; x -= step) g.lineTo(x, y1 - 4 - hash2(x | 0, y1 | 0) * 14);
       for (let y = y1 - 10; y >= y0 + 10; y -= step) g.lineTo(x0 + 4 + hash2(x0 | 0, y | 0) * 14, y);
       g.closePath();
-      g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 0; g.shadowOffsetX = 6; g.shadowOffsetY = 8; g.fill(); g.restore();
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 0; g.shadowOffsetX = 6 * g.getTransform().a; g.shadowOffsetY = 8 * g.getTransform().a; g.fill(); g.restore();
       g.fill();
       // copas de árvore por toda a mata (antes o miolo era um chão liso): sombra, copa, tufos e luz de cima
       {
@@ -3289,7 +3312,8 @@ function drawDecal(g, d) {
       break;
     }
     case 'corn': case 'cane': case 'soy': case 'coffee': case 'garden': {
-      g.fillStyle = pat(g, 'soil'); g.fillRect(x0, y0, w, h);
+      const topo = g._topo; // só a copa das plantas (camada alta do relevo)
+      if (!topo) { g.fillStyle = pat(g, 'soil'); g.fillRect(x0, y0, w, h); }
       if (d.type === 'corn') {
         const sp = 12;
         for (let y = y0 + 6 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
@@ -3306,7 +3330,7 @@ function drawDecal(g, d) {
           g.fillStyle = '#41692a'; g.fillRect(ix0, y - 3, ix1 - ix0, 7);
           g.fillStyle = '#5a8a36';
           for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 7)) * 7; x < ix1; x += 7) { const r = hash2(x | 0, y | 0); if (Proc.on()) { const v = Proc.vico(x, y); g.fillStyle = v < 0.3 ? '#8c9a48' : v > 0.7 ? '#4b7c30' : '#5a8a36'; } g.fillRect(x, y - 3 + r * 3, 5, 1.5); }
-          g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(ix0, y + 4, ix1 - ix0, 2);
+          if (!topo) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(ix0, y + 4, ix1 - ix0, 2); }
         }
       } else if (d.type === 'soy') {
         const sp = 10;
@@ -3315,7 +3339,7 @@ function drawDecal(g, d) {
             const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.16 && r < 0.55) continue; // falhas
             if (!Proc.on()) { g.fillStyle = r < 0.5 ? '#5f8a3a' : '#719b45'; g.beginPath(); g.arc(x, y, 2.4 + r, 0, TAU); g.fill(); continue; }
             const q = 1.9 + v * 1.3 + r, px = x + (r - 0.5) * 2.4, py = y + (hash2(y | 0, x | 0) - 0.5) * 2;
-            g.fillStyle = 'rgba(20,16,8,0.3)'; g.beginPath(); g.arc(px + 0.9, py + 1.2, q, 0, TAU); g.fill();
+            if (!topo) { g.fillStyle = 'rgba(20,16,8,0.3)'; g.beginPath(); g.arc(px + 0.9, py + 1.2, q, 0, TAU); g.fill(); }
             g.fillStyle = v < 0.3 ? (r < 0.5 ? '#84903f' : '#738a3e') : v > 0.7 ? (r < 0.5 ? '#44752f' : '#528338') : r < 0.5 ? '#5a8637' : '#6a9541'; g.beginPath(); g.arc(px, py, q, 0, TAU); g.fill();
             g.fillStyle = 'rgba(196,214,120,0.28)'; g.beginPath(); g.arc(px - q * 0.3, py - q * 0.35, q * 0.45, 0, TAU); g.fill();
           }
@@ -3325,7 +3349,7 @@ function drawDecal(g, d) {
         for (let y = y0 + 11 + Math.max(0, Math.floor((iy0 - y0) / sp)) * sp; y < iy1; y += sp) {
           for (let x = x0 + Math.max(0, Math.floor((ix0 - x0) / 11)) * 11; x < ix1; x += 11) {
             const r = hash2(x | 0, y | 0), v = Proc.vico(x, y); if (v < 0.1 && r < 0.4) continue;
-            g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 3, 7, 0, TAU); g.fill();
+            if (!topo) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 2, y + 3, 7, 0, TAU); g.fill(); }
             g.fillStyle = v < 0.28 ? '#3f5426' : r < 0.5 ? '#1f4420' : '#26502a'; g.beginPath(); g.arc(x, y, 7 + r, 0, TAU); g.fill();
             g.fillStyle = '#33652f'; g.beginPath(); g.arc(x - 2, y - 2, 3.5, 0, TAU); g.fill();
             if (r > 0.55) { g.fillStyle = '#b8322a'; g.fillRect(x + 2, y + 1, 1.6, 1.6); g.fillRect(x - 3, y + 3, 1.6, 1.6); }
@@ -3337,6 +3361,7 @@ function drawDecal(g, d) {
           for (let x = x0 + 12; x < x1 - 10; x += 10) { g.fillStyle = hash2(x | 0, y | 0) < 0.5 ? '#7db84a' : '#5f9a3a'; g.beginPath(); g.arc(x, y + 11, 4, 0, TAU); g.fill(); }
         }
       }
+      if (!topo && Relevo.on() && AJUSTE.relevo.plantas && Relevo.ALT[d.type]) { g.fillStyle = 'rgba(14,18,6,0.26)'; g.fillRect(x0, y0, w, h); } // embaixo da copa é mais escuro
       break;
     }
   }
@@ -3445,6 +3470,9 @@ function drawEdgeBase(g, e) {
       for (let s = 0; s <= L; s += 24) { const yy = y + wob(s, y); if (s) g.lineTo(s, yy); else g.moveTo(s, yy); }
       g.stroke();
       g.strokeStyle = 'rgba(200,150,110,0.12)'; g.lineWidth = 1.2; g.stroke();
+      if (AJUSTE.relevo.ligado) for (const [d, cor] of [[-2.9, 'rgba(38,20,10,0.42)'], [2.9, 'rgba(232,186,142,0.34)']]) { // sulco fundo: parede de um lado na sombra e a do outro pegando luz
+        const q = e.h ? d : -d; g.strokeStyle = cor; g.lineWidth = 1.3; g.beginPath(); for (let s = 0; s <= L; s += 24) { const yy = y + wob(s, y) + q; if (s) g.lineTo(s, yy); else g.moveTo(s, yy); } g.stroke();
+      }
     }
     // faixa de capim no meio da estrada e entre as trilhas
     for (const y of [-18, 0, 18]) {
@@ -3934,6 +3962,7 @@ function drawProp(g, p) {
       g.fillStyle = '#b0a080'; for (let i = 0; i < 12; i++) g.fillRect((hash2(i, 3) - 0.5) * 60, (hash2(i, 4) - 0.5) * 36, 3, 2);
       break;
     case 'hole':
+      if (p.soBuraco) break; // Relevo.buracos desenha
       g.fillStyle = '#141416'; g.beginPath(); g.ellipse(0, 0, 11, 7, 0.3, 0, TAU); g.fill();
       g.strokeStyle = 'rgba(120,110,90,0.6)'; g.lineWidth = 1.2; g.stroke();
       g.fillStyle = 'rgba(80,140,190,0.35)'; g.beginPath(); g.ellipse(-2, 1, 6, 3, 0.3, 0, TAU); g.fill();
@@ -4487,7 +4516,7 @@ function drawTractor(ctx, m, color, o) {
 
 /* ============================ ÁRVORES ============================ */
 const _treeSprites = new Map();
-const TREE_RES = 2;
+const TREE_RES = 4;
 // silhueta preta da árvore (para a sombra ficar com o mesmo contorno da copa)
 const _sombraArv = new Map();
 function sombraArvore(type, v) {
@@ -4582,6 +4611,11 @@ function treeSprite(type, v) {
     }
     if (type === 'mango' && v % 2 === 0) { for (let i = 0; i < 5; i++) { const a = R() * TAU, d = rad * (0.4 + R() * 0.4); blob(Math.cos(a) * d, Math.sin(a) * d, 1.8, '#e0a020', '#ffd060'); } } // mangas
   }
+  if (AJUSTE.nitidez.miudo) { // folhinhas miúdas claras e escuras só por cima da copa
+    g.globalCompositeOperation = 'source-atop'; const Q = mulberry32(v * 91 + type.length), cla = new Path2D(), esc = new Path2D(), rr = type === 'bush' ? 13 : 27;
+    for (let i = 0; i < (type === 'bush' ? 260 : 900); i++) { const a = Q() * TAU, d = Math.sqrt(Q()) * rr, x = Math.cos(a) * d, y = Math.sin(a) * d, t = Q() * TAU, l = 0.6 + Q() * 0.6, D = Q() < 0.5 - (x + y) * 0.008 ? cla : esc; D.moveTo(x + Math.cos(t) * l, y + Math.sin(t) * l); D.ellipse(x, y, l, l * 0.45, t, 0, TAU); }
+    g.fillStyle = `rgba(16,34,10,${0.26 * AJUSTE.nitidez.miudo})`; g.fill(esc); g.fillStyle = `rgba(236,248,176,${0.24 * AJUSTE.nitidez.miudo})`; g.fill(cla); g.globalCompositeOperation = 'source-over';
+  }
   _treeSprites.set(k, c);
   return c;
 }
@@ -4651,12 +4685,12 @@ Proc.MAT = {
   pasture: { baixo: '#28401e', alto: '#5a7a38', relevo: 1.1, grao: 0.5, fio: 1, clara: [120, 122, 62, 0.36], escura: [28, 54, 22, 0.34], tufo: 1.5, flor: 0.7, pedra: 0.25 },
   asphalt: { baixo: '#292b30', alto: '#42444a', liso: 0.4, relevo: 0.3, grao: 1.2, clara: [74, 74, 77, 0.2], escura: [34, 35, 40, 0.24] },
   paved: { baixo: '#2f3136', alto: '#4b4d53', liso: 0.4, relevo: 0.3, grao: 1.2, clara: [82, 82, 84, 0.2], escura: [38, 39, 44, 0.24] },
-  dirt: { baixo: '#6d452d', alto: '#a87452', relevo: 1.1, grao: 0.6, clara: [184, 138, 98, 0.36], escura: [88, 50, 30, 0.36], pedra: 1 },
-  earth: { baixo: '#55402d', alto: '#846a4b', relevo: 1.1, grao: 0.6, clara: [146, 120, 84, 0.34], escura: [70, 50, 34, 0.34], pedra: 0.8, tufo: 0.12 },
-  soil: { baixo: '#3a2a1d', alto: '#664e38', relevo: 1.4, grao: 0.6, clara: [112, 84, 58, 0.3], escura: [44, 30, 20, 0.34] },
+  dirt: { baixo: '#6d452d', alto: '#a87452', relevo: 1.1, torrao: 0.5, grao: 0.6, clara: [184, 138, 98, 0.36], escura: [88, 50, 30, 0.36], pedra: 1 },
+  earth: { baixo: '#55402d', alto: '#846a4b', relevo: 1.1, torrao: 0.5, grao: 0.6, clara: [146, 120, 84, 0.34], escura: [70, 50, 34, 0.34], pedra: 0.8, tufo: 0.12 },
+  soil: { baixo: '#3a2a1d', alto: '#664e38', relevo: 1.3, torrao: 0.8, grao: 0.6, clara: [112, 84, 58, 0.3], escura: [44, 30, 20, 0.34] },
   sand: { baixo: '#9c875f', alto: '#c6b38a', relevo: 0.8, grao: 0.45, onda: 1, clara: [208, 190, 146, 0.32], escura: [146, 124, 84, 0.26], pedra: 0.15 },
-  gravel: { baixo: '#4a463f', alto: '#87816f', relevo: 0.6, grao: 1.6, clara: [140, 130, 110, 0.26], escura: [70, 62, 52, 0.3], pedra: 1.4 },
-  urban: { baixo: '#4a4842', alto: '#66635b', relevo: 0.6, grao: 0.8, clara: [118, 112, 98, 0.26], escura: [58, 56, 50, 0.32], pedra: 0.3 },
+  gravel: { baixo: '#4a463f', alto: '#87816f', relevo: 0.8, torrao: 0.9, miudo: 1, grao: 1, clara: [140, 130, 110, 0.26], escura: [70, 62, 52, 0.3], pedra: 1.4 },
+  urban: { baixo: '#4a4842', alto: '#66635b', relevo: 0.6, torrao: 0.3, miudo: 1, grao: 0.8, clara: [118, 112, 98, 0.26], escura: [58, 56, 50, 0.32], pedra: 0.3 },
 };
 // ruído que emenda nas bordas (s pontos, começando com "cel" casinhas, várias oitavas)
 Proc.ruido = function (s, cel, oit, sem, ex) {
@@ -4681,22 +4715,49 @@ Proc.campos = function () {
 Proc.media = function (cv) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; } return m.map((v) => v * 4 / d.length); };
 Proc.textura = function (nome) {
   if (this.T[nome]) return this.T[nome];
-  const M = this.MAT[nome], F = this.campos(), s = this.S, A = AJUSTE.procedural, N = s * s, H = new Float32Array(N);
+  const M = this.MAT[nome], F = this.campos(), s = this.S, A = AJUSTE.procedural, H = new Float32Array(s * s), RL = AJUSTE.relevo.ligado, tor = RL && M.torrao ? (M.miudo ? F.pedra || (F.pedra = Relevo.caroco(s, 100, 61)) : F.torrao || (F.torrao = Relevo.caroco(s, 72, 62))) : null;
   for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i++) {
     let h = F.macio[i] * 0.55 + F.fino[i] * 0.45; if (M.fio) h = h * 0.65 + F.fio[i] * 0.42;
     if (M.onda) h = h * 0.6 + Math.sin((y / s * 40 + F.onda[i] * 2.2) * TAU) * 0.22;
+    if (tor) h = h * 0.7 + tor[i] * M.torrao * AJUSTE.relevo.torroes;
     H[i] = h;
   }
-  const c0 = hexToRgb(M.baixo), c1 = hexToRgb(M.alto), cv = makeCanvas(s, s), g = cv.getContext('2d'), im = g.createImageData(s, s), d = im.data, m = this.media(PSRC[nome]), soma = [0, 0, 0], V = new Float32Array(N * 3);
-  for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i++) {
-    const a = H[((y + s - 1) % s) * s + (x + s - 1) % s], b = H[((y + 1) % s) * s + (x + 1) % s], k = clamp(0.5 + H[i] * 0.75 * (M.liso || 1), 0, 1);
-    const l = (b - a) * -46 * M.relevo * A.relevo + F.grao[i] * 7 * M.grao + (M.faixa ? ((y >> 5) & 1 ? 5 : -5) : 0);
-    for (let c = 0; c < 3; c++) { const v = c0[c] + (c1[c] - c0[c]) * k + l; V[i * 3 + c] = v; soma[c] += v; }
+  const SB = RL ? Relevo.sombra(H, s, Math.min(1.2, M.relevo) * AJUSTE.relevo.sombra) : null;
+  // a figura final tem o dobro de pontos: a altura grande é suavizada e entra um relevo miúdo próprio (grão, folha, areia) na escala da tela
+  const c0 = hexToRgb(M.baixo), c1 = hexToRgb(M.alto), Z = s * 2, NZ = Z * Z, sm = s - 1, zm = Z - 1, mi = AJUSTE.nitidez.miudo * (M.liso ? 0.35 : 1);
+  const cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, m = this.media(PSRC[nome]), soma = [0, 0, 0], HZ = new Float32Array(NZ), SZ = SB && new Float32Array(NZ), V = new Float32Array(NZ);
+  for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
+    const X0 = x >> 1, Y0 = (y >> 1) * s, X1 = (X0 + (x & 1)) & sm, Y1 = (((y >> 1) + (y & 1)) & sm) * s, t = (y & sm) * s + (x & sm);
+    HZ[i] = (H[Y0 + X0] + H[Y0 + X1] + H[Y1 + X0] + H[Y1 + X1]) / 4 + (F.fino[t] * 0.14 + (M.fio ? F.fio[t] * 0.34 : tor ? tor[t] * M.torrao * 0.5 : 0)) * mi;
+    if (SZ) SZ[i] = (SB[Y0 + X0] + SB[Y0 + X1] + SB[Y1 + X0] + SB[Y1 + X1]) / 4;
   }
-  for (let c = 0; c < 3; c++) { const dif = m[c] - soma[c] / N; for (let i = 0; i < N; i++) d[i * 4 + c] = V[i * 3 + c] + dif; }
+  for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
+    const a = HZ[((y - 1) & zm) * Z + ((x - 1) & zm)], b = HZ[((y + 1) & zm) * Z + ((x + 1) & zm)], k = clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1), t = (y & sm) * s + (x & sm);
+    const l = (b - a) * -58 * M.relevo * A.relevo + (F.grao[t] * 5 * mi + F.grao[(y >> 1) * s + (x >> 1)] * 5) * M.grao + (M.faixa ? ((y >> 6) & 1 ? 5 : -5) : 0) - (SZ ? SZ[i] : 0);
+    V[i] = l; for (let c = 0; c < 3; c++) { const v = c0[c] + (c1[c] - c0[c]) * k + l; soma[c] += v; }
+  }
+  for (let c = 0; c < 3; c++) { const dif = m[c] - soma[c] / NZ, q = c1[c] - c0[c]; for (let i = 0; i < NZ; i++) d[i * 4 + c] = c0[c] + q * clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1) + V[i] + dif; }
   for (let i = 3; i < d.length; i += 4) d[i] = 255;
   g.putImageData(im, 0, 0);
+  if (mi && !M.liso) this.miudo(g, Z, M, c0, c1, m, mi);
   return (this.T[nome] = cv);
+};
+// fios de capim (gramados) ou pedrinhas e grãos (terra, areia, cascalho) desenhados um a um; metade claro, metade escuro, emendando nas bordas
+Proc.miudo = function (g, Z, M, c0, c1, m, mi) {
+  const R = mulberry32(M.baixo.length + c0[0] * 31 + c1[1]), n = M.fio ? 15000 : M.onda ? 9000 : 6500, cor = (c, k, a) => `rgba(${c.map((v) => Math.round(clamp(v * k, 0, 255))).join()},${(a * mi).toFixed(3)})`;
+  const cl = [new Path2D(), new Path2D()], es = [new Path2D(), new Path2D()];
+  for (let i = 0; i < n; i++) {
+    const x = R() * Z, y = R() * Z, D = (i & 1 ? cl : es)[(i >> 1) & 1], t = R();
+    for (const X of x > Z - 10 ? [x, x - Z] : x < 10 ? [x, x + Z] : [x]) for (const Y of y > Z - 10 ? [y, y - Z] : y < 10 ? [y, y + Z] : [y]) {
+      if (M.fio) { const l = 4 + t * 5, w = (R() - 0.5) * 5; D.moveTo(X, Y); D.quadraticCurveTo(X + w * 0.3, Y - l * 0.6, X + w, Y - l); }
+      else { const r = M.onda ? 0.5 + t * 0.5 : 0.6 + t * t * 1.9; D.moveTo(X + r, Y); D.ellipse(X + (i & 1 ? 0 : 0.8), Y + (i & 1 ? 0 : 0.9), r, r * 0.75, 0, 0, TAU); }
+    }
+  }
+  if (M.fio) { g.lineWidth = 1.1; g.strokeStyle = cor(c0, 0.62, 0.5); g.stroke(es[0]); g.strokeStyle = cor(c0, 0.8, 0.5); g.stroke(es[1]); g.strokeStyle = cor(c1, 1.12, 0.5); g.stroke(cl[0]); g.strokeStyle = cor(c1, 1.32, 0.42); g.stroke(cl[1]); }
+  else { g.fillStyle = cor(c0, 0.6, 0.5); g.fill(es[0]); g.fillStyle = cor(c0, 0.8, 0.45); g.fill(es[1]); g.fillStyle = cor(c1, 1.1, 0.5); g.fill(cl[0]); g.fillStyle = cor(c1, 1.25, 0.42); g.fill(cl[1]); }
+  const q = this.media(g.canvas), dif = q.map((v, i) => m[i] - v); // devolve a cor média
+  for (const s of [1, -1]) { const k = dif.map((v) => Math.max(0, Math.round(v * s))); if (k[0] + k[1] + k[2]) { g.globalCompositeOperation = s > 0 ? 'lighter' : 'difference'; g.fillStyle = `rgb(${k.join()})`; g.fillRect(0, 0, Z, Z); } }
+  g.globalCompositeOperation = 'source-over';
 };
 // ruído do mapa inteiro (preso à posição, nunca se repete)
 Proc.mundo = function (x, y, k) {
@@ -4710,12 +4771,12 @@ Proc.PA = 8;
 Proc.bloco = function (g, X, Y) {
   const n = CHUNK / this.PA + 2, a = new Float32Array(n * n), b = new Float32Array(n * n);
   for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i++) { const x = X + (k - 0.5) * this.PA, y = Y + (j - 0.5) * this.PA; a[i] = suave(0.5, 0.72, this.camada(x, y, 1)); b[i] = suave(0.5, 0.72, this.camada(x, y, 7)); }
-  g._proc = { X, Y, n, a, b };
+  g._proc = { X, Y, n, a, b, K: g.getTransform().a }; // K: pontos por passo do mapa
 };
 Proc.pinta = function (B, nome) {
-  const M = this.MAT[nome], A = AJUSTE.procedural, C = this.tela || (this.tela = makeCanvas(CHUNK, CHUNK)), g = C.getContext('2d'), s = this.S, n = B.n;
+  const M = this.MAT[nome], A = AJUSTE.procedural, L = Math.round(CHUNK * B.K), C = this.tela && this.tela.width === L ? this.tela : (this.tela = makeCanvas(L, L)), g = C.getContext('2d'), s = this.S, n = B.n; g.setTransform(B.K, 0, 0, B.K, 0, 0); g.imageSmoothingQuality = 'medium';
   const ox = ((B.X % s) + s) % s, oy = ((B.Y % s) + s) % s, t = this.textura(nome);
-  for (let y = -oy; y < CHUNK; y += s) for (let x = -ox; x < CHUNK; x += s) g.drawImage(t, x, y);
+  for (let y = -oy; y < CHUNK; y += s) for (let x = -ox; x < CHUNK; x += s) g.drawImage(t, x, y, s, s);
   if (Settings.quality === 'baixa') return C;
   const m = this.mini && this.mini.width === n ? this.mini : (this.mini = makeCanvas(n, n)), mg = m.getContext('2d'), im = mg.createImageData(n, n), d = im.data, c = M.clara, e = M.escura;
   for (let i = 0; i < n * n; i++) { const p = B.a[i] * c[3] * A.manchas, q = B.b[i] * e[3] * A.manchas * (1 - B.a[i]), z = p + q || 1; d[i * 4] = (c[0] * p + e[0] * q) / z; d[i * 4 + 1] = (c[1] * p + e[1] * q) / z; d[i * 4 + 2] = (c[2] * p + e[2] * q) / z; d[i * 4 + 3] = Math.min(1, p + q) * 255; }
@@ -4751,13 +4812,16 @@ Proc.pat = function (g, nome) {
 // sujeira e desgaste por cima de piso, calçada e telhado (manchas escuras e claras, relevo fino)
 Proc.sujeira = function () {
   if (this.suj) return this.suj;
-  const s = 512, F = this.campos(), F2 = this.ruido(s, 5, 5, 9), cv = makeCanvas(s, s), g = cv.getContext('2d'), im = g.createImageData(s, s), d = im.data;
-  for (let i = 0; i < s * s; i++) { const v = F2[i] * 0.8 + F.fino[i] * 0.18 + F.grao[i] * 0.07, e = clamp(-v, 0, 1), l = clamp(v, 0, 1); d[i * 4] = e ? 34 : 246; d[i * 4 + 1] = e ? 30 : 238; d[i * 4 + 2] = e ? 26 : 220; d[i * 4 + 3] = (e ? e * 0.62 : l * 0.34) * 255; }
+  const s = 512, Z = 1024, F = this.campos(), F2 = this.ruido(s, 5, 5, 9), cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, mi = AJUSTE.nitidez.miudo, m = s - 1;
+  for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
+    const X0 = x >> 1, Y0 = (y >> 1) * s, X1 = (X0 + (x & 1)) & m, Y1 = (((y >> 1) + (y & 1)) & m) * s, t = (y & m) * s + (x & m), v = (F2[Y0 + X0] + F2[Y0 + X1] + F2[Y1 + X0] + F2[Y1 + X1]) * 0.2 + F.fino[Y0 + X0] * 0.12 + (F.fino[t] * 0.14 + F.grao[t] * 0.12) * mi, e = clamp(-v, 0, 1), l = clamp(v, 0, 1), q = i * 4;
+    d[q] = e ? 34 : 246; d[q + 1] = e ? 30 : 238; d[q + 2] = e ? 26 : 220; d[q + 3] = (e ? e * 0.62 : l * 0.34) * 255;
+  }
   g.putImageData(im, 0, 0); return (this.suj = cv);
 };
 Proc.suja = function (g, x, y, w, h, k) {
   if (!this.on() || !g._proc) return; let p = g._pats['#suj']; if (!p) p = g._pats['#suj'] = g.createPattern(this.sujeira(), 'repeat');
-  p.setTransform(g.getTransform().invertSelf().translate(-g._proc.X, -g._proc.Y));
+  p.setTransform(g.getTransform().invertSelf().scale(g._proc.K).translate(-g._proc.X, -g._proc.Y).scale(0.5));
   const a = g.globalAlpha; g.globalAlpha = a * (k || 1) * AJUSTE.procedural.sujeira; g.fillStyle = p; g.fillRect(x, y, w, h); g.globalAlpha = a;
 };
 // telhado: cada construção pega um pedaço diferente da sujeira e um tom um pouco diferente
@@ -4765,12 +4829,107 @@ Proc.telhado = function (g, b, w, h) {
   if (!this.on()) return; const s = b.seed | 0, ox = hash2(s, 3) * 512 | 0, oy = hash2(s, 9) * 512 | 0, t = hash2(s, 21) - 0.5, K = AJUSTE.procedural.sujeira, p = g.createPattern(this.sujeira(), 'repeat');
   g.save(); g.globalCompositeOperation = 'source-atop';
   g.fillStyle = t < 0 ? `rgba(40,34,44,${(-t * 0.3 * K).toFixed(3)})` : `rgba(255,232,196,${(t * 0.26 * K).toFixed(3)})`; g.fillRect(0, 0, w, h);
-  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(0.6)); g.globalAlpha = 0.65 * K; g.fillStyle = p; g.fillRect(0, 0, w, h);
+  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(0.4)); g.globalAlpha = 0.65 * K; g.fillStyle = p; g.fillRect(0, 0, w, h);
   const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, `rgba(255,248,226,${0.1 * K})`); gr.addColorStop(0.5, 'rgba(255,248,226,0)'); gr.addColorStop(1, `rgba(16,16,34,${0.14 * K})`); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.restore();
 };
 // plantação: talhões mais viçosos e mais secos, com falhas (o número vai de 0 = seco/falho a 1 = viçoso)
 Proc.vico = (x, y) => (Proc.on() ? clamp((Proc.camada(x * 1.3, y * 1.3, 31) - 0.28) * 2.2, 0, 1) : 0.5);
+/* ============================ RELEVO (imitação de displacement) ============================ */
+// Num jogo visto de cima e desenhado em 2D o chão é uma imagem plana. Aqui a altura aparece de três jeitos:
+// 1) torrões, sulcos e pedras têm sombra própria (p35_procedural.js, assado no chão);
+// 2) o que é alto anda por cima do que é baixo quando a câmera se mexe (copa da plantação, capim) e o fundo do buraco anda ao contrário,
+//    com a mesma conta de perspectiva dos prédios (PAR);
+// 3) de noite o farol raspa no chão: o lado virado para o carro acende e o outro escurece.
+const Relevo = { cascas: new Map(), forca: 0, D: 16 };
+Relevo.on = () => AJUSTE.relevo.ligado && Proc.on() && Settings.quality !== 'baixa';
+Relevo.ALT = { soy: 9, corn: 24, cane: 26, coffee: 17 }; // altura das plantas
+// torrões e pedras redondas (casinhas com um caroço cada), emendando nas bordas
+Relevo.caroco = function (s, cel, sem) {
+  const out = new Float32Array(s * s), t = s / cel, R = mulberry32(sem), P = []; for (let i = 0; i < cel * cel; i++) P.push([R(), R(), 0.22 + R() * R() * 0.6, R(), R() * 3.14, 0.5 + R() * 0.4]);
+  const E1 = Proc.ruido(s, cel >> 1, 3, sem + 1), E2 = Proc.ruido(s, cel >> 1, 3, sem + 2), G = Proc.ruido(s, 8, 3, sem + 3); // entorta (torrão quebrado, não bolinha) e junta em grupos
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const i0 = y * s + x, X = x / t + E1[i0] * 0.28, Y = y / t + E2[i0] * 0.28, cx = Math.floor(X), cy = Math.floor(Y); let m = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = P[((cy + j + cel * 2) % cel) * cel + (cx + i + cel * 2) % cel]; if (p[3] > 0.7) continue; const dx = X - (cx + i + p[0]), dy = Y - (cy + j + p[1]), c = Math.cos(p[4]), n = Math.sin(p[4]), u = dx * c + dy * n, v = (dy * c - dx * n) / p[5], q = 1 - (Math.abs(u) + Math.abs(v)) * 0.5 / p[2] - (u * u + v * v) * 0.5 / (p[2] * p[2]); if (q > 0) m = Math.max(m, Math.min(q * 1.5, 0.75) * p[2] * 1.9); }
+    out[i0] = m * clamp(0.5 + G[i0], 0.15, 0.85);
+  }
+  return out;
+};
+// sombra que a própria altura faz (luz de cima à esquerda) e fundo mais escuro: devolve quanto escurecer cada ponto
+Relevo.sombra = function (H, s, k) {
+  const out = new Float32Array(s * s), m = s - 1;
+  for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i++) {
+    const h = H[i]; let q = 0;
+    for (let n = 1; n <= 6; n++) { const v = H[((y - n) & m) * s + ((x - n) & m)] - h - n * 0.075; if (v > q) q = v; }
+    const ao = (H[((y - 3) & m) * s + x] + H[((y + 3) & m) * s + x] + H[y * s + ((x - 3) & m)] + H[y * s + ((x + 3) & m)]) / 4 - h;
+    out[i] = Math.min(34, q * 60 + Math.max(0, ao) * 26) * k;
+  }
+  return out;
+};
+// copa das plantações: uma camada transparente por bloco, desenhada um pouco maior a partir do centro da câmera
+Relevo.casca = function (cx, cy) {
+  const X = cx * CHUNK, Y = cy * CHUNK, L = PLANTIOS.filter((d) => this.ALT[d.type] && d.x0 < X + CHUNK && d.x1 > X && d.y0 < Y + CHUNK && d.y1 > Y);
+  if (!L.length) return null;
+  const K = pontos('chao'), cv = makeCanvas(CHUNK * K, CHUNK * K), g = cv.getContext('2d'), antes = CHUNK_BOX; CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
+  g.scale(K, K); g.translate(-X, -Y); g._topo = true; for (const d of L) drawDecal(g, d); CHUNK_BOX = antes;
+  return { cv, L, K };
+};
+Relevo.chao = function (ctx, view) {
+  if (!this.on() || !AJUSTE.relevo.plantas) return;
+  const a = Math.floor(view.x0 / CHUNK), b = Math.floor(view.x1 / CHUNK), c = Math.floor(view.y0 / CHUNK), d = Math.floor(view.y1 / CHUNK);
+  for (let cy = c; cy <= d; cy++) for (let cx = a; cx <= b; cx++) {
+    const ch = chunks.get(cy * 1000 + cx); if (!ch) continue;
+    if (ch.topo === undefined) ch.topo = this.casca(cx, cy);
+    if (!ch.topo) continue;
+    for (const D of ch.topo.L) {
+      const x0 = Math.max(D.x0, cx * CHUNK), y0 = Math.max(D.y0, cy * CHUNK), w = Math.min(D.x1, (cx + 1) * CHUNK) - x0, h = Math.min(D.y1, (cy + 1) * CHUNK) - y0, k = 1 + this.ALT[D.type] * AJUSTE.relevo.plantas * PAR;
+      if (w > 0 && h > 0) ctx.drawImage(ch.topo.cv, (x0 - cx * CHUNK) * ch.topo.K, (y0 - cy * CHUNK) * ch.topo.K, w * ch.topo.K, h * ch.topo.K, Cam.x + (x0 - Cam.x) * k, Cam.y + (y0 - Cam.y) * k, w * k, h * k);
+    }
+  }
+};
+// buraco fundo: a beira fica no asfalto e o fundo anda ao contrário da câmera, mostrando a parede de um lado
+Relevo.buracos = function (ctx, view) {
+  if (!this.on() || !AJUSTE.relevo.buracos) { for (const b of World.buracos) if (b.obra && inView(view, b.x, b.y, 30)) drawBuraco(ctx, { x: b.x, y: b.y, a: 0.3, k: 1 }); return; } // sem relevo: pintado (os soltos já estão no chão)
+  for (const b of World.buracos) {
+    if (!inView(view, b.x, b.y, 30)) continue;
+    const s = (b.x * 7 + b.y * 13) | 0, r = b.r, P = new Path2D(), F = 16 * AJUSTE.relevo.buracos * PAR, ox = clamp(-(b.x - Cam.x) * F, -r * 0.4, r * 0.4), oy = clamp(-(b.y - Cam.y) * F, -r * 0.4, r * 0.4), an = b.a || 0;
+    for (let i = 0; i < 11; i++) { const t = i / 11 * TAU, q = 0.86 + hash2(s, i) * 0.3, x = Math.cos(t) * r * q, y = Math.sin(t) * r * 0.7 * q, px = x * Math.cos(an) - y * Math.sin(an), py = x * Math.sin(an) + y * Math.cos(an); i ? P.lineTo(px, py) : P.moveTo(px, py); } P.closePath();
+    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(150,146,138,0.5)'; ctx.translate(0.7, 0.7); ctx.stroke(P); ctx.translate(-0.7, -0.7); // quina clara do lado de baixo (pega a luz)
+    ctx.clip(P); ctx.fillStyle = '#1b1a1b'; ctx.fillRect(-r * 1.4, -r * 1.4, r * 2.8, r * 2.8); // parede
+    ctx.strokeStyle = 'rgba(92,86,78,0.55)'; ctx.lineWidth = 0.8; ctx.translate(ox * 0.45, oy * 0.45); ctx.scale(0.93, 0.93); ctx.stroke(P); ctx.scale(1 / 0.93, 1 / 0.93); ctx.translate(ox * 0.55, oy * 0.55); // camada do asfalto
+    ctx.scale(0.8, 0.8); ctx.fillStyle = Weather.wet > 0.35 ? '#46525e' : '#4d443a'; ctx.fill(P); // fundo de terra (ou água na chuva)
+    if (Weather.wet <= 0.35) for (let i = 0; i < 7; i++) { ctx.fillStyle = i & 1 ? '#6d6357' : '#352f29'; ctx.fillRect((hash2(s, i + 20) - 0.5) * r * 1.3, (hash2(s, i + 40) - 0.5) * r * 0.9, 1.6, 1.3); } else { ctx.fillStyle = 'rgba(190,208,226,0.3)'; ctx.fillRect(-r * 0.4, -r * 0.2, r * 0.6, 0.9); }
+    ctx.scale(1.25, 1.25); ctx.translate(-ox, -oy);
+    ctx.translate(-r * 0.12, -r * 0.12); ctx.lineWidth = r * 0.42; ctx.strokeStyle = 'rgba(0,0,0,0.42)'; ctx.stroke(P); // sombra da beira lá dentro
+    ctx.restore();
+  }
+};
+// altura genérica do chão iluminada de um lado: 16 direções, feitas só quando aparecem
+Relevo.luzLado = function (n) {
+  const L = this.lados || (this.lados = []); if (L[n]) return L[n];
+  const s = 256; if (!this.H) { const a = Proc.ruido(s, 16, 3, 71), b = this.caroco(s, 28, 72); this.H = a.map((v, i) => v * 0.6 + b[i] * 0.8); }
+  const H = this.H, t = n / this.D * TAU, dx = Math.cos(t), dy = Math.sin(t), cv = makeCanvas(s, s), g = cv.getContext('2d'), im = g.createImageData(s, s), d = im.data, m = s - 1;
+  for (let y = 0, i = 0; y < s; y++) for (let x = 0; x < s; x++, i++) {
+    const v = ((H[y * s + ((x + 1) & m)] - H[y * s + ((x - 1) & m)]) * dx + (H[((y + 1) & m) * s + x] - H[((y - 1) & m) * s + x]) * dy) * 1.5, q = i * 4; // subindo na direção da luz = virado para o carro
+    if (v > 0) { d[q] = 255; d[q + 1] = 240; d[q + 2] = 208; } else { d[q] = 8; d[q + 1] = 8; d[q + 2] = 20; } d[q + 3] = Math.min(1, Math.abs(v)) * (v > 0 ? 200 : 235);
+  }
+  g.putImageData(im, 0, 0); return (L[n] = cv);
+};
+Relevo.PISO = { [SF.GRASS]: 0.8, [SF.ROAD]: 0.3, [SF.SIDEWALK]: 0.25, [SF.DIRT]: 1, [SF.WATER]: 0, [SF.BRIDGE]: 0, [SF.PAVED]: 0.28, [SF.FIELD]: 0.9, [SF.EARTH]: 1, [SF.SAND]: 0.8 };
+Relevo.farol = function (ctx) {
+  if (!this.on() || !AJUSTE.relevo.farol || !player || Game.state === 'menu') return;
+  const p = player, noite = clamp((Cam.dark - 0.3) / 0.45, 0, 1), k = Math.max(playerLamp(-1), playerLamp(1)), c = Math.cos(p.a), s = Math.sin(p.a);
+  const alvo = noite * k * this.PISO[groundAt(p.x + c * 95, p.y + s * 95)]; this.forca += (alvo - this.forca) * 0.08; // troca de piso aos poucos
+  const f = this.forca * AJUSTE.relevo.farol; if (f < 0.03) return;
+  const E = 1.5, len = p.highBeam ? 400 : 300, alt = len * 0.44, w = Math.ceil(len * E), h = Math.ceil(alt * E), o = this.tela || (this.tela = makeCanvas(600, 264)), g = o.getContext('2d'), I = carLightsInfo(p);
+  const u = (((p.a / TAU) % 1) + 1) % 1 * this.D, n = Math.floor(u), q = u - n;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, o.width, o.height); g.globalCompositeOperation = 'source-over';
+  g.setTransform(E, 0, 0, E, 0, h / 2); g.rotate(-p.a); g.translate(-I.fx, -I.fy); // daqui em diante em posição do mapa: o relevo fica parado no chão
+  for (const [i, a] of [[n % this.D, 1 - q], [(n + 1) % this.D, q]]) { if (a < 0.02) continue; g.globalAlpha = a; g.fillStyle = g.createPattern(this.luzLado(i), 'repeat'); g.fillRect(I.fx - len * 1.2, I.fy - len * 1.2, len * 2.4, len * 2.4); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(CONE, 0, 0, w, h);
+  ctx.save(); ctx.globalAlpha = Math.min(1, f * 0.75); ctx.translate(I.fx, I.fy); ctx.rotate(p.a); ctx.drawImage(o, 0, 0, w, h, 0, -alt / 2, len, alt); ctx.restore();
+};
 /* ============================ VEÍCULOS DO JOGADOR ============================ */
 const CARS = [
   { id: 'pampeiro', name: 'Gou Quadrado 1.6', model: 'quadrado', price: 0, max: 418, acc: 118, brk: 330, steer: 1.0, grip: 1.0, pitch: 1.0, cyl: 4, fuel: 1.0, desc: 'O hatch quadradinho dos anos 80 que todo brasileiro já teve, ou já empurrou. Faróis retangulares, grade de frisos e valentia de sobra.' },
@@ -6687,7 +6846,7 @@ function zoneList(Z) {
 // cenário que quebra
 function refreshGroundArea(x0, y0, x1, y1) {
   for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) {
-    if (chunks.has(cy * 1000 + cx)) renderChunk(cx, cy);
+    const k = cy * 1000 + cx; if (blocoAgora && blocoAgora.k === k) blocoAgora = null; if (chunks.has(k)) refazer.add(k); // repinta aos poucos, sem travar na batida
   }
 }
 function breakObject(col, vx, vy, sp, hx, hy) {
@@ -9304,7 +9463,7 @@ AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   if (this.t < 2) return;
   const fracLento = this.lentos / this.n, trabMedio = this.trab / this.n;
   let nk = this.k;
-  if (this.espera <= 0 && fracLento > 0.25 && this.k > 0.75) { nk = Math.max(0.75, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
+  if (this.espera <= 0 && fracLento > 0.25 && this.k > AJUSTE.nitidez.minimo) { nk = Math.max(AJUSTE.nitidez.minimo, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
   else if (this.espera <= 0 && fracLento < 0.03 && trabMedio < 7 && this.k < 1) { nk = Math.min(1, this.k + 0.05); if (nk >= this.teto) nk = this.k; this.espera = 8; } // folga: sobe devagar (sem passar do degrau que já travou)
   this.n = this.lentos = this.trab = this.t = 0;
   if (nk !== this.k && Game.state === 'playing') { this.k = nk; resize(); }
@@ -9401,23 +9560,33 @@ const _bq = [];
 // guarda pelo menos os blocos da tela + um anel em volta (senão fica refazendo chão o tempo todo)
 function maxChunks() {
   const v = Cam.view, need = v && v.x1 > v.x0 ? (Math.ceil((v.x1 - v.x0) / CHUNK) + 3) * (Math.ceil((v.y1 - v.y0) / CHUNK) + 3) + 6 : 30;
-  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 64 : 46);
+  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 44 : 46);
 }
-function renderChunk(cx, cy) {
-  const cv = makeCanvas(CHUNK, CHUNK), g = cv.getContext('2d');
-  const X = cx * CHUNK, Y = cy * CHUNK;
-  CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
-  g.translate(-X, -Y); if (Proc.on()) { g._pats = {}; Proc.bloco(g, X, Y); }
-  g.fillStyle = pat(g, 'grass'); g.fillRect(X, Y, CHUNK, CHUNK);
+// um bloco pode ser pintado de uma vez (renderChunk) ou aos poucos, alguns milésimos por quadro (blocoAnda), para não travar
+function blocoComeca(cx, cy) {
+  const K = pontos('chao'), cv = makeCanvas(CHUNK * K, CHUNK * K), g = cv.getContext('2d'), X = cx * CHUNK, Y = cy * CHUNK, L = [];
   bakeGrid.query(X, Y, X + CHUNK - 1, Y + CHUNK - 1, _bq);
-  _bq.sort((a, b) => a.z - b.z || a.o - b.o);
-  for (const it of _bq) {
-    if (it.x1 < X || it.x0 > X + CHUNK || it.y1 < Y || it.y0 > Y + CHUNK) continue;
-    try { it.fn(g); } catch (err) { console.warn('bake', err); }
+  for (const it of _bq) if (!(it.x1 < X || it.x0 > X + CHUNK || it.y1 < Y || it.y0 > Y + CHUNK)) L.push(it);
+  L.sort((a, b) => a.z - b.z || a.o - b.o);
+  g.scale(K, K); g.translate(-X, -Y);
+  return { cx, cy, cv, g, L, i: -1 };
+}
+function blocoAnda(J, ms) {
+  const X = J.cx * CHUNK, Y = J.cy * CHUNK, g = J.g, t = performance.now(), antes = CHUNK_BOX; CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
+  if (J.i < 0) { if (Proc.on()) { g._pats = {}; Proc.bloco(g, X, Y); } g.fillStyle = pat(g, 'grass'); g.fillRect(X, Y, CHUNK, CHUNK); J.i = 0; }
+  while (J.i < J.L.length) {
+    if (ms && performance.now() - t > ms) { CHUNK_BOX = antes; return null; }
+    try { J.L[J.i++].fn(g); } catch (err) { console.warn('bake', err); }
   }
-  g._pats = null; // solta as texturas deste bloco (já estão pintadas nele)
-  const ch = { cv, used: frameNo };
-  chunks.set(cy * 1000 + cx, ch);
+  g._pats = null; CHUNK_BOX = antes; // solta as texturas deste bloco (já estão pintadas nele)
+  if (blocoAgora === J) blocoAgora = null;
+  return blocoGuarda(J);
+}
+let blocoAgora = null; const refazer = new Set(); // bloco sendo pintado aos poucos e blocos com objeto quebrado para repintar
+function renderChunk(cx, cy) { const k = cy * 1000 + cx; refazer.delete(k); return blocoAnda(blocoAgora && blocoAgora.k === k ? blocoAgora : blocoComeca(cx, cy)); }
+function blocoGuarda(J) {
+  const ch = { cv: J.cv, used: frameNo };
+  chunks.set(J.cy * 1000 + J.cx, ch);
   if (chunks.size > maxChunks()) {
     let oldK = null, oldU = Infinity;
     for (const [k, v] of chunks) if (v.used < oldU) { oldU = v.used; oldK = k; }
@@ -9435,23 +9604,30 @@ function drawGround(view, force) {
     if (ch) { ch.used = frameNo; ctx.drawImage(ch.cv, cx * CHUNK, cy * CHUNK, CHUNK + 0.7, CHUNK + 0.7); }
     else { ctx.fillStyle = '#16210f'; ctx.fillRect(cx * CHUNK, cy * CHUNK, CHUNK, CHUNK); }
   }
-  if (budget > 0 && !force) {
-    // pré-carrega um anel ao redor da tela (um bloco por quadro: com textura procedural cada um custa o dobro)
-    if (Proc.on()) budget = Math.min(budget, 1);
-    for (let cy = y0 - 1; cy <= y1 + 1 && budget > 0; cy++) for (let cx = x0 - 1; cx <= x1 + 1 && budget > 0; cx++) {
-      if (cx < 0 || cy < 0 || cx * CHUNK >= WORLD_W || cy * CHUNK >= WORLD_H) continue;
-      const ch = chunks.get(cy * 1000 + cx);
-      if (!ch) { renderChunk(cx, cy).used = frameNo; budget--; } else ch.used = frameNo;
-    }
+  if (force) { for (const k of [...refazer]) if (chunks.has(k)) renderChunk(k % 1000, Math.floor(k / 1000)); refazer.clear(); return; }
+  // pré-carrega um anel ao redor da tela, aos poucos, começando pelo lado para onde o carro vai
+  let melhor = null, nota = -Infinity;
+  for (let cy = y0 - 1; cy <= y1 + 1; cy++) for (let cx = x0 - 1; cx <= x1 + 1; cx++) {
+    if (cx < 0 || cy < 0 || cx * CHUNK >= WORLD_W || cy * CHUNK >= WORLD_H) continue;
+    const k = cy * 1000 + cx, ch = chunks.get(k); if (ch) { ch.used = frameNo; continue; }
+    const n = player ? ((cx + 0.5) * CHUNK - Cam.x) * player.vx + ((cy + 0.5) * CHUNK - Cam.y) * player.vy : 0; if (n > nota) { nota = n; melhor = [cx, cy, k]; }
   }
+  if (budget < 2) return; // este quadro já pintou um bloco inteiro
+  if (!blocoAgora) {
+    const r = refazer.values().next().value; if (r !== undefined) { refazer.delete(r); if (chunks.has(r)) melhor = [r % 1000, Math.floor(r / 1000), r]; }
+    if (melhor) { blocoAgora = blocoComeca(melhor[0], melhor[1]); blocoAgora.k = melhor[2]; }
+  }
+  if (blocoAgora) blocoAnda(blocoAgora, 5);
 }
-function clearChunks() { chunks.clear(); }
+function clearChunks() { chunks.clear(); blocoAgora = null; refazer.clear(); for (const b of World.buildings) b.roof = b.glowSign = null; } // trocou o gráfico: chão e telhados na nitidez nova
 
 /* ---------- telhados ---------- */
+const telhados = [];
 function roofSprite(b) {
-  if (b.roof) return b.roof;
-  const w = Math.ceil(b.x1 - b.x0), h = Math.ceil(b.y1 - b.y0);
-  const c = makeCanvas(w, h), g = c.getContext('2d');
+  b.roofU = frameNo; if (b.roof) return b.roof;
+  const w = Math.ceil(b.x1 - b.x0), h = Math.ceil(b.y1 - b.y0), K = pontos('telhado');
+  const c = makeCanvas(w * K, h * K), g = c.getContext('2d'); g.scale(K, K); telhados.push(b);
+  if (telhados.length > 420) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
   const R = mulberry32(b.seed);
   const rc = b.roofColor, occ = []; // occ: cantos já ocupados (nada fica por cima de nada)
   switch (b.roofType) {
@@ -9690,11 +9866,11 @@ function placaLoja(b, w, h, g) {
 function signGlow(b) {
   if (b.glowSign) return b.glowSign;
   const w = Math.ceil(b.x1 - b.x0) + 20, h = Math.ceil(b.y1 - b.y0) + 20;
-  const c = makeCanvas(w, h), g = c.getContext('2d');
-  g.translate(10, 10);
+  const K = pontos('telhado'), c = makeCanvas(w * K, h * K), g = c.getContext('2d');
+  g.scale(K, K); g.translate(10, 10);
   const P = placaLoja(b, w - 20, h - 20, g);
   // de noite: a faixa e a letra acendem (brilho suave na cor da loja), nada de neon gigante
-  g.shadowColor = b.signColor; g.shadowBlur = 6; g.fillStyle = b.signColor; g.fillRect(P.x + 2, P.y + P.h - 3, P.w - 4, 1.8);
+  g.shadowColor = b.signColor; g.shadowBlur = 6 * K; g.fillStyle = b.signColor; g.fillRect(P.x + 2, P.y + P.h - 3, P.w - 4, 1.8);
   g.globalAlpha = 0.55; g.fillText(b.sign, P.x + P.w / 2, P.y + P.h / 2 - 0.8);
   g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = '#ffffff'; g.fillText(b.sign, P.x + P.w / 2, P.y + P.h / 2 - 0.8);
   b.glowSign = c;
@@ -9714,11 +9890,11 @@ function bldOffset(b) {
    Paredes iguais (mesma cor, tamanho, lado e janelas acesas) usam a mesma imagem, então quase
    não se pinta nada novo enquanto você anda. O desenho é o mesmo de antes. */
 let WS_BAKE = 1, WS_LEN = 0, WS_K = 1.6, WS_CHECK = 0;
-const WS_H = 40, WS_MAX = 260, WS_CACHE = new Map();
+const WS_H = 64, WS_MAX = 260, WS_CACHE = new Map();
 const WS_BASE = { ctx: null, z: 1, zs: 1, tx: 0, ty: 0 };
 function wallFlickT(b) { return Math.floor(Game.time * 0.5 + ((b.seed * 0.618) % 1)); }
 function wsUse(ctx, b) { return ctx === WS_BASE.ctx && b.x1 - b.x0 <= WS_MAX && b.y1 - b.y0 <= WS_MAX; }
-function wsClear() { WS_CACHE.clear(); WS_K = RS >= 1.5 ? 2.5 : 1.6; }
+function wsClear() { WS_CACHE.clear(); WS_K = (RS >= 1.5 ? 2.5 : 1.6) * (altaQ() ? AJUSTE.nitidez.parede : 1); }
 // o que muda o desenho da parede: estilo, cor, lado, tamanho, andares, porta, tijolo e quais janelas estão acesas
 // (janelas e porta ficam em proporção ao comprimento: o que importa é quantas cabem, não o tamanho exato)
 const WS_LINES = { warehouse: 1, barn: 1, container: 1, shed: 1 };
@@ -10007,7 +10183,7 @@ function drawBuildingEmissive(ctx, b) {
   const { x0, y0, x1, y1 } = b;
   if (ox > 0.3) wallWindows(ctx, b, x0, y1, x0, y0, ox, oy, 'W', true); else if (ox < -0.3) wallWindows(ctx, b, x1, y0, x1, y1, ox, oy, 'E', true);
   if (oy > 0.3) wallWindows(ctx, b, x0, y0, x1, y0, ox, oy, 'N', true); else if (oy < -0.3) wallWindows(ctx, b, x1, y1, x0, y1, ox, oy, 'S', true);
-  if (b.sign) { const gs = signGlow(b); ctx.globalAlpha = 0.9; ctx.drawImage(gs, x0 + ox - 10, y0 + oy - 10); ctx.globalAlpha = 1; }
+  if (b.sign) { const gs = signGlow(b); ctx.globalAlpha = 0.9; ctx.drawImage(gs, x0 + ox - 10, y0 + oy - 10, Math.ceil(x1 - x0) + 20, Math.ceil(y1 - y0) + 20); ctx.globalAlpha = 1; }
   if (b.party && b.partyD) {
     const P = b.partyD;
     ctx.globalAlpha = 0.85;
@@ -10969,16 +11145,19 @@ function render() {
   WS_BASE.ctx = ctx; WS_BASE.z = z; WS_BASE.zs = z * SQ; WS_BASE.tx = W / 2 - cx * z; WS_BASE.ty = Hh / 2 - cy * z * SQ; wsTrim();
   ctx.imageSmoothingEnabled = true;
   drawGround(view, forceGround); forceGround = false;
+  Relevo.chao(ctx, view); // copa das plantações por cima do chão (paralaxe)
   bordaFora(ctx, view); // além da borda: mata e mar continuam (por cima do chão que passa da borda)
   pm('ground');
   Agua.desenhaChao(ctx, view); // rio correndo, ondas do mar e chão molhado
   Juncao.molhado(ctx, view); // encontro do asfalto com a terra na chuva: barro e poça
   Mata.chao(ctx, view); // vento nas copas da mata, plantação balançando e tufos de mato nos campos
   Ultra.molhando(ctx, view); // Ultra: o chão vai molhando aos poucos quando a chuva chega
+  Relevo.buracos(ctx, view);
   Weather.drawPuddles(ctx, view);
   Skids.draw(ctx, view);
   Weather.drawRipples(ctx, view);
   Ultra.respingos(ctx, view); // Ultra: gotas batendo no chão
+  Relevo.farol(ctx); // o farol raspa no relevo do chão
   Debris.draw(ctx, view);
   Atropelo.desenhaSangue(ctx, view);
   Colecao.desenha(ctx, view); // panelas de barro e placas de zoeira
@@ -14238,8 +14417,8 @@ Mata.chao = function (ctx, view) {
     const h = hash2(gx * 13 + 7, gy * 29 + 3); if (h > 0.42) continue;
     const x = gx * G + hash2(gx, gy + 5) * G, y = gy * G + hash2(gx + 3, gy) * G;
     if (groundAt(x, y) !== SF.GRASS || this.dentro(x, y)) continue;
-    const b = Vento.bal(x, y, h * 20, 1.6), alto = 4 + h * 9, P = h < 0.14 ? claros : tufos;
-    for (let k = -1; k <= 1; k++) { P.moveTo(x + k * 1.6, y); P.quadraticCurveTo(x + k * 2.4 + b * 0.5, y - alto * 0.6, x + k * 3 + b, y - alto - (k ? 0 : 2)); }
+    const alto = 4 + h * 9, RP = Relevo.on() ? (alto + 6) * AJUSTE.relevo.plantas * PAR : 0, b = Vento.bal(x, y, h * 20, 1.6) + (x - Cam.x) * RP, py = (y - Cam.y) * RP, P = h < 0.14 ? claros : tufos;
+    for (let k = -1; k <= 1; k++) { P.moveTo(x + k * 1.6, y); P.quadraticCurveTo(x + k * 2.4 + b * 0.5, y - alto * 0.6 + py * 0.5, x + k * 3 + b, y - alto - (k ? 0 : 2) + py); }
   }
   ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(52,92,36,0.85)'; ctx.stroke(tufos);
   ctx.strokeStyle = 'rgba(150,160,80,0.8)'; ctx.stroke(claros);

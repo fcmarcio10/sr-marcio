@@ -18,7 +18,7 @@ AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   if (this.t < 2) return;
   const fracLento = this.lentos / this.n, trabMedio = this.trab / this.n;
   let nk = this.k;
-  if (this.espera <= 0 && fracLento > 0.25 && this.k > 0.75) { nk = Math.max(0.75, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
+  if (this.espera <= 0 && fracLento > 0.25 && this.k > AJUSTE.nitidez.minimo) { nk = Math.max(AJUSTE.nitidez.minimo, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
   else if (this.espera <= 0 && fracLento < 0.03 && trabMedio < 7 && this.k < 1) { nk = Math.min(1, this.k + 0.05); if (nk >= this.teto) nk = this.k; this.espera = 8; } // folga: sobe devagar (sem passar do degrau que já travou)
   this.n = this.lentos = this.trab = this.t = 0;
   if (nk !== this.k && Game.state === 'playing') { this.k = nk; resize(); }
@@ -115,23 +115,33 @@ const _bq = [];
 // guarda pelo menos os blocos da tela + um anel em volta (senão fica refazendo chão o tempo todo)
 function maxChunks() {
   const v = Cam.view, need = v && v.x1 > v.x0 ? (Math.ceil((v.x1 - v.x0) / CHUNK) + 3) * (Math.ceil((v.y1 - v.y0) / CHUNK) + 3) + 6 : 30;
-  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 64 : 46);
+  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 44 : 46);
 }
-function renderChunk(cx, cy) {
-  const cv = makeCanvas(CHUNK, CHUNK), g = cv.getContext('2d');
-  const X = cx * CHUNK, Y = cy * CHUNK;
-  CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
-  g.translate(-X, -Y); if (Proc.on()) { g._pats = {}; Proc.bloco(g, X, Y); }
-  g.fillStyle = pat(g, 'grass'); g.fillRect(X, Y, CHUNK, CHUNK);
+// um bloco pode ser pintado de uma vez (renderChunk) ou aos poucos, alguns milésimos por quadro (blocoAnda), para não travar
+function blocoComeca(cx, cy) {
+  const K = pontos('chao'), cv = makeCanvas(CHUNK * K, CHUNK * K), g = cv.getContext('2d'), X = cx * CHUNK, Y = cy * CHUNK, L = [];
   bakeGrid.query(X, Y, X + CHUNK - 1, Y + CHUNK - 1, _bq);
-  _bq.sort((a, b) => a.z - b.z || a.o - b.o);
-  for (const it of _bq) {
-    if (it.x1 < X || it.x0 > X + CHUNK || it.y1 < Y || it.y0 > Y + CHUNK) continue;
-    try { it.fn(g); } catch (err) { console.warn('bake', err); }
+  for (const it of _bq) if (!(it.x1 < X || it.x0 > X + CHUNK || it.y1 < Y || it.y0 > Y + CHUNK)) L.push(it);
+  L.sort((a, b) => a.z - b.z || a.o - b.o);
+  g.scale(K, K); g.translate(-X, -Y);
+  return { cx, cy, cv, g, L, i: -1 };
+}
+function blocoAnda(J, ms) {
+  const X = J.cx * CHUNK, Y = J.cy * CHUNK, g = J.g, t = performance.now(), antes = CHUNK_BOX; CHUNK_BOX = { x0: X, y0: Y, x1: X + CHUNK, y1: Y + CHUNK };
+  if (J.i < 0) { if (Proc.on()) { g._pats = {}; Proc.bloco(g, X, Y); } g.fillStyle = pat(g, 'grass'); g.fillRect(X, Y, CHUNK, CHUNK); J.i = 0; }
+  while (J.i < J.L.length) {
+    if (ms && performance.now() - t > ms) { CHUNK_BOX = antes; return null; }
+    try { J.L[J.i++].fn(g); } catch (err) { console.warn('bake', err); }
   }
-  g._pats = null; // solta as texturas deste bloco (já estão pintadas nele)
-  const ch = { cv, used: frameNo };
-  chunks.set(cy * 1000 + cx, ch);
+  g._pats = null; CHUNK_BOX = antes; // solta as texturas deste bloco (já estão pintadas nele)
+  if (blocoAgora === J) blocoAgora = null;
+  return blocoGuarda(J);
+}
+let blocoAgora = null; const refazer = new Set(); // bloco sendo pintado aos poucos e blocos com objeto quebrado para repintar
+function renderChunk(cx, cy) { const k = cy * 1000 + cx; refazer.delete(k); return blocoAnda(blocoAgora && blocoAgora.k === k ? blocoAgora : blocoComeca(cx, cy)); }
+function blocoGuarda(J) {
+  const ch = { cv: J.cv, used: frameNo };
+  chunks.set(J.cy * 1000 + J.cx, ch);
   if (chunks.size > maxChunks()) {
     let oldK = null, oldU = Infinity;
     for (const [k, v] of chunks) if (v.used < oldU) { oldU = v.used; oldK = k; }
@@ -149,23 +159,30 @@ function drawGround(view, force) {
     if (ch) { ch.used = frameNo; ctx.drawImage(ch.cv, cx * CHUNK, cy * CHUNK, CHUNK + 0.7, CHUNK + 0.7); }
     else { ctx.fillStyle = '#16210f'; ctx.fillRect(cx * CHUNK, cy * CHUNK, CHUNK, CHUNK); }
   }
-  if (budget > 0 && !force) {
-    // pré-carrega um anel ao redor da tela (um bloco por quadro: com textura procedural cada um custa o dobro)
-    if (Proc.on()) budget = Math.min(budget, 1);
-    for (let cy = y0 - 1; cy <= y1 + 1 && budget > 0; cy++) for (let cx = x0 - 1; cx <= x1 + 1 && budget > 0; cx++) {
-      if (cx < 0 || cy < 0 || cx * CHUNK >= WORLD_W || cy * CHUNK >= WORLD_H) continue;
-      const ch = chunks.get(cy * 1000 + cx);
-      if (!ch) { renderChunk(cx, cy).used = frameNo; budget--; } else ch.used = frameNo;
-    }
+  if (force) { for (const k of [...refazer]) if (chunks.has(k)) renderChunk(k % 1000, Math.floor(k / 1000)); refazer.clear(); return; }
+  // pré-carrega um anel ao redor da tela, aos poucos, começando pelo lado para onde o carro vai
+  let melhor = null, nota = -Infinity;
+  for (let cy = y0 - 1; cy <= y1 + 1; cy++) for (let cx = x0 - 1; cx <= x1 + 1; cx++) {
+    if (cx < 0 || cy < 0 || cx * CHUNK >= WORLD_W || cy * CHUNK >= WORLD_H) continue;
+    const k = cy * 1000 + cx, ch = chunks.get(k); if (ch) { ch.used = frameNo; continue; }
+    const n = player ? ((cx + 0.5) * CHUNK - Cam.x) * player.vx + ((cy + 0.5) * CHUNK - Cam.y) * player.vy : 0; if (n > nota) { nota = n; melhor = [cx, cy, k]; }
   }
+  if (budget < 2) return; // este quadro já pintou um bloco inteiro
+  if (!blocoAgora) {
+    const r = refazer.values().next().value; if (r !== undefined) { refazer.delete(r); if (chunks.has(r)) melhor = [r % 1000, Math.floor(r / 1000), r]; }
+    if (melhor) { blocoAgora = blocoComeca(melhor[0], melhor[1]); blocoAgora.k = melhor[2]; }
+  }
+  if (blocoAgora) blocoAnda(blocoAgora, 5);
 }
-function clearChunks() { chunks.clear(); }
+function clearChunks() { chunks.clear(); blocoAgora = null; refazer.clear(); for (const b of World.buildings) b.roof = b.glowSign = null; } // trocou o gráfico: chão e telhados na nitidez nova
 
 /* ---------- telhados ---------- */
+const telhados = [];
 function roofSprite(b) {
-  if (b.roof) return b.roof;
-  const w = Math.ceil(b.x1 - b.x0), h = Math.ceil(b.y1 - b.y0);
-  const c = makeCanvas(w, h), g = c.getContext('2d');
+  b.roofU = frameNo; if (b.roof) return b.roof;
+  const w = Math.ceil(b.x1 - b.x0), h = Math.ceil(b.y1 - b.y0), K = pontos('telhado');
+  const c = makeCanvas(w * K, h * K), g = c.getContext('2d'); g.scale(K, K); telhados.push(b);
+  if (telhados.length > 420) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
   const R = mulberry32(b.seed);
   const rc = b.roofColor, occ = []; // occ: cantos já ocupados (nada fica por cima de nada)
   switch (b.roofType) {
@@ -404,11 +421,11 @@ function placaLoja(b, w, h, g) {
 function signGlow(b) {
   if (b.glowSign) return b.glowSign;
   const w = Math.ceil(b.x1 - b.x0) + 20, h = Math.ceil(b.y1 - b.y0) + 20;
-  const c = makeCanvas(w, h), g = c.getContext('2d');
-  g.translate(10, 10);
+  const K = pontos('telhado'), c = makeCanvas(w * K, h * K), g = c.getContext('2d');
+  g.scale(K, K); g.translate(10, 10);
   const P = placaLoja(b, w - 20, h - 20, g);
   // de noite: a faixa e a letra acendem (brilho suave na cor da loja), nada de neon gigante
-  g.shadowColor = b.signColor; g.shadowBlur = 6; g.fillStyle = b.signColor; g.fillRect(P.x + 2, P.y + P.h - 3, P.w - 4, 1.8);
+  g.shadowColor = b.signColor; g.shadowBlur = 6 * K; g.fillStyle = b.signColor; g.fillRect(P.x + 2, P.y + P.h - 3, P.w - 4, 1.8);
   g.globalAlpha = 0.55; g.fillText(b.sign, P.x + P.w / 2, P.y + P.h / 2 - 0.8);
   g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = '#ffffff'; g.fillText(b.sign, P.x + P.w / 2, P.y + P.h / 2 - 0.8);
   b.glowSign = c;
@@ -428,11 +445,11 @@ function bldOffset(b) {
    Paredes iguais (mesma cor, tamanho, lado e janelas acesas) usam a mesma imagem, então quase
    não se pinta nada novo enquanto você anda. O desenho é o mesmo de antes. */
 let WS_BAKE = 1, WS_LEN = 0, WS_K = 1.6, WS_CHECK = 0;
-const WS_H = 40, WS_MAX = 260, WS_CACHE = new Map();
+const WS_H = 64, WS_MAX = 260, WS_CACHE = new Map();
 const WS_BASE = { ctx: null, z: 1, zs: 1, tx: 0, ty: 0 };
 function wallFlickT(b) { return Math.floor(Game.time * 0.5 + ((b.seed * 0.618) % 1)); }
 function wsUse(ctx, b) { return ctx === WS_BASE.ctx && b.x1 - b.x0 <= WS_MAX && b.y1 - b.y0 <= WS_MAX; }
-function wsClear() { WS_CACHE.clear(); WS_K = RS >= 1.5 ? 2.5 : 1.6; }
+function wsClear() { WS_CACHE.clear(); WS_K = (RS >= 1.5 ? 2.5 : 1.6) * (altaQ() ? AJUSTE.nitidez.parede : 1); }
 // o que muda o desenho da parede: estilo, cor, lado, tamanho, andares, porta, tijolo e quais janelas estão acesas
 // (janelas e porta ficam em proporção ao comprimento: o que importa é quantas cabem, não o tamanho exato)
 const WS_LINES = { warehouse: 1, barn: 1, container: 1, shed: 1 };
@@ -721,7 +738,7 @@ function drawBuildingEmissive(ctx, b) {
   const { x0, y0, x1, y1 } = b;
   if (ox > 0.3) wallWindows(ctx, b, x0, y1, x0, y0, ox, oy, 'W', true); else if (ox < -0.3) wallWindows(ctx, b, x1, y0, x1, y1, ox, oy, 'E', true);
   if (oy > 0.3) wallWindows(ctx, b, x0, y0, x1, y0, ox, oy, 'N', true); else if (oy < -0.3) wallWindows(ctx, b, x1, y1, x0, y1, ox, oy, 'S', true);
-  if (b.sign) { const gs = signGlow(b); ctx.globalAlpha = 0.9; ctx.drawImage(gs, x0 + ox - 10, y0 + oy - 10); ctx.globalAlpha = 1; }
+  if (b.sign) { const gs = signGlow(b); ctx.globalAlpha = 0.9; ctx.drawImage(gs, x0 + ox - 10, y0 + oy - 10, Math.ceil(x1 - x0) + 20, Math.ceil(y1 - y0) + 20); ctx.globalAlpha = 1; }
   if (b.party && b.partyD) {
     const P = b.partyD;
     ctx.globalAlpha = 0.85;
@@ -1683,16 +1700,19 @@ function render() {
   WS_BASE.ctx = ctx; WS_BASE.z = z; WS_BASE.zs = z * SQ; WS_BASE.tx = W / 2 - cx * z; WS_BASE.ty = Hh / 2 - cy * z * SQ; wsTrim();
   ctx.imageSmoothingEnabled = true;
   drawGround(view, forceGround); forceGround = false;
+  Relevo.chao(ctx, view); // copa das plantações por cima do chão (paralaxe)
   bordaFora(ctx, view); // além da borda: mata e mar continuam (por cima do chão que passa da borda)
   pm('ground');
   Agua.desenhaChao(ctx, view); // rio correndo, ondas do mar e chão molhado
   Juncao.molhado(ctx, view); // encontro do asfalto com a terra na chuva: barro e poça
   Mata.chao(ctx, view); // vento nas copas da mata, plantação balançando e tufos de mato nos campos
   Ultra.molhando(ctx, view); // Ultra: o chão vai molhando aos poucos quando a chuva chega
+  Relevo.buracos(ctx, view);
   Weather.drawPuddles(ctx, view);
   Skids.draw(ctx, view);
   Weather.drawRipples(ctx, view);
   Ultra.respingos(ctx, view); // Ultra: gotas batendo no chão
+  Relevo.farol(ctx); // o farol raspa no relevo do chão
   Debris.draw(ctx, view);
   Atropelo.desenhaSangue(ctx, view);
   Colecao.desenha(ctx, view); // panelas de barro e placas de zoeira

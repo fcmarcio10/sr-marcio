@@ -74,8 +74,8 @@ Mata.chao = function (ctx, view) {
     const h = hash2(gx * 13 + 7, gy * 29 + 3); if (h > 0.42) continue;
     const x = gx * G + hash2(gx, gy + 5) * G, y = gy * G + hash2(gx + 3, gy) * G;
     if (groundAt(x, y) !== SF.GRASS || this.dentro(x, y)) continue;
-    const b = Vento.bal(x, y, h * 20, 1.6), alto = 4 + h * 9, P = h < 0.14 ? claros : tufos;
-    for (let k = -1; k <= 1; k++) { P.moveTo(x + k * 1.6, y); P.quadraticCurveTo(x + k * 2.4 + b * 0.5, y - alto * 0.6, x + k * 3 + b, y - alto - (k ? 0 : 2)); }
+    const alto = 4 + h * 9, RP = Relevo.on() ? (alto + 6) * AJUSTE.relevo.plantas * PAR : 0, b = Vento.bal(x, y, h * 20, 1.6) + (x - Cam.x) * RP, py = (y - Cam.y) * RP, P = h < 0.14 ? claros : tufos;
+    for (let k = -1; k <= 1; k++) { P.moveTo(x + k * 1.6, y); P.quadraticCurveTo(x + k * 2.4 + b * 0.5, y - alto * 0.6 + py * 0.5, x + k * 3 + b, y - alto - (k ? 0 : 2) + py); }
   }
   ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(52,92,36,0.85)'; ctx.stroke(tufos);
   ctx.strokeStyle = 'rgba(150,160,80,0.8)'; ctx.stroke(claros);

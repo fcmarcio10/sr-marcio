@@ -112,7 +112,7 @@ function zoneList(Z) {
 // cenário que quebra
 function refreshGroundArea(x0, y0, x1, y1) {
   for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) {
-    if (chunks.has(cy * 1000 + cx)) renderChunk(cx, cy);
+    const k = cy * 1000 + cx; if (blocoAgora && blocoAgora.k === k) blocoAgora = null; if (chunks.has(k)) refazer.add(k); // repinta aos poucos, sem travar na batida
   }
 }
 function breakObject(col, vx, vy, sp, hx, hy) {

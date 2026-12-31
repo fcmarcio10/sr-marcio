@@ -247,10 +247,12 @@ const DECAL_SURF = {
   concrete: SF.PAVED, plaza: SF.PAVED, walk: SF.PAVED, corn: SF.FIELD, cane: SF.FIELD, coffee: SF.FIELD, soy: SF.FIELD,
   hill: SF.GRASS, pasture: SF.GRASS, earth: SF.EARTH, soccer: SF.EARTH, forest: SF.GRASS, garden: SF.FIELD, sand: SF.SAND, pool: SF.WATER, court: SF.PAVED,
 };
+const PLANTIOS = []; // plantações (a copa delas é uma camada à parte: p36_relevo.js)
 function decal(x0, y0, x1, y1, type, opt) {
   const d = { x0, y0, x1, y1, type, seed: (hash2(x0 | 0, y0 | 0) * 1e6) | 0, opt: opt || {} };
   bake(x0, y0, x1, y1, d.opt.z !== undefined ? d.opt.z : 1, (g) => drawDecal(g, d));
   if (DECAL_SURF[type] !== undefined && !d.opt.noSurf) gFill(x0, y0, x1, y1, DECAL_SURF[type]);
+  if (type === 'soy' || type === 'corn' || type === 'cane' || type === 'coffee') PLANTIOS.push(d);
   return d;
 }
 function decalR(r, type, opt) { return decal(r[0], r[1], r[2], r[3], type, opt); }
@@ -1028,11 +1030,11 @@ function buildRoadProps() {
       if (T.id === 'street' && e.len > 400 && chance(0.18)) {
         const s = e.len * rnd(0.35, 0.65), sd = chance(0.5) ? 1 : -1, o = e.hw - 9;
         const px = e.a.x + e.dx * s + nx * o * sd, py = e.a.y + e.dy * s + ny * o * sd;
-        addProp('hole', px - nx * 4 * sd, py - ny * 4 * sd, { z: 5.6, R: 20 });
+        const bur = addProp('hole', px - nx * 4 * sd, py - ny * 4 * sd, { z: 5.6, R: 20 });
         if (hash2(Math.round(px) + 913, Math.round(py) + 77) < 0.4) {
           // 40% das obras ficaram só com o buraco (sem cones nem cavalete); o sorteio do mapa avança igual
           for (let k = 0; k < 5; k++) rnd();
-          World.buracos.push({ x: px - nx * 4 * sd, y: py - ny * 4 * sd, r: 10, t: -9 });
+          World.buracos.push({ x: px - nx * 4 * sd, y: py - ny * 4 * sd, r: 10, a: 0.3, obra: true, t: -9 }); if (bur) bur.soBuraco = true; // desenhado na hora, no mesmo lugar que o carro sente (o alargamento da rua empurrava o desenho para a calçada)
         } else {
           World.obras.push({ x: e.a.x + e.dx * s + nx * T.lanes[0] * sd, y: e.a.y + e.dy * s + ny * T.lanes[0] * sd, name: 'Obra na ' + e.name });
           for (const d of [-26, -9, 9, 26]) addProp('cone', px + e.dx * d, py + e.dy * d, { col: 'circ', cr: 3, R: 14 });
@@ -1566,7 +1568,7 @@ function addBuracos() {
       const k = 0.7 + R() * 0.45, a = R() * 3, p = { type: 'buraco', x, y, k, a };
       if (regionKeyAt(x, y) === 'camburi' || regionKeyAt(x, y) === 'orla') continue; // área nobre: asfalto liso
       bake(x - 16, y - 16, x + 16, y + 16, 5.6, (gc) => drawBuraco(gc, p));
-      World.buracos.push({ x, y, r: 9 * k, t: -9 });
+      World.buracos.push({ x, y, r: 9 * k, a, t: -9 });
     }
   }
 }

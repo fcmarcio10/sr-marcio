@@ -125,6 +125,23 @@ const AJUSTE = {
     detalhes: 1,                 // touceiras, florzinhas e pedrinhas (0 = nenhuma)
     sujeira: 1,                  // desgaste de calçada, piso e telhado (0 = limpo)
   },
+  // 10) relevo do chão (imitação de displacement)
+  relevo: {
+    ligado: true,                // false = chão sem altura
+    torroes: 1,                  // torrões e sulcos da terra, com sombra própria (0 = nenhum)
+    sombra: 1,                   // força da sombra que o relevo faz nele mesmo
+    plantas: 1,                  // altura da plantação e do capim (0 = achatados no chão)
+    buracos: 1,                  // profundidade dos buracos do asfalto (0 = pintados)
+    farol: 1,                    // relevo aparecendo na luz do farol de noite (0 = desligado)
+  },
+  // 11) nitidez das texturas: quantos pontos de desenho cabem em cada passo do mapa (1 = como era antes, borrado)
+  nitidez: {
+    chao: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // chão, ruas, calçadas e copa da plantação
+    telhado: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // telhados, lajes e letreiros
+    parede: 1.75,                // paredes com janelas, em relação a antes
+    miudo: 1,                    // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
+    minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (era 0.75)
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -146,3 +163,5 @@ Pancada.camera = function (dx, dy, forca) {
 };
 // metas de velocidade (desafio e conquista) acompanham a velocidade dos carros, de 5 em 5 km/h
 const META_VEL = (v) => Math.floor(v * AJUSTE.motor.velocidade / 5) * 5;
+
+function pontos(tipo) { return AJUSTE.nitidez[tipo][Settings.quality] || 1; } // pontos por passo do mapa no gráfico escolhido
