@@ -44,6 +44,7 @@ function resize() {
 function screenZoomBase() { return clamp(Math.min(SCREEN_W, SCREEN_H * 1.45) / 1250, 0.62, 1.5); }
 
 function updateCamera(dt) {
+  Tremida.update(dt);
   let tx, ty, sp = 0;
   if (Game.state === 'menu' || !player) {
     Cam.menuT -= dt;
@@ -1680,7 +1681,7 @@ function render() {
   const _P = window.__PROF; let _pt = _P ? performance.now() : 0; const pm = (k) => { if (_P) { const t = performance.now(); _P[k] = (_P[k] || 0) + t - _pt; _pt = t; } };
   const W = canvas.width, Hh = canvas.height;
   const z = Cam.zoom * RS;
-  const cx = Cam.x + (Cam.kx || 0), cy = Cam.y + (Cam.ky || 0); // só o empurrão da batida: a câmera não treme
+  const cx = Cam.x + (Cam.kx || 0) + (Cam.tx || 0), cy = Cam.y + (Cam.ky || 0) + (Cam.ty || 0); // empurrão e tremida da batida (dirigindo normal nunca treme)
   const vw = W / z, vh = Hh / (z * SQ);
   const view = Cam.view; view.x0 = cx - vw / 2; view.y0 = cy - vh / 2; view.x1 = cx + vw / 2; view.y1 = cy + vh / 2;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1807,6 +1808,7 @@ function render() {
   Dia.luzSol(ctx, W, Hh); // luz quente do sol de dia
   Dia.saturacao();
   Dia.desenhaNeblina(ctx, W, Hh); // neblina na roça de madrugada
+  Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
   Praia.desenha(ctx, W, Hh); // carro voltando do mar para a areia
   if (Cam.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${(Cam.flash * 0.6).toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); }
 }

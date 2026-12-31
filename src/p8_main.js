@@ -313,7 +313,8 @@ async function boot() {
   $('hud-phone').addEventListener('click', () => { if (Game.state === 'playing' && !jogoTravado()) Phone.open('home'); });
   $('fps').classList.toggle('hidden', !Settings.showFps);
   prog(0.04, 'Preparando texturas…'); await tick();
-  buildPatterns(); buildLightSprites(); if (Proc.on()) { for (const k in Proc.MAT) Proc.textura(k); Proc.sujeira(); }
+  // nuvens de fumaça e névoa da luz prontas antes de jogar
+  buildPatterns(); buildLightSprites(); Vol.nevoaTile(); Vol.nevoaTile(true); for (const c of ['#cfd0d4', '#eef2f6', '#9a9a9e', '#e6d3a0', '#ffffff', '#93633f', '#e3cf9a', '#a99c72', '#a0805a']) for (let v = 0; v < 4; v++) fumacaSprite(c, v); if (Proc.on()) { for (const k in Proc.MAT) Proc.textura(k); Proc.sujeira(); }
   RNG = mulberry32(20261108);
   const steps = [
     [buildRoadGraph, 'Traçando ruas…'], [buildRiver, 'Enchendo o Rio Jururu…'], [buildRoadSurface, 'Asfaltando as avenidas…'],

@@ -171,6 +171,39 @@ const AJUSTE = {
     reflexo: 0.8,                // reflexo da rua e do céu na lataria e nos vidros
     dinamica: 1,                 // freio, ré, seta e semáforo pintando o chão
   },
+  // 15) partículas
+  particulas: {
+    ligado: true,                // false = como era
+    maximo: { media: 450, alta: 1100, ultra: 1800 }, // quantas ao mesmo tempo
+    folhas: 1,                   // folhas caindo das árvores (0 = nenhuma)
+  },
+  // 16) luz volumétrica: o facho aparecendo no ar
+  volumetrica: {
+    ligado: true,
+    ar: 0.34,                    // quanto a luz aparece no ar limpo
+    neblina: 0.55,               // a mais com neblina
+    chuva: 0.12,                 // a mais com chuva
+    postes: 0.75,                // cone dos postes e halo dos letreiros
+    sol: 1,                      // raios de sol entre os prédios (sol baixo ou neblina)
+    poeirinha: 0.8,              // pó brilhando dentro do facho (0 = nenhum)
+  },
+  // 17) tremida da câmera: só em pancada, nunca dirigindo normal (liga e desliga em Configurações > Vídeo)
+  tremida: {
+    suave: 3,                    // tamanho na batida mais forte
+    forte: 7,
+    ritmo: 7,                    // vai e vem por segundo
+    some: 6,                     // rapidez com que acaba (maior = mais curta)
+  },
+  // 18) correção de cor de cinema: [sombra R, G, B, luz R, G, B, contraste, saturação]; positivo = mais daquela cor
+  cores: {
+    ligado: true,
+    forca: 1,                    // 0 = sem efeito
+    dia: [-0.012, 0.004, 0.022, 0.022, 0.012, -0.016, 0.2, 1.2],
+    dourada: [0.006, 0, 0.018, 0.026, 0.012, -0.026, 0.18, 1.2],
+    cidade: [0.012, -0.012, 0.05, 0.035, 0.008, -0.03, 0.2, 1.16],
+    roca: [-0.02, 0.012, 0.045, 0.03, 0.012, -0.02, 0.16, 1.12],
+    chuva: [-0.015, 0.008, 0.035, -0.006, 0.004, 0.012, 0.14, 1.02],
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -292,7 +325,7 @@ const HORNS = {
 };
 // câmera única (0.2.0): sempre a altura de perto (145%); nada passa de 120%, nem correndo
 const CAM_ZOOM = 145, CAM_MIN = 120;
-const Settings = { weather: 'auto', master: 80, engine: 65, ambient: 40, ui: 45, quality: 'alta', zoom: CAM_ZOOM, showFps: false, fpsCap: '60', minimapRotate: false, msgMode: 'audio', radio: 55, radioOff: true, sv: 4, slot: 1, legendas: true, teclas: {} }; // rádio começa desligada; depois o jogo lembra como você deixou
+const Settings = { weather: 'auto', master: 80, engine: 65, ambient: 40, ui: 45, quality: 'alta', zoom: CAM_ZOOM, showFps: false, fpsCap: '60', minimapRotate: false, msgMode: 'audio', radio: 55, radioOff: true, sv: 4, slot: 1, legendas: true, tremida: 'suave', cores: 'cinema', teclas: {} }; // rádio começa desligada; depois o jogo lembra como você deixou
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem('brnd_settings') || 'null');
@@ -6872,7 +6905,7 @@ function onPlayerImpact(imp) {
   Desafios.bateu(); // batida zera o "rode sem bater"
   const k = clamp((imp - 70) / 380, 0, 1);
   { const f = Pancada.forca(imp); Pancada.camera((player.hitX || player.x) - player.x, (player.hitY || player.y) - player.y, 2 + AJUSTE.batida.empurrao * f); // empurrão único da câmera para o lado da pancada
-    Pancada.bate(f); if (f > 0.3) player.tonto = Math.max(player.tonto || 0, AJUSTE.batida.tonto * f); }
+    Pancada.bate(f); Tremida.bate(f, (player.hitX || player.x) - player.x, (player.hitY || player.y) - player.y); if (f > 0.3) player.tonto = Math.max(player.tonto || 0, AJUSTE.batida.tonto * f); }
   // dano pela força da batida (0.2.0): esbarrão quase não faz nada; média amassa um pouco; forte amassa de verdade;
   // acima de ~110 km/h uma batida forte já amassa bem e solta fumaça na primeira vez
   const sev = gravidade(imp), kd = sev;
@@ -6883,6 +6916,7 @@ function onPlayerImpact(imp) {
   const hx = player.hitX || player.x, hy = player.hitY || player.y;
   if (mato) for (let i = 0; i < 8 + k * 16; i++) Particles.emit('leaf', hx + rnd(-8, 8), hy + rnd(-8, 8), rnd(-120, 120), rnd(-120, 120), rnd(0.8, 1.6), 2);
   else for (let i = 0; i < (sev < 0.05 ? 2 : 4 + k * 12); i++) Particles.emit('spark', hx, hy, rnd(-220, 220), rnd(-220, 220), rnd(0.2, 0.5), 2);
+  if (!mato) Particles.batida(hx, hy, k);
   if (k > 0.45 && chance(0.6)) { const f = pick([['Eita!', 'Isso vai doer no bolso…'], ['Ô, rapá!', 'Olha a lataria, sô!'], ['Que isso, maluco?', 'Seu Zé vai ter trabalho.'], ['Vixe!', 'Bateu feio.'], ['Bah!', 'Que barbaridade, tchê.'], ['Oxente!', 'Arrebentou foi tudo!'], ['Uai!', 'Esse trem amassou, sô.'], ['Égua!', 'Doeu até em mim.'], ['Caraca!', 'Pegou de jeito, mermão.']]); toast(f[0], f[1], 'bad'); }
   const zone = addZoneDamage(Profile.zones || (Profile.zones = { f: 0, r: 0, l: 0, rt: 0 }), player, hx, hy, kd);
   if (sev > 0.06) Debris.spill(hx, hy, sev, player.color, zone); // esbarrão não espalha caco
@@ -6964,18 +6998,18 @@ function breakObject(col, vx, vy, sp, hx, hy) {
     colGrid.query(o.x0, o.y0, o.x1, o.y1, _q); for (const c2 of _q) if (c2.brk === b && c2 !== col && c2.t === 0 && (c2.x1 - c2.x0) * (c2.y1 - c2.y0) >= (o.x1 - o.x0) * (o.y1 - o.y0) - 1) c2.dead = true;
     refreshGroundArea(o.x0 - 40, o.y0 - 40, o.x1 + 40, o.y1 + 40);
     AudioSys.breakSnd(o.type === 'chain' ? 'metal' : 'wood', clamp(sp / 400, 0.2, 1));
-    if (vx !== undefined) Pancada.camera(vx, vy, 3);
+    if (vx !== undefined) { Pancada.camera(vx, vy, 3); Tremida.bate(0.35, vx, vy); }
     return;
   }
   if (b.kind === 'tree') {
     o.down = ang; o.caiT = Game.time; (World.caidos || (World.caidos = [])).push(o); AudioSys.breakSnd('wood', 0.8);
     refreshGroundArea(o.x - 190, o.y - 190, o.x + 190, o.y + 190); // tira a sombra que a luz dos postes fazia dela
     for (let i = 0; i < 14; i++) Particles.emit('leaf', o.x + rnd(-14, 14), o.y + rnd(-14, 14), rnd(-60, 60) + Math.cos(ang) * 60, rnd(-60, 60) + Math.sin(ang) * 60, rnd(0.8, 1.6), 2);
-    if (vx !== undefined) Pancada.camera(vx, vy, 4);
+    if (vx !== undefined) { Pancada.camera(vx, vy, 4); Tremida.bate(0.45, vx, vy); }
     return;
   }
   const k = clamp(sp / 400, 0.2, 1);
-  if (vx !== undefined) Pancada.camera(vx, vy, 2 + k * 3);
+  if (vx !== undefined) { Pancada.camera(vx, vy, 2 + k * 3); Tremida.bate(0.4 * k, vx, vy); }
   if (b.kind === 'prop') {
     o.broken = true; o.fallA = ang;
     refreshGroundArea(o.x - b.R, o.y - b.R, o.x + b.R, o.y + b.R);
@@ -9588,6 +9622,7 @@ function resize() {
 function screenZoomBase() { return clamp(Math.min(SCREEN_W, SCREEN_H * 1.45) / 1250, 0.62, 1.5); }
 
 function updateCamera(dt) {
+  Tremida.update(dt);
   let tx, ty, sp = 0;
   if (Game.state === 'menu' || !player) {
     Cam.menuT -= dt;
@@ -11224,7 +11259,7 @@ function render() {
   const _P = window.__PROF; let _pt = _P ? performance.now() : 0; const pm = (k) => { if (_P) { const t = performance.now(); _P[k] = (_P[k] || 0) + t - _pt; _pt = t; } };
   const W = canvas.width, Hh = canvas.height;
   const z = Cam.zoom * RS;
-  const cx = Cam.x + (Cam.kx || 0), cy = Cam.y + (Cam.ky || 0); // só o empurrão da batida: a câmera não treme
+  const cx = Cam.x + (Cam.kx || 0) + (Cam.tx || 0), cy = Cam.y + (Cam.ky || 0) + (Cam.ty || 0); // empurrão e tremida da batida (dirigindo normal nunca treme)
   const vw = W / z, vh = Hh / (z * SQ);
   const view = Cam.view; view.x0 = cx - vw / 2; view.y0 = cy - vh / 2; view.x1 = cx + vw / 2; view.y1 = cy + vh / 2;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -11351,6 +11386,7 @@ function render() {
   Dia.luzSol(ctx, W, Hh); // luz quente do sol de dia
   Dia.saturacao();
   Dia.desenhaNeblina(ctx, W, Hh); // neblina na roça de madrugada
+  Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
   Praia.desenha(ctx, W, Hh); // carro voltando do mar para a areia
   if (Cam.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${(Cam.flash * 0.6).toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); }
 }
@@ -12176,7 +12212,7 @@ Atropelo.atropela = function (an, sp) {
   if (this.sangue.length > 24) this.sangue.splice(0, this.sangue.length - 24);
   if (PedVoz.quem === an && PedVoz.a) { try { PedVoz.a.pause(); } catch (e) {} PedVoz.a = null; PedVoz.quem = null; }
   AudioSys.thud(); AudioSys.noise(0.12, 600, 1, 0.12 * f, 'engine', 'lowpass');
-  player.vx *= 0.93; player.vy *= 0.93; Pancada.camera(player.vx, player.vy, 4);
+  player.vx *= 0.93; player.vy *= 0.93; Pancada.camera(player.vx, player.vy, 4); Tremida.bate(0.35, player.vx, player.vy);
   for (const o of Animals.list) if (o !== an && !o.morto && Math.abs(o.x - an.x) < 220 && Math.abs(o.y - an.y) < 220) o.scare(an.x, an.y, true); // quem viu, corre
 };
 // manchas de sangue no chão (uma pincelada por mancha, só as que aparecem na tela)
@@ -16468,6 +16504,208 @@ Raio.cola = function (ctx, m, fin, x, y, a, f, passo) {
   if (!this.on() || !altaQ() || !Ceu.on() || !Ceu.pronto || !AJUSTE.raios.reflexo || f < 0.02 || m.L * Pbr.K > 330) return false;
   const Q = this.reflexo(m, fin, x, y, a, passo), w = Q.w * passo / Pbr.K, h = Q.h * passo / Pbr.K, M = Pbr.mapa(m); ctx.globalAlpha = Math.min(1, f * AJUSTE.raios.reflexo); ctx.drawImage(Q.cv, -M.w / 2 / Pbr.K, -M.h / 2 / Pbr.K, w, h); ctx.globalAlpha = 1; return true;
 };
+/* ============================ PARTÍCULAS COM FÍSICA ============================ */
+// Fumaça e poeira em nuvens rasgadas que giram e seguem o vento; faísca com peso que quica no chão e na parede e vai esfriando;
+// caco de vidro, brasa, gota esticada e folha caindo da árvore. AJUSTE.particulas.ligado = false volta ao jeito de antes.
+Particles._antes = { update: Particles.update, draw: Particles.draw, drawEmissive: Particles.drawEmissive, emit: Particles.emit };
+const _fum = new Map();
+// nuvem pronta: uma imagem por cor e por formato (4), com luz de cima à esquerda
+function fumacaSprite(col, v) {
+  const id = col + v; let c = _fum.get(id); if (c) return c;
+  const s = 64, R = Proc.ruido(64, 4, 4, 300 + v), [r, g, b] = hexToRgb(col); let mn = 1e9, mx = -1e9; for (const q of R) { mn = Math.min(mn, q); mx = Math.max(mx, q); }
+  c = makeCanvas(s, s); const x = c.getContext('2d'), im = x.createImageData(s, s), d = im.data, N = (X, Y) => (R[(Y & 63) * 64 + (X & 63)] - mn) / (mx - mn);
+  for (let j = 0, i = 0; j < s; j++) for (let k = 0; k < s; k++, i += 4) {
+    const X = (k + 0.5) / s * 2 - 1, Y = (j + 0.5) / s * 2 - 1, n = N(k, j), q = Math.max(0, 1 - Math.hypot(X, Y) - (1 - n) * 0.35), l = 0.94 + (N(k - 3, j - 3) - n) * -0.5 - (X + Y) * 0.07;
+    d[i] = clamp(r * l, 0, 255); d[i + 1] = clamp(g * l, 0, 255); d[i + 2] = clamp(b * l, 0, 255); d[i + 3] = 255 * Math.min(1, q * q * (3 - 2 * q) * 1.5);
+  }
+  x.putImageData(im, 0, 0); _fum.set(id, c); return c;
+}
+Particles.NUVEM = { smoke: [0.46, '#cfd0d4'], steam: [0.5, '#eef2f6'], exhaust: [0.3, '#9a9a9e'], dust: [0.85, '#9a7e5a'], areia: [0.68, '#e6d3a0'] };
+Particles.emit = function (type, x, y, vx, vy, life, size) {
+  if (!AJUSTE.particulas.ligado) return this._antes.emit.call(this, type, x, y, vx, vy, life, size);
+  if (Settings.quality === 'baixa') return;
+  if (type === 'dust' && Weather.wet > 0.3) { type = 'mud'; size = Math.min(size, 3.5); life *= 0.55; }
+  if (this.list.length >= (AJUSTE.particulas.maximo[Settings.quality] || 400)) this.list.shift();
+  const r = Math.random, P = { type, x, y, vx, vy, life, max: life, size, v: (r() * 4) | 0, rot: r() * TAU, w: (r() - 0.5) * 1.4, z: 0, vz: 0 };
+  if (type === 'dust') P.c = corPoeira(groundAt(x, y));
+  if (type === 'spark') { P.z = 5; P.vz = 30 + r() * 90; P.life = P.max = life * (1.3 + r() * 0.9); }
+  else if (type === 'caco' || type === 'hubcap') { P.z = 9; P.vz = 40 + r() * 70; P.w = (r() - 0.5) * 24; }
+  else if (type === 'water' || type === 'mud' || type === 'grao') { P.z = 2; P.vz = 25 + r() * 45; }
+  else if (type === 'leaf') { P.w = (r() - 0.5) * 5; P.c = ['#4f8a34', '#6b9a3a', '#8a9a3a', '#3f7a2e'][P.v]; }
+  this.list.push(P);
+};
+const PESO = { spark: 1, caco: 1, hubcap: 1, water: 1, mud: 1, grao: 1 };
+Particles.update = function (dt) {
+  if (!AJUSTE.particulas.ligado) return this._antes.update.call(this, dt);
+  this.solta(dt); const T = Game.time, L = this.list, raj = 0.7 + 0.5 * Math.sin(T * 0.4) + 0.3 * Math.sin(T * 1.1); let n = 0;
+  for (let i = 0; i < L.length; i++) {
+    const p = L[i], ty = p.type; p.life -= dt; if (p.life <= 0) continue; L[n++] = p;
+    const ox = p.x, oy = p.y; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += (p.w || 0) * dt;
+    const k = Math.exp(-(ty === 'spark' ? 1.6 : ty === 'leaf' ? 1.4 : ty === 'hubcap' ? 0.9 : ty === 'water' || ty === 'caco' ? 1.2 : 1.8) * dt); p.vx *= k; p.vy *= k;
+    if (PESO[ty]) {
+      p.vz -= 260 * dt; p.z += p.vz * dt;
+      if (p.z < 0) { p.z = 0; const q = ty === 'spark' ? 0.45 : ty === 'caco' || ty === 'hubcap' ? 0.35 : 0; p.vz = -p.vz * q; p.vx *= 0.6; p.vy *= 0.6; p.w = (p.w || 0) * 0.5; if (!q) p.life = Math.min(p.life, 0.12); }
+      if ((ty === 'spark' || ty === 'caco') && Math.abs(p.vx) + Math.abs(p.vy) > 20) { // bateu na parede: volta
+        const d = emParede(p.x, p.y, 0.5); if (d && p.fora) { p.x = ox; p.y = oy; p.vx *= -0.4; p.vy *= -0.4; } else if (!d) p.fora = true;
+      }
+      if (ty === 'grao') p.size = Math.max(0.6, p.size - dt * 0.6);
+    } else if (ty === 'leaf') { const g = T * 2.2 + p.rot; p.x += (Math.sin(g) * 9 + 6 * raj) * dt; p.y += (Math.cos(g * 0.8) * 7 + 3 * raj) * dt; }
+    else if (ty === 'brasa') { p.x += (Math.sin(T * 5 + p.rot * 3) * 12 + 8 * raj) * dt; p.y += (Math.cos(T * 4 + p.rot) * 10) * dt; }
+    else if (ty !== 'flame') { // nuvem: cresce, enrola e vai com o vento
+      const q = Math.sin(p.x * 0.045 + T * 0.8 + p.v) * 9, h = Math.cos(p.y * 0.05 - T * 0.6 + p.v * 2) * 9; p.x += (q + 7 * raj) * dt; p.y += (h + 2.5 * raj) * dt;
+      p.size += dt * (ty === 'dust' ? 11 + 10 * (p.life / p.max) : ty === 'areia' ? 7 : 10);
+    }
+  }
+  L.length = n;
+};
+// partículas que nascem sozinhas: folhas soltas pelo vento, brasa de carro pegando fogo e escapamento soltando vapor no frio da manhã
+Particles.solta = function (dt) {
+  if (Settings.quality === 'baixa' || Game.mode !== 'play' || !player) return; const r = Math.random;
+  if (AJUSTE.particulas.folhas && (this.ft = (this.ft || 0) - dt) <= 0) {
+    this.ft = 0.5 / AJUSTE.particulas.folhas; const v = Cam.view, q = this._q || (this._q = []), x = lerp(v.x0, v.x1, r()), y = lerp(v.y0, v.y1, r()); rendGrid.query(x - 90, y - 90, x + 90, y + 90, q);
+    const A = q.filter((o) => o.kind === 'tree' && o.type !== 'palm' && o.type !== 'bush' && o.type !== 'pine' && o.down === undefined && !o.removed);
+    if (A.length) { const o = A[(r() * A.length) | 0], a = r() * TAU, d = 20 * (o.size || 1), P = this.emitir('leaf', o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, Math.cos(a) * 8, Math.sin(a) * 8, 3 + r() * 3, 2); if (P) { P.cai = 1; if (o.type === 'ipeY') P.c = '#ffd84a'; else if (o.type === 'ipeP') P.c = '#ff8fd0'; } }
+  }
+  const c = Math.cos(player.a), s = Math.sin(player.a), L = player.m.L;
+  if (Profile.damage > 84 && r() < dt * 14) this.emit('brasa', player.x + c * L * 0.35, player.y + s * L * 0.35, (r() - 0.5) * 30, (r() - 0.5) * 30, 0.8 + r(), 1);
+  const h = Dia.hora(); if (h > 4 && h < 7.5 && player.speed < 60 && Profile.fuel > 0 && r() < dt * 7) this.emit('steam', player.x - c * L * 0.54, player.y - s * L * 0.54, -c * 16 + (r() - 0.5) * 8, -s * 16 + (r() - 0.5) * 8, 0.9 + r() * 0.6, 2);
+};
+// pancada forte: vidro voando e brasas
+Particles.batida = function (x, y, k) {
+  if (!AJUSTE.particulas.ligado || k < 0.25) return; const r = Math.random;
+  for (let i = 0; i < 6 + k * 22; i++) { const a = r() * TAU, v = 40 + r() * 190 * k; this.emit('caco', x, y, Math.cos(a) * v + player.vx * 0.2, Math.sin(a) * v + player.vy * 0.2, 0.7 + r() * 0.9, 0.9 + r() * 1.1); }
+  if (k > 0.6) for (let i = 0; i < 10; i++) this.emit('brasa', x, y, (r() - 0.5) * 120, (r() - 0.5) * 120, 0.6 + r() * 0.8, 1);
+};
+Particles.draw = function (ctx) {
+  if (!AJUSTE.particulas.ligado) return this._antes.draw.call(this, ctx);
+  const v = Cam.view;
+  for (const p of this.list) {
+    const t = p.life / p.max, ty = p.type, N = this.NUVEM[ty]; if (ty === 'spark' || ty === 'flame' || ty === 'brasa' || p.x < v.x0 - 60 || p.x > v.x1 + 60 || p.y < v.y0 - 60 || p.y > v.y1 + 60) continue;
+    if (N) {
+      const seco = ty === 'dust' || ty === 'areia', a = Math.min(1, (1 - t) * 7) * (seco ? t * t : t) * N[0]; if (a < 0.012) continue; const s = p.size * 1.6;
+      ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.drawImage(fumacaSprite(ty === 'dust' && p.c || N[1], p.v), -s, -s, s * 2, s * 2); ctx.restore(); continue;
+    }
+    if (ty === 'leaf') { const g = p.rot + (p.max - p.life) * 3; ctx.save(); ctx.globalAlpha = Math.min(1, t * 4) * (p.cai ? Math.min(1, (1 - t) * 8) : 1); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(g))); ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(-2.3, 0); ctx.quadraticCurveTo(0, -1.7, 2.3, 0); ctx.quadraticCurveTo(0, 1.7, -2.3, 0); ctx.fill(); ctx.restore(); continue; }
+    if (ty === 'caco') { ctx.save(); ctx.globalAlpha = Math.min(1, t * 3); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = Math.sin(p.rot * 2) > 0.6 ? '#ffffff' : '#a9c4d2'; ctx.beginPath(); ctx.moveTo(-p.size, -p.size * 0.5); ctx.lineTo(p.size, 0); ctx.lineTo(-p.size * 0.3, p.size * 0.8); ctx.fill(); ctx.restore(); continue; }
+    if (ty === 'hubcap') { ctx.save(); ctx.globalAlpha = Math.min(1, t * 3); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#6a6d72'; ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = 0; i < 3; i++) { const a = i * TAU / 6; ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3); ctx.lineTo(-Math.cos(a) * 3, -Math.sin(a) * 3); } ctx.stroke(); ctx.restore(); continue; }
+    if (ty === 'grao') { ctx.globalAlpha = Math.min(1, t * 2) * 0.9; ctx.fillStyle = p.c || '#d8c48e'; ctx.fillRect(p.x, p.y, p.size, p.size); continue; }
+    // água e barro: gota esticada no caminho que ela faz
+    const V = Math.hypot(p.vx, p.vy) || 1, l = Math.min(6, V * 0.03), dx = p.vx / V * l, dy = p.vy / V * l, lama = ty === 'mud'; ctx.lineCap = 'round';
+    ctx.globalAlpha = Math.min(1, t * 1.6) * (lama ? 0.85 : 0.5); ctx.strokeStyle = lama ? '#4e3220' : '#b9d6e6'; ctx.lineWidth = Math.min(2.6, p.size * 0.55); ctx.beginPath(); ctx.moveTo(p.x - dx, p.y - dy); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.fillStyle = lama ? '#2e1c10' : '#f2f8ff'; ctx.fillRect(p.x - 0.5, p.y - 0.5, 0.9, 0.9);
+  }
+  ctx.globalAlpha = 1;
+};
+const COR_FAISCA = ['#fff6d8', '#ffd27a', '#ff9a34', '#c4401a'];
+Particles.drawEmissive = function (ctx) {
+  if (!AJUSTE.particulas.ligado) return this._antes.drawEmissive.call(this, ctx);
+  const P = COR_FAISCA.map(() => new Path2D()); let tem = 0; // a faísca nasce branca e esfria até o vermelho
+  for (const p of this.list) if (p.type === 'spark') { const q = P[clamp(Math.floor((1 - p.life / p.max) * 4.2), 0, 3)]; tem = 1; q.moveTo(p.x, p.y); q.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032); }
+  ctx.lineCap = 'round'; if (tem) for (let i = 0; i < 4; i++) { ctx.strokeStyle = COR_FAISCA[i]; if (altaQ()) { ctx.globalAlpha = 0.22; ctx.lineWidth = 2.6; ctx.stroke(P[i]); } ctx.globalAlpha = 1; ctx.lineWidth = 0.95 - i * 0.12; ctx.stroke(P[i]); }
+  for (const p of this.list) {
+    const t = p.life / p.max;
+    if (p.type === 'flame') { const s = p.size * (1.2 + t); ctx.globalAlpha = t; ctx.drawImage(glowSprite('#ff7a1e'), p.x - s * 1.6, p.y - s * 1.6, s * 3.2, s * 3.2); ctx.drawImage(glowSprite('#ffe9a8'), p.x - s * 0.7, p.y - s * 0.7, s * 1.4, s * 1.4); }
+    else if (p.type === 'brasa') { ctx.globalAlpha = Math.min(1, t * 2) * (0.7 + 0.3 * Math.sin(p.rot * 9 + Game.time * 14)); ctx.drawImage(glowSprite('#ff6a1a'), p.x - 3, p.y - 3, 6, 6); ctx.fillStyle = '#ffd890'; ctx.fillRect(p.x - 0.4, p.y - 0.4, 0.8, 0.8); }
+  }
+  ctx.globalAlpha = 1;
+};
+/* ============================ CINEMA: luz volumétrica, tremida da câmera e correção de cor ============================ */
+/* ---------- 1) luz volumétrica: o facho aparece no ar ---------- */
+// De noite: facho de cada farol (recortado pelos raios: atrás do obstáculo o ar também fica escuro), cone descendo de cada poste e halo dos letreiros.
+// De dia, com o sol baixo ou neblina: raios de sol passando entre os prédios, somando as camadas de ar iluminadas do chão até 80 de altura.
+// O ar é uma névoa presa ao mapa, andando devagar com o vento; onde tem fumaça ou poeira a luz aparece mais.
+const Vol = { c: null, m: null };
+Vol.on = () => AJUSTE.volumetrica.ligado && Settings.quality !== 'baixa';
+Vol.nevoaTile = function (raio) { // raio = só riscos separados (sol), sem véu
+  const id = raio ? 'tileR' : 'tile'; if (this[id]) return this[id]; const s = 256, R = Proc.ruido(s, 5, 4, 611), c = makeCanvas(s, s), g = c.getContext('2d'), im = g.createImageData(s, s); let mn = 1e9, mx = -1e9; for (const v of R) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  for (let i = 0; i < R.length; i++) { const v = (R[i] - mn) / (mx - mn); im.data[i * 4 + 3] = 255 * (raio ? suave(0.46, 0.8, v) : 0.4 + 0.6 * suave(0.2, 0.8, v)); } g.putImageData(im, 0, 0); return (this[id] = c);
+};
+Vol.fundo = function (g, view, m, raio) { // recorta a luz pela névoa (m = como o desenho dela fica no mapa)
+  const p = g.createPattern(this.nevoaTile(raio), 'repeat'); p.setTransform(m); g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.fillStyle = p; g.fillRect(view.x0 - 20, view.y0 - 20, view.x1 - view.x0 + 40, view.y1 - view.y0 + 40);
+};
+Vol.prepara = function (k, cx, cy) {
+  const w = Math.ceil(lightCanvas.width * 0.7), h = Math.ceil(lightCanvas.height * 0.7), c = this[k] || (this[k] = makeCanvas(w, h)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'), z = Cam.zoom * LS * 0.7; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.setTransform(z, 0, 0, z, w / 2 - cx * z, h / 2 - cy * z); return g;
+};
+Vol.cola = function (ctx, c, a, W, H) { if (a < 0.01) return; ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(c, 0, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };
+Vol.desenha = function (ctx, view, cx, cy, W, H) {
+  if (!this.on()) return; const A = AJUSTE.volumetrica, nev = clamp(Dia.nevoa || 0, 0, 1), chu = clamp(Weather.rain || 0, 0, 1), T = Game.time; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
+  const ar = A.ar + A.neblina * nev + A.chuva * chu, noite = clamp((Cam.dark - 0.1) / 0.5, 0, 1); // quanto mais neblina, mais a luz aparece
+  if (noite > 0.03) {
+    const g = this.prepara('c', cx, cy); g.globalCompositeOperation = 'lighter';
+    const CO = luzSprite(CONE, AJUSTE.noite.farol, 1);
+    const facho = (P, x, y, a, len, f) => { g.save(); if (P) g.clip(P); g.translate(x, y); g.rotate(a); g.globalAlpha = Math.min(1, f); g.drawImage(CO, -4, -len / 4, len, len / 2); g.globalAlpha = Math.min(1, f * 0.9); g.drawImage(CO, -4, -len * 0.11, len * 1.04, len * 0.22); g.restore(); };
+    for (const c of Traffic.cars) if (inView(view, c.x, c.y, 300)) { const I = carLightsInfo(c), len = c.big ? 300 : 250; facho(Raio.farol(c, 0, I.fx, I.fy, c.a, len), I.fx, I.fy, c.a, len, 0.8); }
+    if (MenuCar.on && Game.state === 'menu') { const I = carLightsInfo(MenuCar); facho(Raio.farol(MenuCar, 0, I.fx, I.fy, MenuCar.a, 300), I.fx, I.fy, MenuCar.a, 300, 0.8); }
+    if (player && Game.state !== 'menu') { const I = carLightsInfo(player), base = player.highBeam ? 520 : 360; for (const s of [-1, 1]) { const k = playerLamp(s); if (k <= 0.01) continue; const len = base * (0.45 + 0.55 * k), x = I.fx + I.nx * s, y = I.fy + I.ny * s, a = player.a + s * 0.03; facho(Raio.farol(player, s, x, y, a, len), x, y, a, len, 0.55 * k); } }
+    for (const L of _lq) {
+      if (L.refl || L.fountain || L.x < view.x0 - L.r || L.x > view.x1 + L.r || L.y < view.y0 - L.r || L.y > view.y1 + L.r || Pbr.apagada(L) || (L.dieAt && T > L.dieAt)) continue;
+      const S = luzSprite(LSPR, lightHex(L.col), 1), i = L.i * A.postes; if (i < 0.02) continue;
+      if (L.lamp) for (let k = 0; k < 5; k++) { const u = k / 4, r = lerp(L.r * 0.62, 9, Math.pow(u, 0.8)), o = offAt(L.x, L.y, 60 * u); g.globalAlpha = i * lerp(0.1, 0.34, u); g.drawImage(k ? S : L.rt || S, L.x + (k ? o[0] : 0) - r, L.y + (k ? o[1] : 0) - r, r * 2, r * 2); } // do chão (largo) até a lâmpada (estreito)
+      else { const r = L.r * 0.5; g.globalAlpha = i * 0.16; g.drawImage(S, L.x - r, L.y - r, r * 2, r * 2); }
+    }
+    this.fundo(g, view, new DOMMatrix([2.6, 0, 0, 2.6, (T * 9) % 665.6, (T * 3) % 665.6])); if (altaQ()) this.fundo(g, view, new DOMMatrix([1.1, 0, 0, 1.1, (-T * 5) % 281.6, (T * 6) % 281.6]));
+    // poeirinha no ar e fumaça: só aparecem onde a luz passa
+    const m = this.prepara('m', cx, cy); if (A.poeirinha) this.poeirinha(m, view, T); let tem = 0;
+    for (const p of Particles.list) { const N = Particles.NUVEM[p.type]; if (!N || !inView(view, p.x, p.y, 40)) continue; const t = p.life / p.max, s = p.size * 1.6; tem++; m.globalAlpha = Math.min(1, (1 - t) * 7) * t * 0.6; m.drawImage(fumacaSprite('#ffffff', p.v || 0), p.x - s, p.y - s, s * 2, s * 2); }
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'destination-in'; m.drawImage(this.c, 0, 0);
+    this.cola(ctx, this.c, ar * noite, W, H); this.cola(ctx, this.m, A.poeirinha * noite * 0.75, W, H);
+  }
+  // raios de sol entre os prédios
+  const o = Dia.sol > 0.04 ? Dia.dourada() : 0, k = Dia.sol * Dia.comSol() * A.sol * (o * 0.2 + nev * 0.14 * (0.3 + 0.7 * o));
+  if (k > 0.01) {
+    const g = this.prepara('c', cx, cy), q = AJUSTE.dia.corDourada, dx = Sol.dx, dy = Sol.dy, M = 90 * Math.hypot(dx, dy) + 60, N = altaQ() ? 6 : 4; g.fillStyle = `rgb(${q.map((v, i) => Math.round(lerp([255, 246, 226][i], v, o))).join()})`; g.fillRect(view.x0 - 20, view.y0 - 20, view.x1 - view.x0 + 40, view.y1 - view.y0 + 40);
+    const B = []; rendGrid.query(view.x0 - M, view.y0 - M, view.x1 + M, view.y1 + M, _rq2); for (const b of _rq2) if (b.kind === 'bld' && b.h > 8 || b.kind === 'tree' && b.type !== 'bush' && b.down === undefined && !b.removed) B.push(b);
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+    for (let n = 0; n < N; n++) { // em cada altura do ar, o que está na sombra apaga uma fatia da luz
+      const z = n / N * 80, P = new Path2D(); let t = 0;
+      for (const b of B) { const h = Math.min(b.h || 40, 130); if (h <= z) continue; t = 1; const X = dx * (h - z), Y = dy * (h - z);
+        if (b.kind === 'bld') { const H = hull([[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1], [b.x0 + X, b.y0 + Y], [b.x1 + X, b.y0 + Y], [b.x1 + X, b.y1 + Y], [b.x0 + X, b.y1 + Y]]); H.forEach((p, i) => (i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]))); P.closePath(); }
+        else { const r = 17 * (b.size || 1); P.moveTo(b.x + X * 0.8 + r, b.y + Y * 0.8); P.arc(b.x + X * 0.8, b.y + Y * 0.8, r, 0, TAU); } }
+      if (t) { g.globalAlpha = 1 / (N - n); g.fill(P); }
+    }
+    const a = Math.atan2(dy, dx) * 180 / Math.PI; this.fundo(g, view, new DOMMatrix().translate((T * 5) % 4096, 0).rotate(a).scale(9, 1.1), true); // névoa esticada na direção do sol = raios
+    if (A.poeirinha) { g.globalCompositeOperation = 'source-atop'; this.poeirinha(g, view, T); }
+    this.cola(ctx, this.c, k, W, H);
+  }
+  ctx.restore();
+};
+Vol.poeirinha = function (g, view, T) { // grãos de pó presos ao ar do lugar, boiando devagar
+  const C = altaQ() ? 26 : 38; g.fillStyle = '#fff'; for (let i = Math.floor(view.x0 / C); i <= view.x1 / C; i++) for (let j = Math.floor(view.y0 / C); j <= view.y1 / C; j++) {
+    const h = hash2(i, j), q = hash2(j + 77, i); g.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(T * (0.6 + q) + h * 40)); const s = 0.7 + q * 0.9; g.fillRect((i + h) * C + Math.sin(T * 0.23 + q * 30) * 9, (j + q) * C + Math.cos(T * 0.19 + h * 30) * 9, s, s);
+  } g.globalAlpha = 1;
+};
+/* ---------- 2) tremida da câmera ---------- */
+// Só em pancada (batida, atropelamento, derrubar coisa): curta, macia, para no lugar certo. Dirigindo normal a câmera nunca treme.
+const Tremida = { t: 9, f: 0 };
+Tremida.bate = function (f, dx, dy) {
+  const k = AJUSTE.tremida[Settings.tremida] || 0; if (!k || f < 0.08) return; f = Math.min(1, f); if (this.t < 0.6 && this.f * Math.exp(-this.t * AJUSTE.tremida.some) > f) return;
+  const d = Math.hypot(dx || 0, dy || 0); this.t = 0; this.f = f; this.k = k; this.dx = d ? dx / d : 0.7; this.dy = d ? dy / d : 0.7; this.s = Math.random() * 6;
+};
+Tremida.update = function (dt) {
+  if (this.t > 1.2) { Cam.tx = Cam.ty = 0; return; } this.t += dt; const t = this.t, w = AJUSTE.tremida.ritmo * TAU, e = this.k * Math.pow(this.f, 1.3) * Math.min(1, t / 0.05) * Math.exp(-t * AJUSTE.tremida.some) * suave(1.2, 0.8, t);
+  const a = Math.sin(t * w) + 0.35 * Math.sin(t * w * 1.7 + this.s), b = 0.45 * Math.sin(t * w * 1.3 + this.s * 2); // vai e vem no sentido da pancada e um pouco para o lado
+  Cam.tx = (this.dx * a - this.dy * b) * e; Cam.ty = (this.dy * a + this.dx * b) * e;
+};
+/* ---------- 3) correção de cor (color grading) ---------- */
+// Uma curva para cada cor (vermelho, verde, azul), como em filme: tom próprio nas sombras e nas luzes, por hora, chuva e lugar.
+// Preto continua preto e branco continua branco: nada fica lavado nem estoura. A placa de vídeo é quem faz a conta.
+const Cor = { T: 24 };
+Cor.on = () => AJUSTE.cores.ligado && Settings.cores !== 'natural' && Settings.quality !== 'baixa' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+Cor.look = function () {
+  const Q = AJUSTE.cores, n = Dia.noite === undefined ? 1 : clamp(1 - Dia.sol, 0, 1), o = Dia.dourada() * clamp(Dia.sol * 1.5, 0, 1), c = clamp(Cam.city === undefined ? 0.5 : Cam.city, 0, 1), ch = clamp(Math.max(Weather.rain || 0, (Weather.wet || 0) * 0.6), 0, 1);
+  const mix = (A, B, t) => A.map((v, i) => lerp(v, B[i], t)); let L = mix(mix(Q.dia, Q.dourada, o), mix(Q.roca, Q.cidade, c), n); return mix(L, Q.chuva, ch * 0.6);
+};
+Cor.curva = function (L, i) { // 24 pontos da curva de uma cor
+  const out = []; for (let j = 0; j < this.T; j++) { const v = j / (this.T - 1), s = v * v * (3 - 2 * v); out.push(clamp(lerp(v, s, L[6]) + L[i] * v * (1 - v) * (1 - v) * 4 + L[3 + i] * v * v * (1 - v) * 4, 0, 1)); } return out;
+};
+Cor.aplica = function () {
+  if (!this.el) { const d = document.createElement('div'); d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cor-filme" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="1"/><feComponentTransfer><feFuncR type="table"/><feFuncG type="table"/><feFuncB type="table"/></feComponentTransfer></filter></svg>'; document.body.appendChild(d.firstChild); this.el = document.getElementById('cor-filme'); }
+  const f = AJUSTE.cores.forca, L = this.look().map((v, i) => (i === 7 ? 1 + (v - 1) * f : v * f)), k = L.map((v) => v.toFixed(3)).join();
+  if (k !== this.k) { this.k = k; this.el.children[0].setAttribute('values', L[7].toFixed(3)); [...this.el.children[1].children].forEach((e, i) => e.setAttribute('tableValues', this.curva(L, i).map((v) => v.toFixed(4)).join(' '))); }
+  if (Dia._sat !== 'filme') { Dia._sat = 'filme'; canvas.style.filter = 'url(#cor-filme)'; }
+};
+{ const antes = Dia.saturacao; Dia.saturacao = function () { if (Game.mode === 'play' && Cor.on()) { if (this._sat !== 'filme' || frameNo % 15 === 0) Cor.aplica(); } else antes.call(this); }; }
 /* ============================ JOGO / LOOP PRINCIPAL ============================ */
 const Game = {
   mode: 'menu', time: 0, autosaveT: 30, fpsT: 0, fpsN: 0,
@@ -16783,7 +17021,8 @@ async function boot() {
   $('hud-phone').addEventListener('click', () => { if (Game.state === 'playing' && !jogoTravado()) Phone.open('home'); });
   $('fps').classList.toggle('hidden', !Settings.showFps);
   prog(0.04, 'Preparando texturas…'); await tick();
-  buildPatterns(); buildLightSprites(); if (Proc.on()) { for (const k in Proc.MAT) Proc.textura(k); Proc.sujeira(); }
+  // nuvens de fumaça e névoa da luz prontas antes de jogar
+  buildPatterns(); buildLightSprites(); Vol.nevoaTile(); Vol.nevoaTile(true); for (const c of ['#cfd0d4', '#eef2f6', '#9a9a9e', '#e6d3a0', '#ffffff', '#93633f', '#e3cf9a', '#a99c72', '#a0805a']) for (let v = 0; v < 4; v++) fumacaSprite(c, v); if (Proc.on()) { for (const k in Proc.MAT) Proc.textura(k); Proc.sujeira(); }
   RNG = mulberry32(20261108);
   const steps = [
     [buildRoadGraph, 'Traçando ruas…'], [buildRiver, 'Enchendo o Rio Jururu…'], [buildRoadSurface, 'Asfaltando as avenidas…'],

@@ -171,6 +171,39 @@ const AJUSTE = {
     reflexo: 0.8,                // reflexo da rua e do céu na lataria e nos vidros
     dinamica: 1,                 // freio, ré, seta e semáforo pintando o chão
   },
+  // 15) partículas
+  particulas: {
+    ligado: true,                // false = como era
+    maximo: { media: 450, alta: 1100, ultra: 1800 }, // quantas ao mesmo tempo
+    folhas: 1,                   // folhas caindo das árvores (0 = nenhuma)
+  },
+  // 16) luz volumétrica: o facho aparecendo no ar
+  volumetrica: {
+    ligado: true,
+    ar: 0.34,                    // quanto a luz aparece no ar limpo
+    neblina: 0.55,               // a mais com neblina
+    chuva: 0.12,                 // a mais com chuva
+    postes: 0.75,                // cone dos postes e halo dos letreiros
+    sol: 1,                      // raios de sol entre os prédios (sol baixo ou neblina)
+    poeirinha: 0.8,              // pó brilhando dentro do facho (0 = nenhum)
+  },
+  // 17) tremida da câmera: só em pancada, nunca dirigindo normal (liga e desliga em Configurações > Vídeo)
+  tremida: {
+    suave: 3,                    // tamanho na batida mais forte
+    forte: 7,
+    ritmo: 7,                    // vai e vem por segundo
+    some: 6,                     // rapidez com que acaba (maior = mais curta)
+  },
+  // 18) correção de cor de cinema: [sombra R, G, B, luz R, G, B, contraste, saturação]; positivo = mais daquela cor
+  cores: {
+    ligado: true,
+    forca: 1,                    // 0 = sem efeito
+    dia: [-0.012, 0.004, 0.022, 0.022, 0.012, -0.016, 0.2, 1.2],
+    dourada: [0.006, 0, 0.018, 0.026, 0.012, -0.026, 0.18, 1.2],
+    cidade: [0.012, -0.012, 0.05, 0.035, 0.008, -0.03, 0.2, 1.16],
+    roca: [-0.02, 0.012, 0.045, 0.03, 0.012, -0.02, 0.16, 1.12],
+    chuva: [-0.015, 0.008, 0.035, -0.006, 0.004, 0.012, 0.14, 1.02],
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
