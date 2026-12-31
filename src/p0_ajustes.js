@@ -204,6 +204,12 @@ const AJUSTE = {
     reflexo: true,               // cena espelhada no chão molhado, nas poças, no rio e no mar
     forcaReflexo: 1.35,           // força do espelho
     alcance: 2.4,                // comprimento do que aparece espelhado (1 = ângulo exato da câmera)
+    particulas: true,            // fumaça, poeira, água e faíscas calculadas na placa
+    quantas: 1,                  // quantidade de partículas
+    brilho: true,                // brilho HDR, materiais emissivos e luz no ar feitos na placa
+    brilhoHDR: 0.8,              // quanto a luz transborda em volta
+    exposicao: 1,                // força geral do brilho e da luz no ar
+    emissivos: { poste: 5, farol: 6, freio: 4.5, semaforo: 4, letreiro: 1.4, faisca: 4 }, // força de cada luz (1 = branco da tela)
     relevo: 1,                   // força do mapa de normais do chão
     brilhoChao: 1,               // brilho do sol, dos postes e dos faróis nos grãos do chão
   },

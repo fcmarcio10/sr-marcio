@@ -1772,7 +1772,7 @@ function render() {
   const lowQ = Settings.quality === 'baixa';
   if (!lowQ) glowPass(view, cx, cy); // na baixa: sem a camada de brilho colorido
   pm('glowPass');
-  if (altaQ()) {
+  if (altaQ() && !Gpu.on('brilho')) {
     // bloom: espalha o brilho na própria camada de baixa resolução (barato) antes de ir para a tela
     const gw = glowCanvas.width, gh = glowCanvas.height;
     if (!window._bloomC) { window._bloomC = document.createElement('canvas'); window._bloomX = window._bloomC.getContext('2d'); }
@@ -1811,7 +1811,7 @@ function render() {
   Dia.luzSol(ctx, W, Hh); // luz quente do sol de dia
   Dia.saturacao();
   Dia.desenhaNeblina(ctx, W, Hh); // neblina na roça de madrugada
-  Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
+  if (!Gpu.final(ctx, view)) Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
   Praia.desenha(ctx, W, Hh); // carro voltando do mar para a areia
   if (Cam.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${(Cam.flash * 0.6).toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); }
 }

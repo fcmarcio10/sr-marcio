@@ -12,7 +12,8 @@ Gpu.liga = function () {
   c.addEventListener('webglcontextlost', () => { this.gl = null; }); // a placa caiu no meio do jogo: segue no jeito antigo
   this.cv = c; this.gl = g; this.vao = g.createVertexArray();
 };
-Gpu.on = function (parte) { if (!this.tentou) this.liga(); return !!this.gl && AJUSTE.gpu.ligado && Settings.quality !== 'baixa' && (!parte || !!AJUSTE.gpu[parte]); };
+Gpu.on = function (parte) { if (!this.tentou) this.liga(); return !!this.gl && AJUSTE.gpu.ligado && Settings.quality !== 'baixa' && (!parte || (!!AJUSTE.gpu[parte] && !(ALTO_SO[parte] && !altaQ()))); };
+const ALTO_SO = { reflexo: 1, brilho: 1, particulas: 1 }; // no Médio: só chão, carros e sombras
 Gpu.usa = function (nome, vs, fs, volta) { // liga um programa da placa (monta na primeira vez)
   const g = this.gl; let P = this.prog[nome];
   if (!P) {
@@ -152,7 +153,7 @@ Gpu.carros = function (view) { // ilumina todos os carros da tela de uma vez, nu
   this.vai(); this.usa('carro', GL_CARRO_V, GL_CARRO); this.u({ ...this.comum, uTela: [W, H], uSol: this.sol(), uCorSol: this.corSol() }); const g = this.gl;
   for (const c of L) { const M = this.modelo(c.m), w = Math.ceil(M.w * K), h = Math.ceil(M.h * K), q = A[c.fin], { B, A: V } = Raio.perto(c.x, c.y), b = new Float32Array(32), bc = new Float32Array(32), av = new Float32Array(24);
     B.slice(0, 8).forEach((o, i) => { b.set([o.x0, o.y0, o.x1, o.y1], i * 4); bc.set([...o._rgb, o.h], i * 4); }); V.slice(0, 6).forEach((t, i) => av.set([t.x, t.y, (t.h || 40) * 0.85, 20 * (t.size || 1)], i * 4));
-    const f = { K, w, h, park: c.park }; for (const n of [0, 1]) { if (n ? noi < 0.05 : dia < 0.05) continue; if (x + w > W) { x = 0; y += lin; lin = 0; } if (y + h > H) break;
+    const f = { K, w, h, park: c.park, a: c.a }; for (const n of [0, 1]) { if (n ? noi < 0.05 : dia < 0.05) continue; if (x + w > W) { x = 0; y += lin; lin = 0; } if (y + h > H) break;
       this.u({ uT: [x, y, w, h], uG: [M.w, M.h], uN1: M.n, uM1: M.m, uP: [c.x, c.y, Math.cos(c.a), Math.sin(c.a)], uMat: [q.metal, q.aspero, q.verniz || 0, c.fin === 'metalica' ? 0.22 : c.fin === 'lataria' ? 0.05 : 0], uB: b, uBc: bc, uA: av, uE: [c.limpo, c.dano, n ? A.noite * 1.3 : A.brilho * 1.25, Dia.noite > 0.35 ? 1 : 0], uNoite: n }); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); f[n] = [x, y]; x += w; lin = Math.max(lin, h); }
     F.set(c.id, f); }
   const m = this.mosaico || (this.mosaico = makeCanvas(W, H)); if (m.width !== W || m.height !== H) { m.width = W; m.height = H; } const h = Math.min(H, y + lin), t = m.getContext('2d'); t.globalCompositeOperation = 'copy'; if (h) t.drawImage(this.cv, 0, 0, W, h, 0, 0, W, h);
@@ -189,7 +190,7 @@ Gpu.arvores = function (L, modo) { // copas agrupadas por desenho; modo 2 = somb
 Gpu.copa = function (o) { const b = o.type === 'bush'; return { S: 64 * o.size * (b ? 0.55 : 1), v: Vento.bal(o.x, o.y, o.x * 0.05 + o.y * 0.03, (b ? 1.1 : 1.8) * o.size) }; };
 // altura de tudo que aparece na tela (serve para sombras, luz no ar e partículas)
 Gpu.alturas = function (view) {
-  if (this.af === frameNo) return this.G; this.af = frameNo; const g = this.gl, A = this.G = this.alvo('G', canvas.width, canvas.height, 'RGBA32F', false, true), T = [];
+  if (this.af === frameNo) return this.G; this.af = frameNo; this.vG = this.comum.uV; const g = this.gl, A = this.G = this.alvo('G', canvas.width, canvas.height, 'RGBA32F', false, true), T = [];
   this.vai(A); this.usa('geo', GL_GEO_V, GL_GEO); this.u({ uV: this.comum.uV }); let Q = this.lista(); const solta = () => { if (Q.v.length) { this.u({ uFolha: 0, uTipoG: tipo }); this.solta(Q.v); Q = this.lista(); } }; let tipo = 1; const troca = (t) => { if (t !== tipo) { solta(); tipo = t; } };
   for (const o of _talls) { if (o.down !== undefined || o.removed) continue;
     if (o.kind === 'bld' || o.kind === 'canopy') { const h = o.h, [ox, oy] = o.kind === 'bld' ? bldOffset(o) : offAt(o.cx, o.cy, h), { x0, y0, x1, y1 } = o, pa = (ax, ay, bx, by) => Q.quad([ax, ay, ax, ay, 0, 0, 0], [bx, by, bx, by, 0, 0, 0], [bx + ox, by + oy, bx, by, h, 0, 0], [ax + ox, ay + oy, ax, ay, h, 0, 0]);
@@ -261,4 +262,95 @@ Gpu.reflexo = function (ctx, view, noite) {
   if (noite && EM_BATCH.n) { g.fillStyle = 'rgba(255,186,105,0.95)'; g.fill(EM_BATCH.norm); g.fillStyle = 'rgba(255,214,150,0.9)'; g.fill(EM_BATCH.big); }
   const R = this.sobe('ref', this.refC, true), C = new Float32Array(56), G = noite ? this.alturas(view) : null; if (noite) { let i = 0; const c1 = (c) => { if (i < 14 && inView(view, c.x, c.y, 60)) C.set([c.x, c.y, c.a, c.m.L / 2], 4 * i++); }; if (player && Game.state !== 'menu') c1(player); else if (MenuCar.on) c1(MenuCar); Traffic.cars.forEach(c1); }
   this.vai(); this.usa('espelho', GL_TELA, GL_ESPELHO); this.u({ ...this.comum, uR: R, uTipo: this.tipo, uPo: this.subidas.po, uG: G ? G.t : this.tipo, uQ: [suave(0.05, 0.7, wet), A.forcaReflexo * (noite ? 1.5 * n : 1), Weather.rain || 0, 1], uC: C, uD: [1 / (view.x1 - view.x0), 1 / (view.y1 - view.y0)], uT: T, uNoite: noite ? 1 : 0 }); this.cheia(); this.cola(ctx, noite ? 'screen' : 'source-over');
+};
+
+/* ---------- 5) partículas na placa de vídeo ---------- */
+// Até 24 mil ao mesmo tempo. Cada uma guarda lugar, velocidade, altura, cor e idade na memória da placa, e é ela quem calcula peso, vento em
+// redemoinho, quique no chão e na parede e o empurrão do ar do seu carro. O jogo só avisa onde nascem.
+const GL_PART = `layout(location=0) in vec4 a0; layout(location=1) in vec4 a1; layout(location=2) in vec4 a2; layout(location=3) in vec4 a3;`; // lugar+vida, velocidade+vida toda, tamanho+tipo+sorte+transparência, cor
+const GL_ANDA = GL_MAPA + GL_RUIDO + GL_PART + `uniform float uDt,uT; uniform vec4 uCar; uniform sampler2D uG; uniform int uTemG; out vec4 b0; out vec4 b1; out vec4 b2; out vec4 b3;
+void main(){ b0=a0; b1=a1; b2=a2; b3=a3; gl_Position=vec4(2.); gl_PointSize=1.; if(a0.w<=0.||uDt<=0.) return; int t=int(a2.y+.5); vec3 p=a0.xyz,v=a1.xyz; float s=a2.z; b0.w=a0.w-uDt;
+  if(t==0||t==4){ vec2 q=p.xy*.016+vec2(uT*.13,s*3.); float e=.35; vec2 rd=vec2(ru(q+vec2(0,e))-ru(q-vec2(0,e)),ru(q-vec2(e,0))-ru(q+vec2(e,0)))*(t==0?46.:90.); vec2 ar=rd+vec2(8.,3.)*(.7+.5*sin(uT*.4)); vec2 d=p.xy-uCar.xy; ar+=uCar.zw*.55*exp(-dot(d,d)/900.); // o ar gira, venta e vai atrás do carro
+    v.xy+=(ar-v.xy)*(1.-exp(-uDt*1.7)); v.z=mix(v.z,t==0?5.:14.,uDt); b2.x=a2.x+uDt*(t==0?a2.x*.55+3.:0.); }
+  else { v.xy*=exp(-uDt*(t==1?1.5:1.1)); v.z-=260.*uDt; }
+  vec3 n=p+v*uDt; if(n.z<0.){ n.z=0.; float q=t==1?.45:t==3?.2:0.; v.z=-v.z*q; v.xy*=.6; if(t==2) b0.w=min(b0.w,.1); }
+  if(uTemG==1&&t!=0){ vec2 c=(n.xy-uV.xy)/(uV.zw-uV.xy); if(c.x>0.&&c.x<1.&&c.y>0.&&c.y<1.){ vec4 g=textureLod(uG,vec2(c.x,1.-c.y),0.); if(g.w>.5&&g.w<2.5&&g.z>n.z+4.){ n.xy=p.xy; v.xy*=-.4; } } } // bateu na parede: volta
+  b0.xyz=n; b1.xyz=v; }`;
+const GL_PINTA_V = GL_MAPA + GL_PART + `uniform int uModo; uniform float uPx; out vec2 q; flat out vec4 cor; flat out vec4 inf; void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; int t=int(a2.y+.5); bool acesa=t==1||t==4; if(a0.w<=0.||acesa!=(uModo==1)){ gl_Position=vec4(2.); return; }
+  float k=a0.w/a1.w; vec2 c=a0.xy+(a0.xy-uCam)*a0.z*PAR,d; if(t==0){ float a=a2.z*6.28+(a2.z-.5)*(a1.w-a0.w)*1.6,s=sin(a),o=cos(a); d=mat2(o,s,-s,o)*q*a2.x*1.55; }
+  else if(t==4) d=q*1.6; else { vec2 r=a1.xy*(1.+a0.z*PAR)+(a0.xy-uCam)*a1.z*PAR; float l=length(r)+.01; r/=l; float L=t==1?clamp(l*.026,1.,8.):t==2?clamp(l*.022,.8,5.):a2.x*.5,W=max(t==1?.42*(.5+.5*k):t==2?a2.x*.24:a2.x*.5,uPx); d=r*q.x*L-r*L+vec2(-r.y,r.x)*q.y*W; }
+  gl_Position=naTela(c+d); cor=vec4(a3.rgb,a2.w); inf=vec4(k,a2.z,float(t),a1.w); }`;
+const GL_PINTA = GL_RUIDO + `in vec2 q; flat in vec4 cor; flat in vec4 inf; out vec4 o; uniform int uModo; uniform float uF; uniform vec3 uL; void main(){ float k=inf.x,r=length(q); int t=int(inf.z+.5);
+  if(uModo==1){ if(r>1.) discard; vec3 c=t==4?vec3(1.,.36,.06)*(.7+.3*sin(inf.y*90.+k*40.)):mix(vec3(.9,.12,.02),mix(vec3(1.,.5,.12),vec3(1.,.9,.66),smoothstep(.55,.95,k)),smoothstep(.1,.55,k)); c*=pow(1.-r*.9,1.3)*uF*smoothstep(0.,.2,k); o=vec4(c,0.); return; }
+  if(t==0){ if(r>1.) discard; float n=fb(q*2.1+inf.y*50.),e=.12+(1.-k)*.5,a=smoothstep(e,e+.6,(1.-r)*1.1+(n-.5)*1.7)*(1.-r*r); a*=cor.a*min(1.,(1.-k)*7.)*k; vec3 nn=normalize(vec3(q+(vec2(fb(q*2.1+inf.y*50.+vec2(.2,0)),fb(q*2.1+inf.y*50.+vec2(0,.2)))-n)*-3.,1.)); o=vec4(min(cor.rgb*(.82+.26*dot(nn,uL)),vec3(1.))*a,a); return; } // volume: um lado claro e outro escuro, rasgando com o tempo
+  float a=cor.a*smoothstep(1.,.5,r)*min(1.,k*2.); o=vec4(min(cor.rgb+(t==2?.35*smoothstep(.4,0.,length(q-vec2(.5,-.3))):0.),vec3(1.))*a,a); }`;
+const PGPU = { N: 24000, i: 0, fila: [], T: 0, vivo: 0, tipo: { smoke: 0, steam: 0, exhaust: 0, dust: 0, areia: 0, spark: 1, water: 2, mud: 2, grao: 3, brasa: 4 } };
+PGPU.on = () => Gpu.on('particulas') && AJUSTE.particulas.ligado;
+PGPU.monta = function () {
+  const g = Gpu.gl; this.b = [0, 1].map(() => { const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, this.N * 64, g.DYNAMIC_COPY); const mk = (div) => { const v = g.createVertexArray(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, buf); for (let i = 0; i < 4; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 64, i * 16); g.vertexAttribDivisor(i, div); } return v; }; return { buf, anda: mk(0), pinta: mk(1) }; });
+  g.bindVertexArray(Gpu.vao); this.tf = g.createTransformFeedback(); this.a = 0;
+};
+{ // toda partícula que o jogo solta entra na fila (a cor e o rumo ainda podem mudar neste quadro)
+  const antes = Particles.emit; Particles.emit = function (type, ...a) { const n = this.list.length, u = this.list[n - 1]; antes.call(this, type, ...a); const p = this.list[this.list.length - 1]; if (p && p !== u && PGPU.tipo[p.type] !== undefined && Gpu.gl && PGPU.on()) PGPU.fila.push(p); };
+}
+PGPU.anda = function (view) {
+  const g = Gpu.gl; if (!this.b) this.monta(); const F = this.fila, r = Math.random, m = ultraQ() ? 1.5 : 1, D = []; const dt = clamp(Game.time - this.T, 0, 0.05); this.T = Game.time;
+  for (const p of F) { const t = this.tipo[p.type], N = Particles.NUVEM[p.type], n = Math.max(1, Math.round((t === 0 ? 4 : 3) * m * AJUSTE.gpu.quantas)), c = Gpu.rgb(p.type === 'dust' && p.c || (N ? N[1] : p.type === 'mud' ? '#4e3220' : p.type === 'grao' ? p.c || '#d8c48e' : '#c6dfee')); p.gpu = true;
+    for (let i = 0; i < n; i++) { const e = t === 0 ? p.size * 0.9 : 1.2, esp = t === 0 ? 9 : t === 1 ? 46 : 16, l = p.life * (0.7 + r() * 0.6), q = i ? 1 : 0; D.push(p.x + (r() - 0.5) * 2 * e, p.y + (r() - 0.5) * 2 * e, p.z || (t === 0 ? 2 : 0), l, p.vx * (1 - q * r() * 0.35) + (r() - 0.5) * 2 * esp * q, p.vy * (1 - q * r() * 0.35) + (r() - 0.5) * 2 * esp * q, (p.vz || 0) * (1 - q * r() * 0.5), l, t === 0 ? p.size * (0.65 + r() * 0.4) : p.size * (0.7 + r() * 0.5), t, r(), t === 0 ? N[0] * 0.4 : t === 2 ? (p.type === 'mud' ? 0.85 : 0.55) : 0.9, c[0], c[1], c[2], 0); this.vivo = Math.max(this.vivo, Game.time + l + 0.1); } }
+  F.length = 0; if (this.vivo < Game.time) return false; if (this.vivo - Game.time > 30) this.vivo = Game.time + 5; const A = this.b[this.a], B = this.b[1 - this.a];
+  if (D.length) { g.bindBuffer(g.ARRAY_BUFFER, A.buf); const n = Math.min(D.length / 16, this.N), d = new Float32Array(D.slice(0, n * 16)), k = Math.min(n, this.N - this.i); g.bufferSubData(g.ARRAY_BUFFER, this.i * 64, d.subarray(0, k * 16)); if (n > k) g.bufferSubData(g.ARRAY_BUFFER, 0, d.subarray(k * 16)); this.i = (this.i + n) % this.N; }
+  const G = Gpu.G; Gpu.vai(Gpu.alvo('um', 1, 1), false); Gpu.usa('anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']); const c = Game.state === 'menu' ? null : player; Gpu.u({ uV: Gpu.vG || Gpu.comum.uV, uDt: dt, uT: Game.time % 1000, uCar: c ? [c.x, c.y, c.vx || 0, c.vy || 0] : [1e6, 0, 0, 0], uG: G ? G.t : Gpu.tipo, uTemG: G ? 1 : 0 });
+  g.bindVertexArray(A.anda); g.bindBuffer(g.ARRAY_BUFFER, null); g.enable(g.RASTERIZER_DISCARD); g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, this.tf); g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, B.buf); g.beginTransformFeedback(g.POINTS); g.drawArrays(g.POINTS, 0, this.N); g.endTransformFeedback(); g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, null); g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null); g.disable(g.RASTERIZER_DISCARD); g.bindVertexArray(Gpu.vao); this.a = 1 - this.a; return true;
+};
+PGPU.pinta = function (modo, f) { // 0 = fumaça, poeira, água e terra; 1 = faísca e brasa (acesas)
+  const g = Gpu.gl, s = Gpu.sol(); Gpu.usa('pinta', GL_PINTA_V, GL_PINTA); Gpu.u({ ...Gpu.comum, uModo: modo, uF: f || 1, uPx: 0.55 / (Cam.zoom * RS), uL: s[3] ? s.slice(0, 3) : [-0.45, -0.5, 0.74] }); g.enable(g.BLEND); g.blendFunc(g.ONE, modo ? g.ONE : g.ONE_MINUS_SRC_ALPHA); g.bindVertexArray(this.b[this.a].pinta); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, this.N); g.disable(g.BLEND); g.bindVertexArray(Gpu.vao);
+};
+{ const d = Particles.draw, e = Particles.drawEmissive, sem = function (f, ctx) { const L = this.list; if (!PGPU.on()) return f.call(this, ctx); this.list = L.filter((p) => !p.gpu); f.call(this, ctx); this.list = L; };
+  Particles.draw = function (ctx) { sem.call(this, d, ctx); if (!PGPU.on() || !Gpu.quadro(Cam.view)) return; const v = PGPU.anda(Cam.view); if (v) { Gpu.vai(); PGPU.pinta(0); Gpu.cola(ctx); } PGPU.tem = v; };
+  Particles.drawEmissive = function (ctx) { sem.call(this, e, ctx); }; }
+
+/* ---------- 6) materiais emissivos + brilho HDR + luz volumétrica ---------- */
+// Tudo que tem luz própria (lâmpada, farol, freio, semáforo, letreiro, janela, faísca) entra numa imagem com força de verdade, muito acima do branco.
+// A sobra de luz se espalha em 6 tamanhos de brilho, como numa lente, e no fim é comprimida (nada estoura). O ar é somado em fatias de altura.
+const GL_LUZ = `in vec3 w; in vec2 uv; out vec4 o; void main(){ float r=length(uv); if(r>1.) discard; o=vec4(w*(exp(-r*r*9.)+.12*(1.-r)*(1.-r)),1.); }`;
+const GL_LUZ_V = `layout(location=0) in vec2 aP; layout(location=1) in vec3 aW; layout(location=2) in vec2 aU; uniform vec4 uV; out vec3 w; out vec2 uv; void main(){ w=aW; uv=aU; gl_Position=vec4((aP.x-uV.x)/(uV.z-uV.x)*2.-1.,1.-(aP.y-uV.y)/(uV.w-uV.y)*2.,0.,1.); }`;
+const GL_AR = GL_MAPA + GL_RUIDO + GL_LUZES + `in vec2 uv; out vec4 o; uniform sampler2D uG,uZ,uFac; uniform vec4 uSm,uAr; uniform vec2 uS; uniform vec3 uCorSol; uniform float uT; // uAr = postes, farol, sol, neblina
+float alto(vec2 g){ vec2 t=vec2((g.x-uSm.x)/(uSm.z-uSm.x),1.-(g.y-uSm.y)/(uSm.w-uSm.y)); return (1.-textureLod(uZ,t,0.).r)*400.; }
+void main(){ vec2 w=mundo(uv); vec4 G=textureLod(uG,uv,0.); float z0=G.w>.5?G.z:0.; vec3 c=vec3(0.);
+  if(uAr.x>0.){ for(int k=0;k<6;k++){ float z=4.+float(k)*11.; if(z<z0) continue; vec2 p=uCam+(w-uCam)/(1.+PAR*z); float den=.35+1.3*smoothstep(.25,.75,fb(p*.017+vec2(uT*.035,z*.02))); vec3 s=vec3(0.); // só o ar acima do telhado: a luz não atravessa prédio
+      for(int i=0;i<uN;i++){ if(uLc[i].a>.5) continue; float h=uLp[i].z; bool poste=uLd[i].w>.5; float d=length(p-uLp[i].xy); if(d>uLp[i].w) continue; if(poste){ if(z>h) continue; float r=(h-z)*1.25+5.; s+=uLc[i].rgb*smoothstep(r,r*.25,d)*(9./(r+5.)); } else { float e=length(vec2(d,z-h)); s+=uLc[i].rgb*.35*exp(-e*e/420.); } }
+      c+=s*den; } c*=uAr.x*.2; c+=texture(uFac,uv).rgb*uAr.y*(.72+.5*smoothstep(.2,.8,fb(w*.012+vec2(uT*.03,0.)))); }
+  if(uAr.z>0.){ vec2 d=normalize(uS+1e-5); float lit=0.,n=0.,j=hs(floor(w*1.5)); for(int k=0;k<14;k++){ float z=(float(k)+j)*9.; if(z<z0) continue; vec2 g=uCam+(w-uCam)/(1.+PAR*z)+uS*z; n++; if(alto(g)>z+3.) continue; vec2 q=vec2(dot(g,vec2(-d.y,d.x))*.03,dot(g,d)*.0035+uT*.01); lit+=smoothstep(.46,.78,fb(q)+.1*uAr.w); } c+=uCorSol*lit/14.*uAr.z; } // cada fatia pergunta ao mapa de sombras se o sol chega ali
+  o=vec4(c,1.); }`;
+const GL_FINAL = GL_MAPA + GL_RUIDO + `in vec2 uv; out vec4 o; uniform sampler2D uE,uAr2; uniform vec4 uB; uniform vec2 uPx; uniform float uT; // uB = brilho, pó, exposição, -
+vec3 b(float l){ vec2 e=uPx*exp2(l); vec3 s=textureLod(uE,uv,l).rgb*4.; s+=(textureLod(uE,uv+vec2(e.x,0),l).rgb+textureLod(uE,uv-vec2(e.x,0),l).rgb+textureLod(uE,uv+vec2(0,e.y),l).rgb+textureLod(uE,uv-vec2(0,e.y),l).rgb)*2.; s+=textureLod(uE,uv+e,l).rgb+textureLod(uE,uv-e,l).rgb+textureLod(uE,uv+vec2(e.x,-e.y),l).rgb+textureLod(uE,uv-vec2(e.x,-e.y),l).rgb; return s/16.; }
+void main(){ vec3 c=(b(1.)*.3+b(2.)*.34+b(3.)*.4+b(4.)*.42+b(5.)*.36+b(6.)*.28)*uB.x; vec3 a=vec3(0.); for(int i=0;i<5;i++) a+=texture(uAr2,uv+(i==0?vec2(0.):vec2(i<3?float(i)*2.-3.:0.,i<3?0.:float(i)*2.-7.))*uPx).rgb; a/=5.;
+  if(uB.y>0.){ vec2 w=mundo(uv); float s=0.; for(int k=0;k<2;k++){ float C=k==0?23.:37.; vec2 g=w/C+float(k)*9.,i=floor(g),h=vec2(hs(i),hs(i+31.)); vec2 m=i+.5+.38*vec2(sin(uT*(.2+h.x*.3)+h.x*40.),cos(uT*(.17+h.y*.3)+h.y*40.)); float d=length(g-m)*C; s+=smoothstep(.95,.2,d)*(.4+.6*sin(uT*(.6+h.y)+h.x*30.)*.5+.3); } a+=a*s*5.*uB.y; } // pó só aparece dentro da luz
+  c=1.-exp(-(c+a)*uB.z); c+=(hs(gl_FragCoord.xy)-.5)/255.; c=max(c,0.); o=vec4(c,max(c.r,max(c.g,c.b))); }`;
+Gpu.emissivos = function (view) { // junta tudo que tem luz própria: desenho (janelas, letreiros) + pontos com força HDR
+  const g = this.gl, A = AJUSTE.gpu.emissivos, n = 0.12 + 0.88 * Dia.noite, W = Math.ceil(canvas.width / 2), H = Math.ceil(canvas.height / 2), T = Game.time, e = this.tela2('emC', view, 0.5); e.globalCompositeOperation = 'lighter';
+  EM_BATCH.on = true; EM_BATCH.norm = new Path2D(); EM_BATCH.big = new Path2D(); EM_BATCH.n = 0; for (const o of _talls) if (o.kind !== 'lamp' && o.kind !== 'tlight') { drawTallEmissive(e, o); e.globalAlpha = 1; e.globalCompositeOperation = 'lighter'; } EM_BATCH.on = false; if (EM_BATCH.n) { e.fillStyle = 'rgba(255,186,105,0.55)'; e.fill(EM_BATCH.norm); e.fillStyle = 'rgba(255,214,150,0.5)'; e.fill(EM_BATCH.big); }
+  Particles.drawEmissive(e); Events.drawEmissive && Events.drawEmissive(e, view);
+  const Q = this.lista(), p = (x, y, r, hex, f) => { if (f < 0.02 || !inView(view, x, y, r + 40)) return; const c = this.rgb(hex).map((v) => v * f), k = (i, j) => [x + i * r, y + j * r, ...c, i, j]; Q.quad(k(-1, -1), k(1, -1), k(1, 1), k(-1, 1)); };
+  const carro = (c, eu, freia, pisca, re) => { if (!inView(view, c.x, c.y, 60)) return; const I = carLightsInfo(c), Z = (eu ? Profile.zones : c.zones) || {}, dia = 0.35 + 0.65 * n; for (const s of [-1, 1]) { p(I.fx + I.nx * s, I.fy + I.ny * s, 7, '#fff1cf', A.farol * dia * (eu ? playerLamp(s) : Z.f > 0.85 ? 0 : 0.9)); if (!(Z.r > 0.85)) p(I.rx + I.nx * s, I.ry + I.ny * s, freia ? 7 : 5, '#ff1c10', A.freio * dia * (freia ? 1 : 0.28)); if (re) p(I.rx + I.nx * s * 0.5, I.ry + I.ny * s * 0.5, 5, '#ffffff', A.freio * 0.6); }
+    if (pisca && (T * 2.6) % 1 < 0.5) for (const [x, y] of [[I.fx, I.fy], [I.rx, I.ry]]) p(x + I.nx * pisca * 1.2, y + I.ny * pisca * 1.2, 6, '#ff9a14', A.freio * 0.8); };
+  for (const c of Traffic.cars) carro(c, false, c.braking || c.hitT > 0 || c.v < 3, c.lcBlink || (c.state === 'turn' || c.sEnd - c.s < 150 ? c.blink : 0)); if (player && Game.state !== 'menu') carro(player, true, player.braking || key.hb(), 0, player.rev); else if (MenuCar.on) carro(MenuCar, false, MenuCar.v < 90, 0);
+  for (const o of _talls) { if (o.down !== undefined) continue; if (o.kind === 'lamp' && !o.broken && !(Dia.apaga && Dia.posteApagado(o.hx * 7 + o.hy * 13))) { const [a, b] = offAt(o.hx, o.hy, o.h); p(o.hx + a, o.hy + b, 9, lightHex(o.col), A.poste); } else if (o.kind === 'tlight') { const [a, b] = offAt(o.hx, o.hy, o.h), s = lightState(o.node, o.axis, T), y = s === 'R' ? -5 : s === 'Y' ? 0 : 5; p(o.hx + a - Math.sin(o.a) * y, o.hy + b + Math.cos(o.a) * y, 6, s === 'R' ? '#ff2418' : s === 'Y' ? '#ffa800' : '#1cff6a', A.semaforo * (0.4 + 0.6 * n)); } }
+  if (n > 0.3 && this.feitos) { e.globalAlpha = 1; for (const [k, f] of this.feitos) { if (!f[1]) continue; const [x, y] = k.split('|').map(Number), a = f.a, c = Pbr.coberto(x, y); if (!c) continue; e.save(); e.translate(x, y); e.rotate(a); this.carro(e, k, 1, 0.5 * c); e.restore(); } } // brilho da lataria também transborda
+  const t = this.sobe('em', this.emC), E = this.alvoMip('E', W, H); this.vai(E); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); this.usa('copia', GL_TELA, 'in vec2 uv; out vec4 o; uniform sampler2D uX; uniform float uF; void main(){ vec3 c=texture(uX,uv).rgb; o=vec4(c*c*uF,1.); }'); this.u({ uX: t, uF: A.letreiro * (0.3 + 0.7 * Dia.noite) }); this.cheia();
+  this.usa('luz', GL_LUZ_V, GL_LUZ); this.u({ uV: this.comum.uV }); this.solta(Q.v); g.disable(g.BLEND); if (PGPU.tem && PGPU.on()) PGPU.pinta(1, A.faisca); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, E.t); g.generateMipmap(g.TEXTURE_2D); return E;
+};
+Gpu.alvoMip = function (id, w, h) { const g = this.gl, a = this.alvo(id, w, h, 'RGBA16F'); if (!a.mip) { a.mip = 1; g.bindTexture(g.TEXTURE_2D, a.t); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); } return a; };
+Gpu.fachos = function (view) { // desenho dos fachos de farol, já recortados pelos raios (atrás de obstáculo o ar fica escuro)
+  const g = this.tela2('facC', view, 0.5), CO = luzSprite(CONE, AJUSTE.noite.farol, 1); g.globalCompositeOperation = 'lighter'; const f = (P, x, y, a, len, k) => { g.save(); if (P) g.clip(P); g.translate(x, y); g.rotate(a); g.globalAlpha = Math.min(1, k); g.drawImage(CO, -4, -len / 4, len, len / 2); g.globalAlpha = Math.min(1, k * 0.9); g.drawImage(CO, -4, -len * 0.11, len * 1.04, len * 0.22); g.restore(); };
+  for (const c of Traffic.cars) if (inView(view, c.x, c.y, 300)) { const I = carLightsInfo(c), len = c.big ? 300 : 250; f(Raio.farol(c, 0, I.fx, I.fy, c.a, len), I.fx, I.fy, c.a, len, 0.8); }
+  if (MenuCar.on && Game.state === 'menu') { const I = carLightsInfo(MenuCar); f(Raio.farol(MenuCar, 0, I.fx, I.fy, MenuCar.a, 300), I.fx, I.fy, MenuCar.a, 300, 0.8); }
+  if (player && Game.state !== 'menu') { const I = carLightsInfo(player), base = player.highBeam ? 520 : 360; for (const s of [-1, 1]) { const k = playerLamp(s); if (k <= 0.01) continue; const len = base * (0.45 + 0.55 * k), x = I.fx + I.nx * s, y = I.fy + I.ny * s, a = player.a + s * 0.03; f(Raio.farol(player, s, x, y, a, len), x, y, a, len, 0.55 * k); } }
+  return this.sobe('fac', this.facC);
+};
+Gpu.final = function (ctx, view) {
+  if (!this.on('brilho') || !this.quadro(view)) return false; const g = this.gl, A = AJUSTE.volumetrica, B = AJUSTE.gpu, nev = clamp(Dia.nevoa || 0, 0, 1), chu = clamp(Weather.rain || 0, 0, 1), noi = clamp((Cam.dark - 0.1) / 0.5, 0, 1), W = Math.ceil(canvas.width / 2), H = Math.ceil(canvas.height / 2);
+  const G = this.alturas(view), E = this.emissivos(view), o = Dia.sol > 0.04 ? Dia.dourada() : 0, sol = this.sombraOn() ? Dia.sol * Dia.comSol() * A.sol * (o * 0.34 + nev * 0.24 * (0.3 + 0.7 * o)) : 0, ar = Vol.on() ? (A.ar + A.neblina * nev + A.chuva * chu) * noi : 0, V = this.alvo('ar', W, H, 'RGBA16F');
+  const fac = ar > 0.01 ? this.fachos(view) : this.tipo; this.vai(V); if (Vol.on() && (ar > 0.01 || sol > 0.01)) { this.usa('ar', GL_TELA, GL_AR); this.u({ ...this.comum, uG: G.t, uZ: sol > 0.01 ? this.alvos.sol.t : this.tipo, uFac: fac, uSm: this.solV || [0, 0, 1, 1], uS: [Sol.dx, Sol.dy], uCorSol: this.corSol(), uAr: [ar * A.postes * 1.5, ar * 1.1, sol > 0.01 ? sol : 0, nev], uT: Game.time % 1000 }); this.cheia(); }
+  this.vai(); this.usa('final', GL_TELA, GL_FINAL); this.u({ ...this.comum, uE: E.t, uAr2: V.t, uB: [B.brilhoHDR, A.poeirinha * (0.25 + 0.75 * noi), B.exposicao, 0], uPx: [1 / W, 1 / H], uT: Game.time % 1000 }); this.cheia(); if (PGPU.tem && PGPU.on()) PGPU.pinta(1, 1.1); this.cola(ctx, 'screen'); return true;
 };
