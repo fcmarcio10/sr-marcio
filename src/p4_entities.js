@@ -62,6 +62,8 @@ function carStats(id) {
 
 let player = null;
 const _cq = [];
+// limite de cada marcha (parte da velocidade máxima do carro)
+const MARCHAS = [0, 0.18, 0.36, 0.55, 0.76, 1.05];
 class Player {
   constructor(id) {
     this.x = 0; this.y = 0; this.a = 0; this.vx = 0; this.vy = 0; this.px = 0; this.py = 0;
@@ -73,7 +75,7 @@ class Player {
   setCar(id) { this.car = carById(id); this.m = VMODELS[this.car.model]; this.recalc(); }
   recalc() { this.st = carStats(this.car.id); if (typeof Cheats !== 'undefined' && Cheats.turbo) this.st = Object.assign({}, this.st, { max: this.st.max * 1.5, acc: this.st.acc * 1.6, brk: this.st.brk * 1.3 }); this.color = carCfg(this.car.id).color; }
   get speed() { return Math.hypot(this.vx, this.vy); }
-  place(x, y, a) { this.x = this.px = x; this.y = this.py = y; this.a = a; this.vx = this.vy = 0; this.steer = 0; this.spin = 0; this.yawR = this.yawV = 0; this.tonto = 0; this.lastRear = null; }
+  place(x, y, a) { this.x = this.px = x; this.y = this.py = y; this.a = a; this.vx = this.vy = 0; this.steer = 0; this.spin = 0; this.yawR = this.yawV = 0; this.tonto = 0; this.gearAnt = 1; this.trocaT = 0; this.lastRear = null; }
   // posição das 4 rodas: traseira esq., traseira dir., dianteira esq., dianteira dir. (lista reaproveitada)
   rodas() {
     const c = Math.cos(this.a), s = Math.sin(this.a), L = this.m.L * 0.3, ox = -s * (this.m.W / 2 - 3), oy = c * (this.m.W / 2 - 3), W = this._rodas || (this._rodas = new Float32Array(8));
@@ -102,19 +104,30 @@ class Player {
     const wreck = CarLife.stalled || (Profile.fuel <= 0 && Profile.damage >= 95);
     if (wreck || maxS < st.max * 0.05) { maxS = st.max * 0.05; acc = Math.max(acc, st.acc * 0.25); }
     if (this.tonto > 0) { this.tonto -= dt; acc *= 0.2; } // logo depois de uma pancada forte: motor sem força e volante mole
+    // marchas: cada uma tem a sua força; na troca o motor fica um instante sem puxar (o carro dá aquela "respirada")
+    const MT = AJUSTE.motor, mg = clamp((this.gearAnt || 1) - 1, 0, 4);
+    if (this.trocaT > 0) this.trocaT -= dt;
+    this.pe = inp.thr ? Math.min(1, Math.max(this.pe || 0, 0.35) + MT.acelerador * dt) : 0; // pé no acelerador: a força entra aos poucos
+    this.peFreio = inp.brk || (inp.thr && vf < -8) ? Math.min(1, Math.max(this.peFreio || 0, MT.freioComeca) + (1 - MT.freioComeca) / MT.freioEnche * dt) : 0;
+    const frK = this.peFreio * MT.freioForca;
+    let acM = acc;
+    if (MT.marchas && vf >= 0) {
+      const lo = MARCHAS[mg], hi = MARCHAS[mg + 1], q = clamp((vf / Math.max(1, st.max) - lo) / (hi - lo), 0, 1);
+      acM = acc * MT.geral * MT.forca[mg] * (1 + MT.curva * (Math.sin(Math.PI * (0.15 + q * 0.8)) - 0.68)) * (this.trocaT > 0 ? 0.08 : 1) * this.pe;
+    }
     this.braking = false;
     // arrancada: pneu patina ao sair forte com o carro parado
     if (inp.thr && !this.prevThr && !inp.brk && Math.abs(vf) < 60 && (surf.grip > 0.75 || mudS > 0.3)) this.launchT = 0.5 + st.acc / 650 + mudS * 0.7;
     if (!inp.thr || inp.brk) this.launchT = 0;
     if (this.launchT > 0) this.launchT -= dt;
     if (inp.thr && !inp.brk) {
-      if (vf < -8) { vf += st.brk * brkW * dt; this.braking = true; if (vf > 0) vf = 0; }
-      else { const k = clamp(vf / maxS, 0, 1); vf += acc * (1.08 - k * k) * (this.launchT > 0 ? 0.82 : 1) * dt; }
+      if (vf < -8) { vf += st.brk * brkW * frK * dt; this.braking = true; if (vf > 0) vf = 0; }
+      else { const k = clamp(vf / maxS, 0, 1); vf += acM * (1.08 - k * k) * (this.launchT > 0 ? 0.82 : 1) * dt; }
     } else if (inp.brk) {
-      if (vf > 8) { vf -= st.brk * brkW * dt; this.braking = true; if (vf < 0) vf = 0; }
+      if (vf > 8) { vf -= st.brk * brkW * frK * dt; this.braking = true; if (vf < 0) vf = 0; }
       else { const revMax = st.rev * Math.min(1, maxS / st.max); vf -= acc * 0.75 * dt; if (vf < -revMax) vf = -revMax; } // ré também fica fraca com o carro fraco (sem gasolina, batido, pneu, óleo, bateria)
     } else {
-      const eb = (38 + Math.abs(vf) * 0.22) * dt;
+      const eb = (38 + Math.abs(vf) * 0.22) * (vf > 0 ? MT.motorSegura[mg] : 1) * dt; // freio-motor: segura mais nas marchas baixas
       vf = Math.abs(vf) <= eb ? 0 : vf - Math.sign(vf) * eb;
     }
     if (inp.hb) { const hb = 260 * dt; vf = Math.abs(vf) <= hb ? 0 : vf - Math.sign(vf) * hb; }
@@ -179,9 +192,9 @@ class Player {
     this.roll += vf * dt * 0.35;
     this.lean = lerp(this.lean, clamp(-yaw * vf / AD.inclina, -1, 1), 1 - Math.exp(-8 * dt));
     // carroceria mergulha na freada e senta na arrancada (só visual: o corpo anda um pouco sobre as rodas)
-    { const ac = (vf - (this.vfAnt === undefined ? vf : this.vfAnt)) / Math.max(dt, 0.001); this.vfAnt = vf; this.pitch = lerp(this.pitch || 0, clamp(ac / 700, -1, 1), 1 - Math.exp(-7 * dt)); }
+    { const ac = (vf - (this.vfAnt === undefined ? vf : this.vfAnt)) / Math.max(dt, 0.001); this.vfAnt = vf; this.pitch = lerp(this.pitch || 0, clamp(ac / MT.mergulho, -1, 1), 1 - Math.exp(-9 * dt)); }
     this.rev = vf < -3 && inp.brk;
-    this.thr = lerp(this.thr, inp.thr ? 1 : 0, 1 - Math.exp(-10 * dt));
+    this.thr = lerp(this.thr, inp.thr ? (this.trocaT > 0 ? 0.15 : 1) : 0, 1 - Math.exp(-(this.trocaT > 0 ? 22 : 10) * dt));
     const sp = Math.abs(vf);
     const f0 = Profile.fuel;
     Profile.fuel = Math.max(0, Profile.fuel - (0.022 + this.thr * 0.16 * (0.4 + Math.min(1, sp / 400) * 0.6)) * this.car.fuel * dt);
@@ -190,10 +203,11 @@ class Player {
     Profile.dirt = clamp(Profile.dirt + surf.dirt * dt * clamp(sp / 200, 0, 1.5), 0, 1);
     Profile.distance += sp * dt;
     // câmbio automático (para o som e o painel)
-    const bounds = [0, 0.18, 0.36, 0.55, 0.76, 1.05];
+    const bounds = MARCHAS;
     const fr = sp / Math.max(1, st.max);
     let gear = 1; while (gear < 5 && fr > bounds[gear]) gear++;
-    if (gear > (this.gearAnt || 1) && this.thr > 0.5 && vf > 30) { this.rpm *= 0.74; if (AudioSys.ok) { AudioSys.tone(140, 0.05, 'triangle', 0.05, 'engine'); AudioSys.noise(0.04, 600, 1, 0.05, 'engine', 'lowpass'); } this.shiftT = 0.12; }
+    if (gear === (this.gearAnt || 1) - 1 && fr > bounds[gear] - 0.03) gear++; // perto do limite não fica trocando para lá e para cá
+    if (gear > (this.gearAnt || 1) && this.thr > 0.5 && vf > 30) { this.rpm *= 0.74; if (AudioSys.ok) { AudioSys.tone(140, 0.05, 'triangle', 0.05, 'engine'); AudioSys.noise(0.04, 600, 1, 0.05, 'engine', 'lowpass'); } this.trocaT = MT.troca; }
     this.gearAnt = gear;
     this.gear = vf < -3 ? -1 : gear;
     const lo = bounds[gear - 1], hi = bounds[gear];

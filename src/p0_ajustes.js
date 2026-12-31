@@ -37,6 +37,21 @@ const AJUSTE = {
     chiado: 150,           // escorregão que faz o pneu cantar no máximo (maior = canta menos)
     inclina: 1050,         // inclinação da carroceria na curva (menor = inclina mais)
   },
+  // 4) motor, marchas e freio (a velocidade máxima de cada carro não muda)
+  motor: {
+    marchas: true,                          // false = força igual em todas as marchas (como era antes)
+    forca: [1.42, 1.2, 1.12, 1.11, 1.05],  // força da 1ª à 5ª: arranca forte e vai ficando mais comprida
+    geral: 1.0,                             // força do motor em tudo (acerta o tempo de 0 a 100)
+    curva: 0.22,                            // dentro da marcha: enche no meio do giro e perde o fôlego no fim (0 = sempre igual)
+    troca: 0.15,                            // segundos sem força na troca de marcha
+    acelerador: 7,                          // rapidez com que a força entra ao pisar (maior = na hora)
+    motorSegura: [1.35, 1.15, 1.0, 0.92, 0.88], // freio-motor ao tirar o pé, da 1ª à 5ª
+    freioComeca: 0.4,                       // o freio entra com esta parte da força...
+    freioEnche: 0.22,                       // ...e chega à força toda neste tempo (segundos)
+    freioForca: 1.12,                       // força do freio cheio (compensa o começo macio)
+    mergulho: 340,                          // carroceria abaixa na freada e senta na arrancada (menor = mexe mais)
+    mergulhoPx: 2.4,                        // o quanto a carroceria anda sobre as rodas
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
