@@ -199,6 +199,11 @@ const AJUSTE = {
     ligado: true,
     carros: true,                // tinta, verniz e ambiente refletido nos carros
     chao: true,                  // mapa de normais, material e luz do céu no chão
+    sombras: true,               // mapa de sombras do sol, com a luz passando pelos buracos das folhas
+    maciez: 1,                   // maciez da beira da sombra
+    reflexo: true,               // cena espelhada no chão molhado, nas poças, no rio e no mar
+    forcaReflexo: 1.35,           // força do espelho
+    alcance: 2.4,                // comprimento do que aparece espelhado (1 = ângulo exato da câmera)
     relevo: 1,                   // força do mapa de normais do chão
     brilhoChao: 1,               // brilho do sol, dos postes e dos faróis nos grãos do chão
   },

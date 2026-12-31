@@ -756,7 +756,7 @@ function drawBuildingEmissive(ctx, b) {
 
 /* ---------- objetos altos ---------- */
 function offAt(x, y, h) {
-  const ox = (x - Cam.x) * h * PAR, oy = (y - Cam.y) * h * PAR - h * TILT_H;
+  const ox = (x - Cam.x) * h * PAR * ESPELHO, oy = (y - Cam.y) * h * PAR * ESPELHO - h * TILT_H; // ESPELHO: ver o reflexo planar em p89_gpu.js
   return [ox, oy];
 }
 const FLAG_COLS = ['#e63946', '#f4c430', '#2a9d8f', '#3a86ff', '#ff7f11', '#8338ec', '#f1f1f1', '#2bb24c'];
@@ -1704,6 +1704,7 @@ function render() {
   Relevo.buracos(ctx, view);
   Weather.drawPuddles(ctx, view);
   Skids.draw(ctx, view);
+  Gpu.reflexo(ctx, view, false); // prédios, árvores e postes espelhados na água
   Weather.drawRipples(ctx, view);
   Ultra.respingos(ctx, view); // Ultra: gotas batendo no chão
   if (!Gpu.on('chao')) Relevo.farol(ctx); // o farol raspa no relevo do chão
@@ -1750,7 +1751,7 @@ function render() {
   Particles.draw(ctx);
   Agua.respingosCarro(ctx, view);
   Mata.copa(ctx, view); // copas na borda da mata (por cima do carro que encosta nela)
-  Dia.sombrasSol(ctx, view); // sombra dos prédios pelo sol (direção e tamanho pela hora)
+  if (!Gpu.sombraOn()) Dia.sombrasSol(ctx, view); // sombra dos prédios pelo sol (direção e tamanho pela hora)
   Sombras.altos(ctx, view); // árvores, postes, semáforos, outdoors... (some quando o objeto cai)
   pm('vehicles');
   // objetos altos ordenados por distância à câmera (longe primeiro)
@@ -1760,6 +1761,7 @@ function render() {
   _talls.sort((a, b) => b._d - a._d);
   pm('tallsQuery');
   for (const o of _talls) if (o.down === undefined) drawTall(ctx, o);
+  Gpu.sombra(ctx, view); // mapa de sombras do sol (chão, paredes, telhados e copas)
   pm('talls');
   Events.drawTop(ctx, view);
   for (const an of Animals.list) if (an.type === 'owl' && inView(view, an.x, an.y, 30)) drawAnimal(ctx, an);
@@ -1799,6 +1801,7 @@ function render() {
   }
   ctx.setTransform(z, 0, 0, z * SQ, W / 2 - cx * z, Hh / 2 - cy * z * SQ);
   Pbr.noite(ctx, view); // postes e letreiros brilhando na lataria
+  Gpu.reflexo(ctx, view, true); // janelas, postes e semáforos acesos espelhados no molhado
   emissivePass(view, _talls);
   Agua.luar(ctx, view); // espuma do mar e brilho do rio por cima da escuridão (luar)
   pm('emissive');

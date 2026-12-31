@@ -120,11 +120,11 @@ Sombras.chao = function (ctx, view) {
 // (um carro embaixo de uma árvore fica na sombra dela); o próprio objeto é desenhado depois, por cima
 Sombras.altos = function (ctx, view) {
   if (!Sol.a) return;
-  const P = new Path2D(), sx = Sol.dx, sy = Sol.dy, q = [];
+  const P = new Path2D(), sx = Sol.dx, sy = Sol.dy, q = [], gpu = Gpu.sombraOn(); // na placa de vídeo: só as pedras ficam aqui
   rendGrid.query(view.x0 - 220, view.y0 - 220, view.x1 + 220, view.y1 + 220, q);
   ctx.save(); ctx.globalAlpha = Math.min(0.85, 0.36 * Sol.a * SOMBRA_K());
   for (const o of q) {
-    if (o.down !== undefined || o.removed) continue; // derrubado ou arrancado: sem sombra
+    if (o.down !== undefined || o.removed || (gpu && o.kind !== 'rock')) continue; // derrubado ou arrancado: sem sombra
     switch (o.kind) {
       case 'tree': {
         const S = 64 * o.size * (o.type === 'bush' ? 0.55 : 1), H = o.h * 0.95, bv = Vento.bal(o.x, o.y, o.x * 0.05 + o.y * 0.03, (o.type === 'bush' ? 1.1 : 1.8) * o.size) * 1.25; // a copa balança e a sombra dela vai junto (um pouco mais, por estar longe)
