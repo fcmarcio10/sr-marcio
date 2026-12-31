@@ -1,4 +1,4 @@
-// motor, marchas e freio: velocidade máxima = a original x AJUSTE.motor.velocidade nos 20 carros, marchas que duram, troca que "respira", freada parecida; metas e tempos acompanham
+// motor, marchas e freio: velocidade máxima = a original x AJUSTE.motor.velocidade (e +15% nos que não passam de 100), marchas que duram, troca que "respira", freada parecida; metas e tempos acompanham
 const { chromium } = require('playwright');
 const ANTES = { pampeiro: 125.4, besouro: 117.6, tropeiro: 105.6, escada: 127.5, sertaneja: 133.8, cometa: 152.4 }; // km/h antes da redução (conferência por amostra)
 (async () => {
@@ -18,7 +18,7 @@ const ANTES = { pampeiro: 125.4, besouro: 117.6, tropeiro: 105.6, escada: 127.5,
     }
     return { out, v: AJUSTE.motor.velocidade, metas: [META_VEL(150), META_VEL(180)], ouro: World.races.map((q) => +(q.len / q.gold).toFixed(0)), racha: World.rachas.map((q) => +(q.len / q.rivalTime).toFixed(0)) };
   });
-  let ok = r.out.length === 20; for (const l of r.out) { const m = l.marchas, d = [m[0], m[1] - m[0], m[2] - m[1], m[3] - m[2]], bom = m.every((x) => x) && d.every((x) => x > 0.45) && l.trocas >= 4 && (!ANTES[l.id] || Math.abs(l.max - ANTES[l.id] * r.v) < 1.5); ok = ok && bom; console.log(l.nome.padEnd(28), 'antes', String(Math.round(l.max / r.v)).padStart(3), '→', String(Math.round(l.max)).padStart(3), 'km/h | 0-60', l.t60, '| entra 2ª,3ª,4ª,5ª em', m.join(' '), '| freia', l.freia, bom ? '' : '<<'); }
+  let ok = r.out.length === 20; for (const l of r.out) { const m = l.marchas, d = [m[0], m[1] - m[0], m[2] - m[1], m[3] - m[2]], bom = m.every((x) => x) && m[3] > 5.5 && m[3] < 10 && d.every((x) => x > 0.45) && l.trocas >= 4 && (!ANTES[l.id] || Math.abs(l.max - ANTES[l.id] * r.v * (ANTES[l.id] * r.v <= 100 ? 1.15 : 1)) < 1.5); ok = ok && bom; console.log(l.nome.padEnd(28), String(Math.round(l.max)).padStart(3), 'km/h | 0-60', l.t60, '| entra 2ª,3ª,4ª,5ª em', m.join(' '), '| freia', l.freia, bom ? '' : '<<'); }
   console.log('metas', r.metas, 'ouro', r.ouro.join(), 'racha', r.racha.join());
   const mx = Math.max(...r.out.map((l) => l.max)); ok = ok && r.metas[1] < mx && r.metas[0] < mx;
   console.log(ok && !errs.length ? 'OK: marchas, velocidade e freio\nno errors' : 'FALHOU ' + errs.join('\n')); await b.close(); process.exit(ok ? 0 : 1);

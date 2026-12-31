@@ -12,11 +12,11 @@ const { chromium } = require('playwright');
   // ---------- luz ----------
   const luz = await p.evaluate(() => {
     player.place(7500, 2518, 0); Cam.x = 7750; Cam.y = 2620;
-    for (let i = 0; i < 12; i++) render();
-    const a = lctx.getImageData(10, 200, 1, 1).data[3] / 255, dk = Cam.dark;
-    return { alfaCanto: +a.toFixed(2), dark: +dk.toFixed(2) };
+    const canto = () => [...lctx.getImageData(10, 200, 1, 1).data].slice(0, 3); // a camada multiplica a cena: 0 = preto total
+    render(); const um = canto(); for (let i = 0; i < 12; i++) render(); const doze = canto(), dk = Cam.dark;
+    return { um, doze, dark: +dk.toFixed(2) };
   });
-  console.log('luz (roça):', JSON.stringify(luz)); ok.push(luz.alfaCanto < 0.97);
+  console.log('luz (roça):', JSON.stringify(luz)); ok.push(luz.doze[2] > 40 && Math.abs(luz.um[2] - luz.doze[2]) < 4);
   // ---------- fundo da cidade ----------
   await p.evaluate(() => { player.place(2100, 1518, 0); Cam.x = 2100; Cam.y = 1500; });
   await p.waitForTimeout(4000);

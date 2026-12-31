@@ -1357,7 +1357,14 @@ function lightPass(view, cx, cy) {
   const cty = clamp(Cam.city === undefined ? 0.5 : Cam.city, 0, 1), au = Dia.aurora, dk = clamp(Cam.dark + au * 0.12, 0, 0.95);
   // luar azulado na roça, céu roxo-alaranjado na cidade; no amanhecer e no fim de tarde o céu fica laranja-rosado
   const cr = Math.round(lerp(20 - 4 * cty, 170, au)), cg = Math.round(lerp(32 - 16 * cty, 80, au)), cb = Math.round(lerp(66 - 24 * cty, 60, au));
-  if (Settings.quality !== 'baixa') {
+  const NT = AJUSTE.noite, MU = NT.multiplica;
+  if (MU) { // cor que multiplica a cena: branco de dia, azul funda de noite, alaranjada no amanhecer e no fim de tarde
+    const q = clamp(dk / 0.88, 0, 1), P = [235, 150, 118], C = [0, 1, 2].map((i) => lerp(255, lerp(lerp(NT.roca[i], NT.cidade[i], cty) * 255, P[i], au), q)), cor = (m) => `rgb(${C.map((v) => Math.round(v * m)).join()})`, bq = 1 - (1 - NT.beira) * q;
+    if (Settings.quality !== 'baixa') {
+      const gr = lctx.createRadialGradient(lw / 2, lh / 2, lh * 0.3, lw / 2, lh / 2, Math.hypot(lw, lh) * 0.55);
+      gr.addColorStop(0, cor(1)); gr.addColorStop(0.55, cor(lerp(1, bq, 0.2))); gr.addColorStop(1, cor(bq)); lctx.fillStyle = gr;
+    } else lctx.fillStyle = cor(1);
+  } else if (Settings.quality !== 'baixa') {
     const gr = lctx.createRadialGradient(lw / 2, lh / 2, lh * 0.3, lw / 2, lh / 2, Math.hypot(lw, lh) * 0.55);
     gr.addColorStop(0, `rgba(${cr},${cg},${cb},${dk.toFixed(3)})`);
     gr.addColorStop(0.55, `rgba(${cr},${cg},${cb},${(dk + (1 - dk) * 0.08).toFixed(3)})`);
@@ -1366,7 +1373,8 @@ function lightPass(view, cx, cy) {
   } else lctx.fillStyle = `rgba(${cr},${cg},${cb},${dk.toFixed(3)})`;
   lctx.globalCompositeOperation = 'copy';
   lctx.fillRect(0, 0, lw, lh);
-  lctx.globalCompositeOperation = 'destination-out';
+  lctx.globalCompositeOperation = MU ? 'source-over' : 'destination-out'; // luz: pinta com a cor da lâmpada (ou, no jeito antigo, fura o véu)
+  const FACHO = MU ? luzSprite(CONE, NT.farol, 1) : CONE, VOLTA = MU ? luzSprite(LSPR, NT.farol, 1) : LSPR;
   lctx.setTransform(zl, 0, 0, zl * SQ, lw / 2 - cx * zl, lh / 2 - cy * zl * SQ);
   lightGrid.query(view.x0 - 260, view.y0 - 260, view.x1 + 260, view.y1 + 260, _lq);
   const T = Game.time;
@@ -1375,16 +1383,16 @@ function lightPass(view, cx, cy) {
     if (L.dieAt) { if (T > L.dieAt) continue; i *= Math.random() < 0.5 ? 0.1 : 1; }
     if (Dia.apaga && (L.lamp ? Dia.posteApagado(L.x * 7 + L.y * 13) : Dia.desligada(L.x * 7 + L.y * 13))) continue; // de manhã as luzes apagam uma a uma (e acendem de tardinha)
     if (L.flick) { const f = Math.sin(T * 23 + L.seed * 50) + Math.sin(T * 7.3 + L.seed * 9); i *= f > 1.2 ? 0.25 : 1; }
-    lctx.globalAlpha = i;
-    lctx.drawImage(LSPR, L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+    lctx.globalAlpha = MU ? Math.min(1, i * NT.luz) : i;
+    lctx.drawImage(MU ? luzSprite(LSPR, lightHex(L.col), NT.corDaLuz) : LSPR, L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
   }
   const cone = (c, len, alpha) => {
     const I = carLightsInfo(c);
     lctx.save(); lctx.translate(I.fx, I.fy); lctx.rotate(c.a); lctx.globalAlpha = alpha;
-    lctx.drawImage(CONE, -4, -len / 4, len, len / 2);
+    lctx.drawImage(FACHO, -4, -len / 4, len, len / 2);
     lctx.restore();
     lctx.globalAlpha = alpha * 0.6;
-    lctx.drawImage(LSPR, c.x - 34, c.y - 34, 68, 68);
+    lctx.drawImage(VOLTA, c.x - 34, c.y - 34, 68, 68);
   };
   for (const c of Traffic.cars) {
     if (c.x < view.x0 - 400 || c.x > view.x1 + 400 || c.y < view.y0 - 400 || c.y > view.y1 + 400) continue;
@@ -1399,8 +1407,8 @@ function lightPass(view, cx, cy) {
     for (const s of [-1, 1]) {
       const k = playerLamp(s); if (k <= 0.01) continue;
       const len = base * (0.45 + 0.55 * k);
-      lctx.save(); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = 0.72 * k;
-      lctx.drawImage(CONE, -2, -len * 0.21, len, len * 0.42);
+      lctx.save(); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = Math.min(1, 0.72 * k * (MU ? NT.farolForca : 1));
+      lctx.drawImage(FACHO, -2, -len * 0.21, len, len * 0.42);
       lctx.restore();
     }
     lctx.globalAlpha = (CarLife.lightsOn() ? 0.22 : 0.1) + (carKit(player.car.id).neon ? 0.18 : 0); lctx.drawImage(LSPR, player.x - 105, player.y - 105, 210, 210); // brilho em volta do carro (60% mais fraco)
@@ -1435,6 +1443,8 @@ function glowPass(view, cx, cy) {
     for (const L of _lq) {
       if (L.refl || L.canopy || (L.dieAt && T > L.dieAt) || L.x < view.x0 - 40 || L.x > view.x1 + 40 || L.y < view.y0 - 140 || L.y > view.y1) continue;
       if (Dia.apaga && (L.lamp ? Dia.posteApagado(L.x * 7 + L.y * 13) : Dia.desligada(L.x * 7 + L.y * 13))) continue;
+      if (L.telhado === undefined) L.telhado = World.buildings.some((b) => L.x > b.x0 && L.x < b.x1 && L.y + 50 > b.y0 && L.y + 50 < b.y1); // o reflexo cairia em cima de um telhado
+      if (L.telhado) continue;
       const spr = glowSprite(lightHex(L.col)), tr = Math.sin(T * 1.7 + L.seed * 9) * 1.5;
       gctx.globalAlpha = 0.36 * W * L.i; gctx.drawImage(spr, L.x - 10 + tr, L.y + 4, 20, 120);
       gctx.globalAlpha = 0.2 * W * L.i; gctx.drawImage(spr, L.x - 4 - tr, L.y + 30, 8, 80); // miolo mais forte, quebrado pela água
@@ -1756,10 +1766,15 @@ function render() {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingQuality = 'low';
-  ctx.drawImage(lightCanvas, 0, 0, W, Hh);
+  if (AJUSTE.noite.multiplica) ctx.globalCompositeOperation = 'multiply'; // as cores do chão continuam ali, só mais escuras
+  ctx.drawImage(lightCanvas, 0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over';
+  if (AJUSTE.noite.multiplica) { // luar: um azul bem fraco, só de noite
+    const q = clamp(Cam.dark / 0.88, 0, 1) * (1 - Dia.aurora) * lerp(1, 0.6, clamp(Cam.city || 0, 0, 1)), L = AJUSTE.noite.luar;
+    if (q > 0.03) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgb(${L.map((v) => Math.round(v * q)).join()})`; ctx.fillRect(0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over'; }
+  }
   pm('compLight');
   if (!lowQ) {
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.75 * Dia.noite; // de dia o brilho quase some
+    ctx.globalCompositeOperation = AJUSTE.noite.multiplica ? 'screen' : 'lighter'; ctx.globalAlpha = (0.25 + 0.75 * Dia.noite) * (AJUSTE.noite.multiplica ? AJUSTE.noite.brilho : 1); // de dia o brilho quase some
     ctx.drawImage(glowCanvas, 0, 0, W, Hh); ctx.globalAlpha = 1;
   pm('compGlow');
 

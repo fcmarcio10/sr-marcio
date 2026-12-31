@@ -40,10 +40,11 @@ const AJUSTE = {
   motor: {
     velocidade: 0.75,                       // velocidade máxima de TODOS os carros (1 = original; 0.75 = 25% menor, pedido do dono).
                                             // prazos, tempos de ouro/racha e metas de velocidade acompanham sozinhos
+    lentos: { ate: 100, mais: 1.15 },       // carro que não passa de 100 km/h (já com a conta de cima) ganha 15%
     limites: [0, 0.25, 0.47, 0.68, 0.87, 1.05], // até onde vai cada marcha (parte da velocidade máxima)
     marchas: true,                          // false = força igual em todas as marchas (como era antes)
     forca: [1.42, 1.2, 1.12, 1.11, 1.05],  // força da 1ª à 5ª: arranca forte e vai ficando mais comprida
-    geral: 0.55,                            // força do motor em tudo (menor = marchas mais demoradas)
+    geral: 0.42,                            // força do motor em tudo (menor = marchas mais demoradas)
     curva: 0.22,                            // dentro da marcha: enche no meio do giro e perde o fôlego no fim (0 = sempre igual)
     troca: 0.15,                            // segundos sem força na troca de marcha
     acelerador: 7,                          // rapidez com que a força entra ao pisar (maior = na hora)
@@ -68,7 +69,7 @@ const AJUSTE = {
     curva: 2.9,        // o quanto o carro faz a curva de lado (maior = curva mais fechada)
     perda: 0.45,       // velocidade perdida escorregando (0 = nada, 1 = como era antes)
     freia: 85,         // o quanto o freio de mão segura durante o drift (em linha reta é 260)
-    motor: 0.95,       // força do motor que vai para o chão com o pneu escorregando (o drift não vira atalho)
+    motor: 1.24,       // força do motor que vai para o chão com o pneu escorregando (o drift não vira atalho)
     porCarro: 9,       // graus a mais nos carros fortes e a menos nos fracos
     porVelocidade: [1.15, 0.82], // ângulo devagar e a 130 km/h ou mais
     contraVolante: 0.8,// rodas da frente viram para o lado do escorregão (só visual)
@@ -88,6 +89,19 @@ const AJUSTE = {
     mola: 12,            // rapidez do empurrão da batida (vai e volta uma vez só)
     empurraoMax: 18,     // maior empurrão possível, mesmo com várias pancadas juntas
     lombada: 2.5,        // toque de leve ao passar em lombada, buraco ou poça (0 = nada)
+  },
+  // 7) noite: a escuridão multiplica as cores do chão (não é mais um véu cinza por cima) e cada luz pinta o que ilumina
+  noite: {
+    multiplica: true,            // false = o véu escuro de antes
+    cidade: [0.17, 0.17, 0.40],  // cor da sombra na cidade (vermelho, verde, azul; menor = mais escuro)
+    roca: [0.17, 0.26, 0.52],    // cor da sombra na roça (luar)
+    luar: [4, 9, 25],            // azul somado de leve em tudo na roça (na cidade entra 60%): a sombra nunca fica preta
+    beira: 0.7,                  // brilho nas beiras da tela (1 = igual ao meio)
+    luz: 0.92,                   // força dos postes e letreiros no chão
+    corDaLuz: 0.78,              // o quanto a luz pinta o chão com a cor dela (0 = luz branca, 1 = cor pura)
+    farolForca: 1.3,             // força do seu farol no chão (1 = como era)
+    farol: '#ffe9c4',            // cor dos faróis no chão
+    brilho: 0.9,                 // força dos halos coloridos (somam sem estourar em branco)
   },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */

@@ -22,7 +22,7 @@ const CARS = [
   { id: 'camarote', name: 'Camarote SS V8', model: 'esportivo', brand: 'chevrole', price: 52000, max: 645, acc: 198, brk: 420, steer: 1.02, grip: 1.1, pitch: 0.72, cyl: 8, fuel: 1.7, desc: 'Esportivo americano de oito cilindros. Ronco de oito cilindros e arrancada forte. O mais caro de encher o tanque.' },
   { id: 'brasa', name: 'Opalha 6C', model: 'muscle', price: 35000, max: 632, acc: 196, brk: 385, steer: 0.95, grip: 0.98, pitch: 0.78, cyl: 6, fuel: 1.4, desc: 'O sedã clássico de seis canecos, para-choques cromados e teto de vinil. Ronco grave e força de sobra.' },
 ];
-for (const c of CARS) c.max = Math.round(c.max * AJUSTE.motor.velocidade); // vale na direção, na garagem e nas fichas
+for (const c of CARS) { const M = AJUSTE.motor; c.max = Math.round(c.max * M.velocidade); if (c.max * 0.3 <= M.lentos.ate) c.max = Math.round(c.max * M.lentos.mais); } // vale na direção, na garagem e nas fichas
 const PALETTE = ['#c0392b', '#e8e8e8', '#1f2a44', '#2e86de', '#f1c40f', '#27ae60', '#16181d', '#8e9aa6', '#e67e22', '#7d3c98', '#6d4c3a', '#ff6fa5'];
 const UPGRADES = [
   { id: 'motor', name: 'Motor', desc: 'Aceleração +10%/nível', base: [350, 800, 1600] },

@@ -1514,7 +1514,15 @@ function treeSprite(type, v) {
 const LCOL = { sodium: '#ffa64a', warm: '#ffcf8a', white: '#cfe0ff', cyan: '#59e0ff', green: '#5be38f', red: '#ff3b3b', amber: '#ffb000', head: '#fff1cf' };
 function lightHex(c) { return LCOL[c] || c; }
 let LSPR = null, CONE = null;
-const _glowSpr = new Map();
+const _glowSpr = new Map(), _luzSpr = new Map();
+// mancha de luz (ou facho) já na cor da lâmpada, para a noite que multiplica as cores; k = quanto da cor entra
+function luzSprite(base, hex, k) {
+  const id = (base === CONE ? 'c' : 'l') + hex + k; let c = _luzSpr.get(id); if (c) return c;
+  const [r, g, b] = hexToRgb(hex).map((v) => Math.round(255 + (v - 255) * k));
+  c = makeCanvas(base.width, base.height); const x = c.getContext('2d');
+  x.drawImage(base, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = `rgb(${r},${g},${b})`; x.fillRect(0, 0, c.width, c.height);
+  _luzSpr.set(id, c); return c;
+}
 function buildLightSprites() {
   const S = 128;
   LSPR = makeCanvas(S, S);
