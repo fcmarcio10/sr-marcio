@@ -9616,6 +9616,7 @@ AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   const fracLento = this.lentos / this.n, trabMedio = this.trab / this.n;
   let nk = this.k;
   if (this.espera <= 0 && fracLento > 0.25 && this.k > AJUSTE.nitidez.minimo) { nk = Math.max(AJUSTE.nitidez.minimo, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
+  else if (this.espera <= 0 && fracLento > 0.25 && Game.state === 'playing' && Gpu.alivia()) this.espera = 4; // já no mínimo e ainda atrasando: tira um efeito da placa de vídeo
   else if (this.espera <= 0 && fracLento < 0.03 && trabMedio < 7 && this.k < 1) { nk = Math.min(1, this.k + 0.05); if (nk >= this.teto) nk = this.k; this.espera = 8; } // folga: sobe devagar (sem passar do degrau que já travou)
   this.n = this.lentos = this.trab = this.t = 0;
   if (nk !== this.k && Game.state === 'playing') { this.k = nk; resize(); }
@@ -9629,7 +9630,7 @@ function resize() {
   SCREEN_W = window.innerWidth; SCREEN_H = window.innerHeight;
   const dpr = window.devicePixelRatio || 1;
   RS = altaQ() ? Math.min(dpr, 2) : Settings.quality === 'baixa' ? Math.min(dpr, 1) * 0.7 : Math.min(dpr, 1.25);
-  if (AutoRes.q !== Settings.quality) { AutoRes.q = Settings.quality; AutoRes.k = 1; AutoRes.teto = 1; } // trocou o gráfico: começa do zero
+  if (AutoRes.q !== Settings.quality) { AutoRes.q = Settings.quality; AutoRes.k = 1; AutoRes.teto = 1; if (typeof Gpu !== 'undefined') Gpu.leve = {}; } // trocou o gráfico: começa do zero
   RS_MAX = RS; RS = Math.max(Math.min(RS, 0.75), RS * AutoRes.k); // nitidez automática para segurar 60 FPS
   canvas.width = Math.round(SCREEN_W * RS); canvas.height = Math.round(SCREEN_H * RS);
   // a camada de luz é toda suave: resolução menor não muda o visual e alivia muito
@@ -16742,7 +16743,7 @@ Gpu.liga = function () {
   c.addEventListener('webglcontextlost', () => { this.gl = null; }); // a placa caiu no meio do jogo: segue no jeito antigo
   this.cv = c; this.gl = g; this.vao = g.createVertexArray();
 };
-Gpu.on = function (parte) { if (!this.tentou) this.liga(); return !!this.gl && AJUSTE.gpu.ligado && Settings.quality !== 'baixa' && (!parte || (!!AJUSTE.gpu[parte] && !(ALTO_SO[parte] && !altaQ()))); };
+Gpu.on = function (parte) { if (!this.tentou) this.liga(); return !!this.gl && AJUSTE.gpu.ligado && Settings.quality !== 'baixa' && (!parte || (!!AJUSTE.gpu[parte] && !this.leve[parte] && !(ALTO_SO[parte] && !altaQ()))); };
 const ALTO_SO = { reflexo: 1, brilho: 1, particulas: 1 }; // no Médio: só chão, carros e sombras
 Gpu.usa = function (nome, vs, fs, volta) { // liga um programa da placa (monta na primeira vez)
   const g = this.gl; let P = this.prog[nome];
@@ -17084,6 +17085,17 @@ Gpu.final = function (ctx, view) {
   const fac = ar > 0.01 ? this.fachos(view) : this.tipo; this.vai(V); if (Vol.on() && (ar > 0.01 || sol > 0.01)) { this.usa('ar', GL_TELA, GL_AR); this.u({ ...this.comum, uG: G.t, uZ: sol > 0.01 ? this.alvos.sol.t : this.tipo, uFac: fac, uSm: this.solV || [0, 0, 1, 1], uS: [Sol.dx, Sol.dy], uCorSol: this.corSol(), uAr: [ar * A.postes * 1.5, ar * 1.1, sol > 0.01 ? sol : 0, nev], uT: Game.time % 1000 }); this.cheia(); }
   this.vai(); this.usa('final', GL_TELA, GL_FINAL); this.u({ ...this.comum, uE: E.t, uAr2: V.t, uB: [B.brilhoHDR, A.poeirinha * (0.25 + 0.75 * noi), B.exposicao, 0], uPx: [1 / W, 1 / H], uT: Game.time % 1000 }); this.cheia(); if (PGPU.tem && PGPU.on()) PGPU.pinta(1, 1.1); this.cola(ctx, 'screen'); return true;
 };
+
+/* ---------- segurança ---------- */
+Gpu.cai = function (e) { this.erro = e; this.gl = null; console.warn('placa de vídeo: voltando ao jeito antigo', e && e.message); }; // qualquer problema na placa: o jogo segue desenhado pelo processador
+for (const k of ['quadro', 'chao', 'carros', 'carro', 'parados', 'sombra', 'reflexo', 'final']) { const f = Gpu[k]; Gpu[k] = function (...a) { if (!this.on()) return false; try { return f.apply(this, a); } catch (e) { this.cai(e); return false; } }; }
+for (const k of ['anda', 'pinta']) { const f = PGPU[k]; PGPU[k] = function (...a) { if (!Gpu.gl) return false; try { return f.apply(this, a); } catch (e) { Gpu.cai(e); return false; } }; }
+Gpu.aquece = function () { // monta todos os programas logo ao abrir, para não travar na primeira chuva ou na primeira batida
+  for (const [n, v, f, t] of [['normal', GL_TELA, GL_NORMAL], ['chao', GL_CHAO_V, GL_CHAO], ['carro', GL_CARRO_V, GL_CARRO], ['geo', GL_GEO_V, GL_GEO], ['sombra', GL_TELA, GL_SOMBRA], ['espelho', GL_TELA, GL_ESPELHO], ['pinta', GL_PINTA_V, GL_PINTA], ['anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']], ['luz', GL_LUZ_V, GL_LUZ], ['ar', GL_TELA, GL_AR], ['final', GL_TELA, GL_FINAL]]) this.usa(n, v, f, t);
+};
+{ const l = Gpu.liga; Gpu.liga = function () { l.call(this); if (this.gl) try { this.aquece(); } catch (e) { this.cai(e); } }; }
+// computador que não aguenta: depois da nitidez automática chegar no mínimo, tira uma parte pesada de cada vez (trocar o gráfico traz tudo de volta)
+Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'brilho', 'chao', 'particulas', 'carros'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
 /* ============================ JOGO / LOOP PRINCIPAL ============================ */
 const Game = {
   mode: 'menu', time: 0, autosaveT: 30, fpsT: 0, fpsN: 0,
