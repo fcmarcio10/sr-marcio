@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + process.cwd() + '/wrapped.html'); await p.waitForTimeout(2500);
+  await p.goto('file://' + process.cwd() + '/wrapped.html'); await p.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 90000 });
   await p.evaluate(() => startPlay());
   await p.waitForFunction(() => Game.state === 'playing' && !Game.carregando, null, { timeout: 30000 });
   const r = await p.evaluate(() => {
