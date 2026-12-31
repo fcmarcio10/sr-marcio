@@ -37,11 +37,14 @@ const AJUSTE = {
     chiado: 150,           // escorregão que faz o pneu cantar no máximo (maior = canta menos)
     inclina: 1050,         // inclinação da carroceria na curva (menor = inclina mais)
   },
-  // 4) motor, marchas e freio (a velocidade máxima de cada carro não muda)
+  // 4) motor, marchas e freio
   motor: {
+    velocidade: 0.75,                       // velocidade máxima de TODOS os carros (1 = original; 0.75 = 25% menor, pedido do dono).
+                                            // prazos, tempos de ouro/racha e metas de velocidade acompanham sozinhos
+    limites: [0, 0.25, 0.47, 0.68, 0.87, 1.05], // até onde vai cada marcha (parte da velocidade máxima)
     marchas: true,                          // false = força igual em todas as marchas (como era antes)
     forca: [1.42, 1.2, 1.12, 1.11, 1.05],  // força da 1ª à 5ª: arranca forte e vai ficando mais comprida
-    geral: 1.0,                             // força do motor em tudo (acerta o tempo de 0 a 100)
+    geral: 0.55,                            // força do motor em tudo (menor = marchas mais demoradas)
     curva: 0.22,                            // dentro da marcha: enche no meio do giro e perde o fôlego no fim (0 = sempre igual)
     troca: 0.15,                            // segundos sem força na troca de marcha
     acelerador: 7,                          // rapidez com que a força entra ao pisar (maior = na hora)
@@ -51,6 +54,25 @@ const AJUSTE = {
     freioForca: 1.12,                       // força do freio cheio (compensa o começo macio)
     mergulho: 340,                          // carroceria abaixa na freada e senta na arrancada (menor = mexe mais)
     mergulhoPx: 2.4,                        // o quanto a carroceria anda sobre as rodas
+  },
+  // 5) freio de mão com drift: puxou virando, a traseira solta; segurando o volante e o acelerador o carro fica de lado.
+  //    Em linha reta o freio de mão só freia, como sempre.
+  drift: {
+    ligado: true,      // false = como era antes (gira e para)
+    minimo: 70,        // velocidade mínima para começar (70 = 21 km/h)
+    entra: 9,          // rapidez com que a traseira solta
+    sai: 2.6,          // rapidez com que o pneu volta a segurar
+    angulo: 40,        // graus de lado segurando o volante para dentro e acelerando
+    anguloFreio: 58,   // graus de lado com o freio de mão ainda puxado
+    anguloSolto: 6,    // graus com o volante solto (o carro vai endireitando)
+    controle: 3.2,     // rapidez com que o carro busca esse ângulo (menor = mais solto)
+    curva: 2.9,        // o quanto o carro faz a curva de lado (maior = curva mais fechada)
+    perda: 0.45,       // velocidade perdida escorregando (0 = nada, 1 = como era antes)
+    freia: 85,         // o quanto o freio de mão segura durante o drift (em linha reta é 260)
+    motor: 0.95,       // força do motor que vai para o chão com o pneu escorregando (o drift não vira atalho)
+    porCarro: 9,       // graus a mais nos carros fortes e a menos nos fracos
+    porVelocidade: [1.15, 0.82], // ângulo devagar e a 130 km/h ou mais
+    contraVolante: 0.8,// rodas da frente viram para o lado do escorregão (só visual)
   },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
@@ -65,3 +87,5 @@ Pancada.ritmo = function (dt) {
   return 1;
 };
 Pancada.camera = function (dx, dy, forca) { const d = Math.hypot(dx, dy) || 1; Cam.kx = (Cam.kx || 0) + dx / d * forca; Cam.ky = (Cam.ky || 0) + dy / d * forca; };
+// metas de velocidade (desafio e conquista) acompanham a velocidade dos carros, de 5 em 5 km/h
+const META_VEL = (v) => Math.floor(v * AJUSTE.motor.velocidade / 5) * 5;

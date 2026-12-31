@@ -1,33 +1,25 @@
-// motor, marchas e freio: cada marcha puxa diferente, a troca "respira", o freio enche aos poucos; 0 a 100, velocidade máxima e espaço de freada parecidos nos 20 carros
+// motor, marchas e freio: velocidade máxima = a original x AJUSTE.motor.velocidade nos 20 carros, marchas que duram, troca que "respira", freada parecida; metas e tempos acompanham
 const { chromium } = require('playwright');
+const ANTES = { pampeiro: 125.4, besouro: 117.6, tropeiro: 105.6, escada: 127.5, sertaneja: 133.8, cometa: 152.4 }; // km/h antes da redução (conferência por amostra)
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto('file://' + process.cwd() + '/wrapped.html'); await p.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 90000 });
   await p.click('[data-act="play"]'); await p.waitForFunction(() => Game.carregando === false, null, { timeout: 60000 });
   const r = await p.evaluate(() => {
-    window.requestAnimationFrame = () => 0; Traffic.cars.length = 0; Weather.rain = Weather.wet = 0; Events.spawnT = 1e9; const D = 1 / 120, novo = Object.assign({}, AJUSTE.motor);
-    const velho = Object.assign({}, novo, { marchas: false, acelerador: 1e9, motorSegura: [1, 1, 1, 1, 1], freioComeca: 1, freioForca: 1 });
+    window.requestAnimationFrame = () => 0; Traffic.cars.length = 0; Weather.rain = Weather.wet = 0; Events.spawnT = 1e9; const D = 1 / 120;
     const I = (a) => Object.assign({ thr: false, brk: false, steer: 0, hb: false }, a);
     groundAt = () => SF.ROAD; World.bumps.length = 0; World.buracos.length = 0; const out = [];
-    let hist = null;
     for (const c of CARS) {
-      const l = { id: c.id };
-      for (const [n, cfg] of [['a', velho], ['n', novo]]) {
-        AJUSTE.motor = cfg; player.setCar(c.id); player.collide = () => 0; player.collideDynamic = () => 0; const ini = (v) => { player.place(3000, 4000, 0); player.vx = v; player.pe = player.peFreio = player.drift = player.launchT = player.prevThr = 0; player.thr = 0; Profile.fuel = 100; Profile.damage = 0; };
-        const T = (o, fim, mx) => { let t = 0, x = 0; while (t < mx && !fim()) { player.update(D, I(o)); player.x = 3000; x += player.speed * D; t += D; } return [t, x]; };
-        ini(0); l[n + '60'] = T({ thr: true }, () => player.speed >= 200, 30)[0]; l[n + '100'] = l[n + '60'] + T({ thr: true }, () => player.speed >= 333, 30)[0];
-        T({ thr: true }, () => false, 25); l[n + 'max'] = player.speed * 0.3;
-        ini(333); player.gearAnt = 5; const f = T({ brk: true }, () => player.vf <= 1, 8); l[n + 'freia'] = f[1] / player.m.L;
-        if (c.id === 'pampeiro' && n === 'n') { ini(0); hist = []; let v = 0; for (let i = 0; i < 480; i++) { player.update(D, I({ thr: true })); player.x = 3000; if (i % 6 === 5) { hist.push([Math.round(player.speed * 0.3), player.gear, Math.round((player.speed - v) / 0.05)]); v = player.speed; } } }
-      }
-      out.push(l);
+      player.setCar(c.id); player.collide = () => 0; player.collideDynamic = () => 0; const st = Object.assign({}, player.st, { max: c.max, acc: c.acc }); player.st = st;
+      const ini = (v) => { player.place(3000, 4000, 0); player.vx = v; player.pe = player.peFreio = player.drift = player.launchT = player.prevThr = 0; player.thr = 0; Profile.fuel = 100; Profile.damage = 0; };
+      ini(0); const M = {}; let t = 0, t60 = 0, dips = 0, v0 = 0, a0 = 0; while (t < 60) { player.update(D, I({ thr: true })); player.x = 3000; t += D; if (!M[player.gear]) M[player.gear] = t; if (!t60 && player.speed >= 200) t60 = t; const a = player.speed - v0; if (a0 > 0.05 && a < a0 * 0.4) dips++; a0 = a; v0 = player.speed; }
+      const max = player.speed * 0.3; ini(Math.min(300, c.max)); const k = player.speed; player.gearAnt = 5; let x = 0; while (player.vf > 1) { player.update(D, I({ brk: true })); x += player.vf * D; player.x = 3000; }
+      out.push({ id: c.id, nome: c.name, max: +max.toFixed(1), t60: +t60.toFixed(2), marchas: [2, 3, 4, 5].map((g) => M[g] ? +M[g].toFixed(1) : null), trocas: dips, freia: +(x / player.m.L).toFixed(1), de: Math.round(k * 0.3) });
     }
-    AJUSTE.motor = novo; return { out, hist };
+    return { out, v: AJUSTE.motor.velocidade, metas: [META_VEL(150), META_VEL(180)], ouro: World.races.map((q) => +(q.len / q.gold).toFixed(0)), racha: World.rachas.map((q) => +(q.len / q.rivalTime).toFixed(0)) };
   });
-  let ok = true; const f = (x) => x.toFixed(2);
-  for (const l of r.out) { const q = l.n100 / l.a100, bom = Math.abs(q - 1) < 0.08 && Math.abs(l.nmax - l.amax) < 1 && Math.abs(l.nfreia / l.afreia - 1) < 0.12; ok = ok && bom; console.log(l.id.padEnd(12), '0-60', f(l.a60), f(l.n60), '| 0-100', f(l.a100), f(l.n100), '| max', Math.round(l.amax), Math.round(l.nmax), '| freia', f(l.afreia), f(l.nfreia), bom ? '' : '<<'); }
-  console.log('km/h,marcha,força:', r.hist.slice(0, 80).map((h) => h.join('/')).join(' '));
-  const g = (m) => { const v = r.hist.filter((h) => h[1] === m).map((h) => h[2]); return Math.max(...v); };
-  ok = ok && g(1) > g(3) * 1.2 && r.hist.some((h, i) => i && h[2] < r.hist[i - 1][2] * 0.5);
-  console.log(ok && !errs.length ? 'OK: marchas e freio\nno errors' : 'FALHOU ' + errs.join('\n')); await b.close(); process.exit(ok ? 0 : 1);
+  let ok = r.out.length === 20; for (const l of r.out) { const m = l.marchas, d = [m[0], m[1] - m[0], m[2] - m[1], m[3] - m[2]], bom = m.every((x) => x) && d.every((x) => x > 0.45) && l.trocas >= 4 && (!ANTES[l.id] || Math.abs(l.max - ANTES[l.id] * r.v) < 1.5); ok = ok && bom; console.log(l.nome.padEnd(28), 'antes', String(Math.round(l.max / r.v)).padStart(3), '→', String(Math.round(l.max)).padStart(3), 'km/h | 0-60', l.t60, '| entra 2ª,3ª,4ª,5ª em', m.join(' '), '| freia', l.freia, bom ? '' : '<<'); }
+  console.log('metas', r.metas, 'ouro', r.ouro.join(), 'racha', r.racha.join());
+  const mx = Math.max(...r.out.map((l) => l.max)); ok = ok && r.metas[1] < mx && r.metas[0] < mx;
+  console.log(ok && !errs.length ? 'OK: marchas, velocidade e freio\nno errors' : 'FALHOU ' + errs.join('\n')); await b.close(); process.exit(ok ? 0 : 1);
 })().catch((e) => { console.log(e); process.exit(1); });

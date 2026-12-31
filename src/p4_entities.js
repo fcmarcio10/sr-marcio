@@ -22,6 +22,7 @@ const CARS = [
   { id: 'camarote', name: 'Camarote SS V8', model: 'esportivo', brand: 'chevrole', price: 52000, max: 645, acc: 198, brk: 420, steer: 1.02, grip: 1.1, pitch: 0.72, cyl: 8, fuel: 1.7, desc: 'Esportivo americano de oito cilindros. Ronco de oito cilindros e arrancada forte. O mais caro de encher o tanque.' },
   { id: 'brasa', name: 'Opalha 6C', model: 'muscle', price: 35000, max: 632, acc: 196, brk: 385, steer: 0.95, grip: 0.98, pitch: 0.78, cyl: 6, fuel: 1.4, desc: 'O sedã clássico de seis canecos, para-choques cromados e teto de vinil. Ronco grave e força de sobra.' },
 ];
+for (const c of CARS) c.max = Math.round(c.max * AJUSTE.motor.velocidade); // vale na direção, na garagem e nas fichas
 const PALETTE = ['#c0392b', '#e8e8e8', '#1f2a44', '#2e86de', '#f1c40f', '#27ae60', '#16181d', '#8e9aa6', '#e67e22', '#7d3c98', '#6d4c3a', '#ff6fa5'];
 const UPGRADES = [
   { id: 'motor', name: 'Motor', desc: 'Aceleração +10%/nível', base: [350, 800, 1600] },
@@ -62,8 +63,7 @@ function carStats(id) {
 
 let player = null;
 const _cq = [];
-// limite de cada marcha (parte da velocidade máxima do carro)
-const MARCHAS = [0, 0.18, 0.36, 0.55, 0.76, 1.05];
+const MARCHAS = AJUSTE.motor.limites; // limite de cada marcha (parte da velocidade máxima do carro)
 class Player {
   constructor(id) {
     this.x = 0; this.y = 0; this.a = 0; this.vx = 0; this.vy = 0; this.px = 0; this.py = 0;
@@ -75,7 +75,7 @@ class Player {
   setCar(id) { this.car = carById(id); this.m = VMODELS[this.car.model]; this.recalc(); }
   recalc() { this.st = carStats(this.car.id); if (typeof Cheats !== 'undefined' && Cheats.turbo) this.st = Object.assign({}, this.st, { max: this.st.max * 1.5, acc: this.st.acc * 1.6, brk: this.st.brk * 1.3 }); this.color = carCfg(this.car.id).color; }
   get speed() { return Math.hypot(this.vx, this.vy); }
-  place(x, y, a) { this.x = this.px = x; this.y = this.py = y; this.a = a; this.vx = this.vy = 0; this.steer = 0; this.spin = 0; this.yawR = this.yawV = 0; this.tonto = 0; this.gearAnt = 1; this.trocaT = 0; this.lastRear = null; }
+  place(x, y, a) { this.x = this.px = x; this.y = this.py = y; this.a = a; this.vx = this.vy = 0; this.steer = 0; this.spin = 0; this.yawR = this.yawV = 0; this.tonto = 0; this.gearAnt = 1; this.trocaT = 0; this.dr = 0; this.lastRear = null; }
   // posição das 4 rodas: traseira esq., traseira dir., dianteira esq., dianteira dir. (lista reaproveitada)
   rodas() {
     const c = Math.cos(this.a), s = Math.sin(this.a), L = this.m.L * 0.3, ox = -s * (this.m.W / 2 - 3), oy = c * (this.m.W / 2 - 3), W = this._rodas || (this._rodas = new Float32Array(8));
@@ -115,6 +115,7 @@ class Player {
       const lo = MARCHAS[mg], hi = MARCHAS[mg + 1], q = clamp((vf / Math.max(1, st.max) - lo) / (hi - lo), 0, 1);
       acM = acc * MT.geral * MT.forca[mg] * (1 + MT.curva * (Math.sin(Math.PI * (0.15 + q * 0.8)) - 0.68)) * (this.trocaT > 0 ? 0.08 : 1) * this.pe;
     }
+    if (this.dr > 0) acM *= lerp(1, AJUSTE.drift.motor, this.dr);
     this.braking = false;
     // arrancada: pneu patina ao sair forte com o carro parado
     if (inp.thr && !this.prevThr && !inp.brk && Math.abs(vf) < 60 && (surf.grip > 0.75 || mudS > 0.3)) this.launchT = 0.5 + st.acc / 650 + mudS * 0.7;
@@ -130,7 +131,18 @@ class Player {
       const eb = (38 + Math.abs(vf) * 0.22) * (vf > 0 ? MT.motorSegura[mg] : 1) * dt; // freio-motor: segura mais nas marchas baixas
       vf = Math.abs(vf) <= eb ? 0 : vf - Math.sign(vf) * eb;
     }
-    if (inp.hb) { const hb = 260 * dt; vf = Math.abs(vf) <= hb ? 0 : vf - Math.sign(vf) * hb; }
+    // drift: nariz para dentro da curva em relação ao caminho do carro (graus em radianos; o sinal é o lado)
+    const DR = AJUSTE.drift, ang0 = vf > 0 ? -Math.atan2(vl, vf) : 0, rapido = Math.hypot(vf, vl);
+    {
+      const dentro = inp.steer * (Math.abs(ang0) > 0.1 ? Math.sign(ang0) : Math.sign(inp.steer)); // 1 = virando para dentro, -1 = contra
+      const comeca = inp.hb && vf > 0 && rapido > DR.minimo && (Math.abs(inp.steer) > 0.2 || Math.abs(ang0) > 0.17);
+      const segue = this.dr > 0 && inp.thr && !inp.brk && dentro > 0.2 && Math.abs(ang0) > 0.12 && rapido > DR.minimo * 0.8;
+      if (!DR.ligado || vf <= 0) this.dr = 0;
+      else if (comeca || segue) this.dr = Math.min(1, (this.dr || 0) + DR.entra * dt);
+      else this.dr = Math.max(0, (this.dr || 0) - DR.sai * dt);
+      this.drDentro = dentro;
+    }
+    if (inp.hb) { const hb = lerp(260, DR.freia, this.dr) * dt; vf = Math.abs(vf) <= hb ? 0 : vf - Math.sign(vf) * hb; }
     vf -= vf * drag * dt;
     if (vf > maxS) vf -= (vf - maxS) * Math.min(1, 3 * dt);
     this.vf = vf;
@@ -150,8 +162,17 @@ class Player {
     const dStart = 210 - 140 * mudS, dRange = 250 - 120 * mudS;
     const drift = vf > 0 ? clamp((vf - dStart) / dRange, 0, 1) * clamp(frac * (1.5 + mudS) - 0.45, 0, 1) * (this.car.offroad ? 0.7 : 1) : 0;
     this.drift = lerp(this.drift || 0, drift, 1 - Math.exp(-6 * dt));
-    if (inp.hb && Math.abs(vf) > 40) yaw *= 1.28;
+    if (inp.hb && Math.abs(vf) > 40) yaw *= 1 + 0.28 * (1 - this.dr);
     yaw *= 1 + 0.22 * this.drift;
+    // no drift o carro busca um ângulo: segura de lado sem rodar, e o volante solto ou contra endireita
+    let gd = 0;
+    if (this.dr > 0) {
+      gd = DR.curva * lerp(1, gripS, 0.5);
+      const alvo = this.drDentro > 0 ? lerp(DR.anguloSolto, ((inp.hb ? DR.anguloFreio : DR.angulo) + clamp((st.acc / 130 - 1) * 1.6, -1, 1) * DR.porCarro) * vk(DR.porVelocidade), Math.min(1, this.drDentro)) : lerp(DR.anguloSolto, -4, Math.min(1, -this.drDentro));
+      const la = Math.abs(ang0) > 0.1 ? Math.sign(ang0) : Math.sign(inp.steer);
+      const yd = clamp(gd * Math.sin(ang0) * Math.cos(ang0) + DR.controle * (la * alvo / 57.3 - ang0), -3.4, 3.4);
+      yaw = lerp(yaw, yd, this.dr);
+    }
     // inércia: o giro do carro persegue o volante como uma mola pesada (começa macio e, ao soltar, a traseira ainda assenta)
     if (AD.inercia && Math.abs(vf) > 12) {
       const w = vk(AD.resposta), fk = clamp((Math.abs(vf) - 12) / 40, 0, 1);
@@ -160,11 +181,16 @@ class Player {
       yaw = lerp(yaw, this.yawR, fk); // quase parado: segue o volante direto
     } else { this.yawR = yaw; this.yawV = 0; }
     this.yaw = yaw;
-    const g = (inp.hb ? 3.4 : vk(AD.aderencia) * (1 - 0.64 * this.drift)) * st.grip * gripS * (1 - 0.55 * mudS);
+    let g = (inp.hb ? 3.4 : vk(AD.aderencia) * (1 - 0.64 * this.drift)) * st.grip * gripS * (1 - 0.55 * mudS);
     // no barro o carro dá umas escorregadas de lado sozinho
     if (mudS > 0.2 && Math.abs(vf) > 40) { this.mudWob = (this.mudWob || 0) + (rnd(-1, 1) * 3 - (this.mudWob || 0) * 1.5) * dt; vl += this.mudWob * mudS * Math.min(1, Math.abs(vf) / 250) * 60 * dt; }
     if (this.drift > 0.05) vl += Math.sign(yaw) * this.drift * Math.abs(vf) * 0.55 * dt;
-    vl *= Math.exp(-g * dt);
+    if (this.dr > 0) { // de lado: o pneu desvia o caminho do carro em vez de só comer velocidade
+      g = lerp(g, gd, this.dr);
+      const v2 = vf * vf + vl * vl, l2 = vl * Math.exp(-g * dt), q = Math.sqrt(Math.max(0, v2 - l2 * l2));
+      vf = lerp(q, vf, lerp(1, DR.perda, this.dr)); vl = l2; this.vf = vf;
+    } else vl *= Math.exp(-g * dt);
+    this.steerV = this.steer + (this.dr > 0 ? clamp(Math.atan2(vl, Math.max(1, vf)), -0.6, 0.6) * DR.contraVolante * this.dr : 0); // rodas da frente contra o escorregão (visual)
     this.slip = clamp(Math.abs(vl) / AD.chiado + (this.braking && Math.abs(vf) > 200 ? 0.35 : 0) + (inp.hb && Math.abs(vf) > 70 ? 0.45 : 0) + this.drift * 0.4 + (this.launchT > 0 ? 0.9 : 0), 0, 1.2);
     this.vx = c * vf - s * vl; this.vy = s * vf + c * vl;
     this.a += (yaw + this.spin) * dt;

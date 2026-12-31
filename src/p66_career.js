@@ -86,7 +86,7 @@ function newRideRequest() {
   const len = routeLen(pk, ds);
   const pc = naCalcada(pk.x, pk.y); // o passageiro espera na calçada (ou no acostamento, na roça), nunca no meio da pista
   const R = { type, name: type === 'vip' ? pick(VIPS) : pick(PASSAGEIROS), pick: { x: pc.x, y: pc.y, name: pk.name }, dest: { x: ds.x, y: ds.y, name: ds.name }, len, fare: Math.round((8 + len * 0.048) * T.mult), stage: 'pickup', hits: 0, t: 0, seed: rnd(), broke: [] };
-  if (type === 'aero' || type === 'vip') R.tmax = len / (type === 'aero' ? 235 : 210) + (type === 'aero' ? 28 : 35);
+  if (type === 'aero' || type === 'vip') R.tmax = len / ((type === 'aero' ? 235 : 210) * AJUSTE.motor.velocidade) + (type === 'aero' ? 28 : 35);
   R.rid = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
   Act.ride = R; Act.gpsT = 0;
   setTimeout(() => { if (Act.ride === R && R.stage === 'pickup') { const tx = pick(PG_PICKUP[type]), m = pgMsg(R, tx); if (/\?$/.test(tx)) { m.ask = true; if (Screens.current === 'screen-phone' && Phone.app === 'pegaai') Phone.render(); } } }, rnd(2500, 5000)); // pergunta do passageiro libera mais uma resposta
@@ -120,7 +120,7 @@ function rideHit(R) {
 }
 function rideFinish(R) {
   if (R.pick && player) Embarque.sai(Embarque.esperando(R), R.dest.x, R.dest.y); // sai pela porta e anda para a calçada
-  const late = R.tmax ? R.t > R.tmax : R.t > R.len / 120 + 40;
+  const late = R.tmax ? R.t > R.tmax : R.t > R.len / (120 * AJUSTE.motor.velocidade) + 40;
   let s = 5;
   if (R.type === 'aero') s -= R.hits + (late ? 3 : 0);
   else if (R.type === 'mudanca') s -= Math.round(R.hits * 1.5) + (late ? 1 : 0);

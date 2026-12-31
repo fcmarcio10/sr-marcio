@@ -59,7 +59,7 @@ function genJob(type) {
   }
   const len = routeLen(pickPt, dest) + routeLen(P, pickPt) * 0.3;
   const reward = Math.round((90 + len * 0.08) * J.mult / 5) * 5;
-  return { type, item: pick(J.items), pick: pickPt, dest, len, reward, par: len / 190 + 35, fragile: !!J.fragile, hot: false, jobName: J.name, color: pick(CAR_COLORS) };
+  return { type, item: pick(J.items), pick: pickPt, dest, len, reward, par: len / (190 * AJUSTE.motor.velocidade) + 35, fragile: !!J.fragile, hot: false, jobName: J.name, color: pick(CAR_COLORS) };
 }
 function startJob(job) {
   Act.delivery = Object.assign({}, job, { t: 0, hits: 0, stage: 'pickup', shop: { name: job.pick.name } });
@@ -387,7 +387,7 @@ const ACHIEVEMENTS_ALL = [
   { id: 'racha5', name: 'Lenda da madrugada', desc: 'Ganhe 5 rachas.', goal: 5, val: () => Profile.rachaWins || 0, prize: 500 },
   { id: 'km10', name: 'Pé na estrada', desc: 'Rode 10 km por São Gambiarra.', goal: 10, val: kmRodados, prize: 100, unit: ' km' },
   { id: 'km100', name: 'Rodou a cidade inteira', desc: 'Rode 100 km.', goal: 100, val: kmRodados, prize: 600, unit: ' km' },
-  { id: 'veloz', name: 'Radar nem viu', desc: 'Passe dos 180 km/h.', goal: 180, val: () => Profile.topSpeed || 0, prize: 150, unit: ' km/h' },
+  { id: 'veloz', name: 'Radar nem viu', desc: 'Passe dos ' + META_VEL(180) + ' km/h.', goal: META_VEL(180), val: () => Profile.topSpeed || 0, prize: 150, unit: ' km/h' },
   { id: 'drift', name: 'Rei do drift', desc: 'Derrape de lado por 20 segundos no total.', goal: 20, val: () => Profile.driftT || 0, prize: 200, unit: ' s' },
   { id: 'vaga', name: 'Baliza perfeita', desc: 'Estacione em 3 vagas marcadas.', goal: 3, val: () => Object.keys(Profile.parks || {}).length, prize: 150 },
   { id: 'colecao', name: 'Colecionador', desc: 'Tenha 4 veículos na garagem.', goal: 4, val: () => Object.keys(Profile.owned || {}).length, prize: 300 },

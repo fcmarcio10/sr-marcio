@@ -188,7 +188,7 @@ function deliveryOffer(shop) {
   const cargo = player ? (player.car.cargo || 1) : 1;
   const fragile = FRAGILE.test(item), hot = HOT.test(item);
   const reward = Math.round((70 + len * 0.075) * cargo * (fragile ? 1.15 : 1) / 5) * 5;
-  off = { shop, item, dest: { x: dest.x, y: dest.y, name: dest.name }, len, par: len / 230 + 22, reward, fragile, hot, made: Game.time };
+  off = { shop, item, dest: { x: dest.x, y: dest.y, name: dest.name }, len, par: len / (230 * AJUSTE.motor.velocidade) + 22, reward, fragile, hot, made: Game.time };
   Act.offers.set(shop.id, off);
   return off;
 }

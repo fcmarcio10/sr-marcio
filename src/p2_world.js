@@ -1737,7 +1737,7 @@ function buildDepots() {
 function buildRachas() {
   const R = (id, name, rival, rt, bet, pts) => {
     let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    World.rachas.push({ id, name, rival, bet, start: pts[0], pts: pts.slice(1), all: pts, len, rivalTime: len / rt, a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]), racha: true });
+    World.rachas.push({ id, name, rival, bet, start: pts[0], pts: pts.slice(1), all: pts, len, rivalTime: len / (rt * AJUSTE.motor.velocidade), a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]), racha: true });
   };
   const hy = HWY_Y + RT.highway.lanes[0], cy = 7500 + RT.avenue.lanes[0], ay = 1500 + RT.avenue.lanes[0];
   R('arrancada', 'Arrancada na BR-101', 'Zé do Canecão', 330, 300, [[1500, hy], [3900, hy]]);
@@ -1781,7 +1781,7 @@ function buildActivitiesData() {
   const R = (id, name, desc, pts) => {
     let len = 0;
     for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    World.races.push({ id, name, desc, start: pts[0], pts: pts.slice(1), len, gold: len / 270, silver: len / 220, bronze: len / 170, a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) });
+    World.races.push({ id, name, desc, start: pts[0], pts: pts.slice(1), len, gold: len / (270 * AJUSTE.motor.velocidade), silver: len / (220 * AJUSTE.motor.velocidade), bronze: len / (170 * AJUSTE.motor.velocidade), a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) });
   };
   R('centro', 'Volta no Centrão', 'Ruas apertadas, semáforos e esquinas do Centro.', [[1720, 2080 + 19], [2700, 2099], [2719, 880], [850, 861], [831, 2080], [1450, 2099], [2081, 2099]]);
   R('fazenda', 'Rali da Vaca Atolada', 'Terra, poeira e curvas entre o cafezal e a fazenda.', [[6319, 2300], [6319, 3880], [7500, 3895], [7515, 1500], [8700, 1519], [8719, 3880], [8719, 4900]]);

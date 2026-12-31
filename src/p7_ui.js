@@ -191,7 +191,7 @@ function carTags(c) {
   if (c.job) t.push(['Trabalho: ' + JOB_TXT[c.job], 'y']);
   if (c.cargo) t.push(['Entregas +' + Math.round((c.cargo - 1) * 100) + '%', 'y']);
   if (c.offroad) t.push(['Bom na terra', 'g']);
-  if (c.max >= 560) t.push(['Muito rápido', 'r']); else if (c.max >= 500) t.push(['Rápido', 'r']);
+  if (c.max >= 560 * AJUSTE.motor.velocidade) t.push(['Muito rápido', 'r']); else if (c.max >= 500 * AJUSTE.motor.velocidade) t.push(['Rápido', 'r']);
   if (c.fuel <= 0.9) t.push(['Econômico', 'g']); else if (c.fuel >= 1.6) t.push(['Bebe muito', 'r']);
   if (VMODELS[c.model].kind === 'truck') t.push(['Não faz PegaAí', 'n']);
   return t;
@@ -234,7 +234,7 @@ const Garage = {
   perfHTML(sel, owned) {
     const cur = owned ? carStats(sel.id) : { max: sel.max, acc: sel.acc, brk: sel.brk, grip: sel.grip, steer: sel.steer };
     const word = (f) => f < 0.35 ? 'fraca' : f < 0.55 ? 'média' : f < 0.75 ? 'boa' : 'ótima';
-    const rows = [['Velocidade máxima', sel.max, cur.max, 720, Math.round(cur.max * 0.3) + ' km/h'], ['Aceleração', sel.acc, cur.acc, 230], ['Freio', sel.brk, cur.brk, 520], ['Direção', sel.steer * sel.grip, cur.steer * cur.grip, 1.45]];
+    const rows = [['Velocidade máxima', sel.max, cur.max, 720 * AJUSTE.motor.velocidade, Math.round(cur.max * 0.3) + ' km/h'], ['Aceleração', sel.acc, cur.acc, 230], ['Freio', sel.brk, cur.brk, 520], ['Direção', sel.steer * sel.grip, cur.steer * cur.grip, 1.45]];
     let h = '<div class="side-title">COMO ELE ANDA</div><div id="garage-stats">' + rows.map(([n, b, c, mx, lab]) => {
       const pb = clamp(b / mx, 0, 1) * 100, pc = clamp(c / mx, 0, 1) * 100;
       return `<div class="stat"><div class="st-top"><span>${n}</span><span>${lab || word(pc / 100)}</span></div><div class="st-bar"><i class="up" style="width:${pc}%"></i><i style="width:${pb}%"></i></div></div>`;

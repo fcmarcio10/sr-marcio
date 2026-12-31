@@ -12,7 +12,7 @@ const DESAFIOS = [
   { id: 'km10', txt: 'Rode 10 km pela cidade', alvo: 10, premio: 350, tipo: 'km', un: 'km' },
   { id: 'br5', txt: 'Rode 5 km na rodovia', alvo: 5, premio: 400, tipo: 'kmBR', un: 'km' },
   { id: 'semBater', txt: 'Rode 4 km sem bater em nada', alvo: 4, premio: 600, tipo: 'semBater', un: 'km' },
-  { id: 'veloz', txt: 'Chegue a 150 km/h', alvo: 1, premio: 300, tipo: 'veloz' },
+  { id: 'veloz', txt: 'Chegue a ' + META_VEL(150) + ' km/h', alvo: 1, premio: 300, tipo: 'veloz' },
   { id: 'drift', txt: 'Derrape de lado por 8 segundos', alvo: 8, premio: 450, tipo: 'drift', un: 's' },
   { id: 'ajuda1', txt: 'Ajude alguém num pedido de ajuda', alvo: 1, premio: 500, tipo: 'ajuda', trava: 'eventos' },
   { id: 'percurso1', txt: 'Termine um percurso cronometrado', alvo: 1, premio: 450, tipo: 'percurso', trava: 'percursos' },
@@ -72,7 +72,7 @@ Desafios.update = function (dt) {
     if (regionKeyAt(player.x, player.y) === 'rodovia') this.conta('kmBR', dk);
     this.conta('semBater', dk);
   }
-  if (kmh >= 150) this.conta('veloz', 1, true);
+  if (kmh >= META_VEL(150)) this.conta('veloz', 1, true);
   if (player.slip > 0.5 && kmh > 35) this.conta('drift', dt);
   this.conta('ganho', Math.max(0, (Profile.earned || 0) - (D.ganho0 === undefined ? (D.ganho0 = Profile.earned || 0) : D.ganho0)), true);
 };

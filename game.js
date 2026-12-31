@@ -37,11 +37,14 @@ const AJUSTE = {
     chiado: 150,           // escorregão que faz o pneu cantar no máximo (maior = canta menos)
     inclina: 1050,         // inclinação da carroceria na curva (menor = inclina mais)
   },
-  // 4) motor, marchas e freio (a velocidade máxima de cada carro não muda)
+  // 4) motor, marchas e freio
   motor: {
+    velocidade: 0.75,                       // velocidade máxima de TODOS os carros (1 = original; 0.75 = 25% menor, pedido do dono).
+                                            // prazos, tempos de ouro/racha e metas de velocidade acompanham sozinhos
+    limites: [0, 0.25, 0.47, 0.68, 0.87, 1.05], // até onde vai cada marcha (parte da velocidade máxima)
     marchas: true,                          // false = força igual em todas as marchas (como era antes)
     forca: [1.42, 1.2, 1.12, 1.11, 1.05],  // força da 1ª à 5ª: arranca forte e vai ficando mais comprida
-    geral: 1.0,                             // força do motor em tudo (acerta o tempo de 0 a 100)
+    geral: 0.55,                            // força do motor em tudo (menor = marchas mais demoradas)
     curva: 0.22,                            // dentro da marcha: enche no meio do giro e perde o fôlego no fim (0 = sempre igual)
     troca: 0.15,                            // segundos sem força na troca de marcha
     acelerador: 7,                          // rapidez com que a força entra ao pisar (maior = na hora)
@@ -51,6 +54,25 @@ const AJUSTE = {
     freioForca: 1.12,                       // força do freio cheio (compensa o começo macio)
     mergulho: 340,                          // carroceria abaixa na freada e senta na arrancada (menor = mexe mais)
     mergulhoPx: 2.4,                        // o quanto a carroceria anda sobre as rodas
+  },
+  // 5) freio de mão com drift: puxou virando, a traseira solta; segurando o volante e o acelerador o carro fica de lado.
+  //    Em linha reta o freio de mão só freia, como sempre.
+  drift: {
+    ligado: true,      // false = como era antes (gira e para)
+    minimo: 70,        // velocidade mínima para começar (70 = 21 km/h)
+    entra: 9,          // rapidez com que a traseira solta
+    sai: 2.6,          // rapidez com que o pneu volta a segurar
+    angulo: 40,        // graus de lado segurando o volante para dentro e acelerando
+    anguloFreio: 58,   // graus de lado com o freio de mão ainda puxado
+    anguloSolto: 6,    // graus com o volante solto (o carro vai endireitando)
+    controle: 3.2,     // rapidez com que o carro busca esse ângulo (menor = mais solto)
+    curva: 2.9,        // o quanto o carro faz a curva de lado (maior = curva mais fechada)
+    perda: 0.45,       // velocidade perdida escorregando (0 = nada, 1 = como era antes)
+    freia: 85,         // o quanto o freio de mão segura durante o drift (em linha reta é 260)
+    motor: 0.95,       // força do motor que vai para o chão com o pneu escorregando (o drift não vira atalho)
+    porCarro: 9,       // graus a mais nos carros fortes e a menos nos fracos
+    porVelocidade: [1.15, 0.82], // ângulo devagar e a 130 km/h ou mais
+    contraVolante: 0.8,// rodas da frente viram para o lado do escorregão (só visual)
   },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
@@ -65,6 +87,8 @@ Pancada.ritmo = function (dt) {
   return 1;
 };
 Pancada.camera = function (dx, dy, forca) { const d = Math.hypot(dx, dy) || 1; Cam.kx = (Cam.kx || 0) + dx / d * forca; Cam.ky = (Cam.ky || 0) + dy / d * forca; };
+// metas de velocidade (desafio e conquista) acompanham a velocidade dos carros, de 5 em 5 km/h
+const META_VEL = (v) => Math.floor(v * AJUSTE.motor.velocidade / 5) * 5;
 /* =====================================================================
    BR NIGHT DRIVE
    Jogo de exploração noturna top-down 2.5D — HTML5 Canvas + JS puro
@@ -2511,7 +2535,7 @@ function buildDepots() {
 function buildRachas() {
   const R = (id, name, rival, rt, bet, pts) => {
     let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    World.rachas.push({ id, name, rival, bet, start: pts[0], pts: pts.slice(1), all: pts, len, rivalTime: len / rt, a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]), racha: true });
+    World.rachas.push({ id, name, rival, bet, start: pts[0], pts: pts.slice(1), all: pts, len, rivalTime: len / (rt * AJUSTE.motor.velocidade), a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]), racha: true });
   };
   const hy = HWY_Y + RT.highway.lanes[0], cy = 7500 + RT.avenue.lanes[0], ay = 1500 + RT.avenue.lanes[0];
   R('arrancada', 'Arrancada na BR-101', 'Zé do Canecão', 330, 300, [[1500, hy], [3900, hy]]);
@@ -2555,7 +2579,7 @@ function buildActivitiesData() {
   const R = (id, name, desc, pts) => {
     let len = 0;
     for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    World.races.push({ id, name, desc, start: pts[0], pts: pts.slice(1), len, gold: len / 270, silver: len / 220, bronze: len / 170, a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) });
+    World.races.push({ id, name, desc, start: pts[0], pts: pts.slice(1), len, gold: len / (270 * AJUSTE.motor.velocidade), silver: len / (220 * AJUSTE.motor.velocidade), bronze: len / (170 * AJUSTE.motor.velocidade), a0: Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) });
   };
   R('centro', 'Volta no Centrão', 'Ruas apertadas, semáforos e esquinas do Centro.', [[1720, 2080 + 19], [2700, 2099], [2719, 880], [850, 861], [831, 2080], [1450, 2099], [2081, 2099]]);
   R('fazenda', 'Rali da Vaca Atolada', 'Terra, poeira e curvas entre o cafezal e a fazenda.', [[6319, 2300], [6319, 3880], [7500, 3895], [7515, 1500], [8700, 1519], [8719, 3880], [8719, 4900]]);
@@ -4566,6 +4590,7 @@ const CARS = [
   { id: 'camarote', name: 'Camarote SS V8', model: 'esportivo', brand: 'chevrole', price: 52000, max: 645, acc: 198, brk: 420, steer: 1.02, grip: 1.1, pitch: 0.72, cyl: 8, fuel: 1.7, desc: 'Esportivo americano de oito cilindros. Ronco de oito cilindros e arrancada forte. O mais caro de encher o tanque.' },
   { id: 'brasa', name: 'Opalha 6C', model: 'muscle', price: 35000, max: 632, acc: 196, brk: 385, steer: 0.95, grip: 0.98, pitch: 0.78, cyl: 6, fuel: 1.4, desc: 'O sedã clássico de seis canecos, para-choques cromados e teto de vinil. Ronco grave e força de sobra.' },
 ];
+for (const c of CARS) c.max = Math.round(c.max * AJUSTE.motor.velocidade); // vale na direção, na garagem e nas fichas
 const PALETTE = ['#c0392b', '#e8e8e8', '#1f2a44', '#2e86de', '#f1c40f', '#27ae60', '#16181d', '#8e9aa6', '#e67e22', '#7d3c98', '#6d4c3a', '#ff6fa5'];
 const UPGRADES = [
   { id: 'motor', name: 'Motor', desc: 'Aceleração +10%/nível', base: [350, 800, 1600] },
@@ -4606,8 +4631,7 @@ function carStats(id) {
 
 let player = null;
 const _cq = [];
-// limite de cada marcha (parte da velocidade máxima do carro)
-const MARCHAS = [0, 0.18, 0.36, 0.55, 0.76, 1.05];
+const MARCHAS = AJUSTE.motor.limites; // limite de cada marcha (parte da velocidade máxima do carro)
 class Player {
   constructor(id) {
     this.x = 0; this.y = 0; this.a = 0; this.vx = 0; this.vy = 0; this.px = 0; this.py = 0;
@@ -4619,7 +4643,7 @@ class Player {
   setCar(id) { this.car = carById(id); this.m = VMODELS[this.car.model]; this.recalc(); }
   recalc() { this.st = carStats(this.car.id); if (typeof Cheats !== 'undefined' && Cheats.turbo) this.st = Object.assign({}, this.st, { max: this.st.max * 1.5, acc: this.st.acc * 1.6, brk: this.st.brk * 1.3 }); this.color = carCfg(this.car.id).color; }
   get speed() { return Math.hypot(this.vx, this.vy); }
-  place(x, y, a) { this.x = this.px = x; this.y = this.py = y; this.a = a; this.vx = this.vy = 0; this.steer = 0; this.spin = 0; this.yawR = this.yawV = 0; this.tonto = 0; this.gearAnt = 1; this.trocaT = 0; this.lastRear = null; }
+  place(x, y, a) { this.x = this.px = x; this.y = this.py = y; this.a = a; this.vx = this.vy = 0; this.steer = 0; this.spin = 0; this.yawR = this.yawV = 0; this.tonto = 0; this.gearAnt = 1; this.trocaT = 0; this.dr = 0; this.lastRear = null; }
   // posição das 4 rodas: traseira esq., traseira dir., dianteira esq., dianteira dir. (lista reaproveitada)
   rodas() {
     const c = Math.cos(this.a), s = Math.sin(this.a), L = this.m.L * 0.3, ox = -s * (this.m.W / 2 - 3), oy = c * (this.m.W / 2 - 3), W = this._rodas || (this._rodas = new Float32Array(8));
@@ -4659,6 +4683,7 @@ class Player {
       const lo = MARCHAS[mg], hi = MARCHAS[mg + 1], q = clamp((vf / Math.max(1, st.max) - lo) / (hi - lo), 0, 1);
       acM = acc * MT.geral * MT.forca[mg] * (1 + MT.curva * (Math.sin(Math.PI * (0.15 + q * 0.8)) - 0.68)) * (this.trocaT > 0 ? 0.08 : 1) * this.pe;
     }
+    if (this.dr > 0) acM *= lerp(1, AJUSTE.drift.motor, this.dr);
     this.braking = false;
     // arrancada: pneu patina ao sair forte com o carro parado
     if (inp.thr && !this.prevThr && !inp.brk && Math.abs(vf) < 60 && (surf.grip > 0.75 || mudS > 0.3)) this.launchT = 0.5 + st.acc / 650 + mudS * 0.7;
@@ -4674,7 +4699,18 @@ class Player {
       const eb = (38 + Math.abs(vf) * 0.22) * (vf > 0 ? MT.motorSegura[mg] : 1) * dt; // freio-motor: segura mais nas marchas baixas
       vf = Math.abs(vf) <= eb ? 0 : vf - Math.sign(vf) * eb;
     }
-    if (inp.hb) { const hb = 260 * dt; vf = Math.abs(vf) <= hb ? 0 : vf - Math.sign(vf) * hb; }
+    // drift: nariz para dentro da curva em relação ao caminho do carro (graus em radianos; o sinal é o lado)
+    const DR = AJUSTE.drift, ang0 = vf > 0 ? -Math.atan2(vl, vf) : 0, rapido = Math.hypot(vf, vl);
+    {
+      const dentro = inp.steer * (Math.abs(ang0) > 0.1 ? Math.sign(ang0) : Math.sign(inp.steer)); // 1 = virando para dentro, -1 = contra
+      const comeca = inp.hb && vf > 0 && rapido > DR.minimo && (Math.abs(inp.steer) > 0.2 || Math.abs(ang0) > 0.17);
+      const segue = this.dr > 0 && inp.thr && !inp.brk && dentro > 0.2 && Math.abs(ang0) > 0.12 && rapido > DR.minimo * 0.8;
+      if (!DR.ligado || vf <= 0) this.dr = 0;
+      else if (comeca || segue) this.dr = Math.min(1, (this.dr || 0) + DR.entra * dt);
+      else this.dr = Math.max(0, (this.dr || 0) - DR.sai * dt);
+      this.drDentro = dentro;
+    }
+    if (inp.hb) { const hb = lerp(260, DR.freia, this.dr) * dt; vf = Math.abs(vf) <= hb ? 0 : vf - Math.sign(vf) * hb; }
     vf -= vf * drag * dt;
     if (vf > maxS) vf -= (vf - maxS) * Math.min(1, 3 * dt);
     this.vf = vf;
@@ -4694,8 +4730,17 @@ class Player {
     const dStart = 210 - 140 * mudS, dRange = 250 - 120 * mudS;
     const drift = vf > 0 ? clamp((vf - dStart) / dRange, 0, 1) * clamp(frac * (1.5 + mudS) - 0.45, 0, 1) * (this.car.offroad ? 0.7 : 1) : 0;
     this.drift = lerp(this.drift || 0, drift, 1 - Math.exp(-6 * dt));
-    if (inp.hb && Math.abs(vf) > 40) yaw *= 1.28;
+    if (inp.hb && Math.abs(vf) > 40) yaw *= 1 + 0.28 * (1 - this.dr);
     yaw *= 1 + 0.22 * this.drift;
+    // no drift o carro busca um ângulo: segura de lado sem rodar, e o volante solto ou contra endireita
+    let gd = 0;
+    if (this.dr > 0) {
+      gd = DR.curva * lerp(1, gripS, 0.5);
+      const alvo = this.drDentro > 0 ? lerp(DR.anguloSolto, ((inp.hb ? DR.anguloFreio : DR.angulo) + clamp((st.acc / 130 - 1) * 1.6, -1, 1) * DR.porCarro) * vk(DR.porVelocidade), Math.min(1, this.drDentro)) : lerp(DR.anguloSolto, -4, Math.min(1, -this.drDentro));
+      const la = Math.abs(ang0) > 0.1 ? Math.sign(ang0) : Math.sign(inp.steer);
+      const yd = clamp(gd * Math.sin(ang0) * Math.cos(ang0) + DR.controle * (la * alvo / 57.3 - ang0), -3.4, 3.4);
+      yaw = lerp(yaw, yd, this.dr);
+    }
     // inércia: o giro do carro persegue o volante como uma mola pesada (começa macio e, ao soltar, a traseira ainda assenta)
     if (AD.inercia && Math.abs(vf) > 12) {
       const w = vk(AD.resposta), fk = clamp((Math.abs(vf) - 12) / 40, 0, 1);
@@ -4704,11 +4749,16 @@ class Player {
       yaw = lerp(yaw, this.yawR, fk); // quase parado: segue o volante direto
     } else { this.yawR = yaw; this.yawV = 0; }
     this.yaw = yaw;
-    const g = (inp.hb ? 3.4 : vk(AD.aderencia) * (1 - 0.64 * this.drift)) * st.grip * gripS * (1 - 0.55 * mudS);
+    let g = (inp.hb ? 3.4 : vk(AD.aderencia) * (1 - 0.64 * this.drift)) * st.grip * gripS * (1 - 0.55 * mudS);
     // no barro o carro dá umas escorregadas de lado sozinho
     if (mudS > 0.2 && Math.abs(vf) > 40) { this.mudWob = (this.mudWob || 0) + (rnd(-1, 1) * 3 - (this.mudWob || 0) * 1.5) * dt; vl += this.mudWob * mudS * Math.min(1, Math.abs(vf) / 250) * 60 * dt; }
     if (this.drift > 0.05) vl += Math.sign(yaw) * this.drift * Math.abs(vf) * 0.55 * dt;
-    vl *= Math.exp(-g * dt);
+    if (this.dr > 0) { // de lado: o pneu desvia o caminho do carro em vez de só comer velocidade
+      g = lerp(g, gd, this.dr);
+      const v2 = vf * vf + vl * vl, l2 = vl * Math.exp(-g * dt), q = Math.sqrt(Math.max(0, v2 - l2 * l2));
+      vf = lerp(q, vf, lerp(1, DR.perda, this.dr)); vl = l2; this.vf = vf;
+    } else vl *= Math.exp(-g * dt);
+    this.steerV = this.steer + (this.dr > 0 ? clamp(Math.atan2(vl, Math.max(1, vf)), -0.6, 0.6) * DR.contraVolante * this.dr : 0); // rodas da frente contra o escorregão (visual)
     this.slip = clamp(Math.abs(vl) / AD.chiado + (this.braking && Math.abs(vf) > 200 ? 0.35 : 0) + (inp.hb && Math.abs(vf) > 70 ? 0.45 : 0) + this.drift * 0.4 + (this.launchT > 0 ? 0.9 : 0), 0, 1.2);
     this.vx = c * vf - s * vl; this.vy = s * vf + c * vl;
     this.a += (yaw + this.spin) * dt;
@@ -6508,7 +6558,7 @@ function deliveryOffer(shop) {
   const cargo = player ? (player.car.cargo || 1) : 1;
   const fragile = FRAGILE.test(item), hot = HOT.test(item);
   const reward = Math.round((70 + len * 0.075) * cargo * (fragile ? 1.15 : 1) / 5) * 5;
-  off = { shop, item, dest: { x: dest.x, y: dest.y, name: dest.name }, len, par: len / 230 + 22, reward, fragile, hot, made: Game.time };
+  off = { shop, item, dest: { x: dest.x, y: dest.y, name: dest.name }, len, par: len / (230 * AJUSTE.motor.velocidade) + 22, reward, fragile, hot, made: Game.time };
   Act.offers.set(shop.id, off);
   return off;
 }
@@ -7122,7 +7172,7 @@ function genJob(type) {
   }
   const len = routeLen(pickPt, dest) + routeLen(P, pickPt) * 0.3;
   const reward = Math.round((90 + len * 0.08) * J.mult / 5) * 5;
-  return { type, item: pick(J.items), pick: pickPt, dest, len, reward, par: len / 190 + 35, fragile: !!J.fragile, hot: false, jobName: J.name, color: pick(CAR_COLORS) };
+  return { type, item: pick(J.items), pick: pickPt, dest, len, reward, par: len / (190 * AJUSTE.motor.velocidade) + 35, fragile: !!J.fragile, hot: false, jobName: J.name, color: pick(CAR_COLORS) };
 }
 function startJob(job) {
   Act.delivery = Object.assign({}, job, { t: 0, hits: 0, stage: 'pickup', shop: { name: job.pick.name } });
@@ -7450,7 +7500,7 @@ const ACHIEVEMENTS_ALL = [
   { id: 'racha5', name: 'Lenda da madrugada', desc: 'Ganhe 5 rachas.', goal: 5, val: () => Profile.rachaWins || 0, prize: 500 },
   { id: 'km10', name: 'Pé na estrada', desc: 'Rode 10 km por São Gambiarra.', goal: 10, val: kmRodados, prize: 100, unit: ' km' },
   { id: 'km100', name: 'Rodou a cidade inteira', desc: 'Rode 100 km.', goal: 100, val: kmRodados, prize: 600, unit: ' km' },
-  { id: 'veloz', name: 'Radar nem viu', desc: 'Passe dos 180 km/h.', goal: 180, val: () => Profile.topSpeed || 0, prize: 150, unit: ' km/h' },
+  { id: 'veloz', name: 'Radar nem viu', desc: 'Passe dos ' + META_VEL(180) + ' km/h.', goal: META_VEL(180), val: () => Profile.topSpeed || 0, prize: 150, unit: ' km/h' },
   { id: 'drift', name: 'Rei do drift', desc: 'Derrape de lado por 20 segundos no total.', goal: 20, val: () => Profile.driftT || 0, prize: 200, unit: ' s' },
   { id: 'vaga', name: 'Baliza perfeita', desc: 'Estacione em 3 vagas marcadas.', goal: 3, val: () => Object.keys(Profile.parks || {}).length, prize: 150 },
   { id: 'colecao', name: 'Colecionador', desc: 'Tenha 4 veículos na garagem.', goal: 4, val: () => Object.keys(Profile.owned || {}).length, prize: 300 },
@@ -8295,7 +8345,7 @@ function evNoivo(E, dt, prompt, busy, busyMsg) {
     if (Math.hypot(E.pick.x - p.x, E.pick.y - p.y) < 85) prompt('Levar o noivo ' + E.nome + ' até a ' + E.dest.name.split(' (')[0], () => {
       if (busy) return busyMsg();
       const len = routeLen(E.pick, E.dest);
-      E.stage = 'drive'; E.tmax = len / 215 + 22; E.left = E.tmax; E.target = E.dest; E.len = len; Act.gpsT = 0;
+      E.stage = 'drive'; E.tmax = len / (215 * AJUSTE.motor.velocidade) + 22; E.left = E.tmax; E.target = E.dest; E.len = len; Act.gpsT = 0;
       Embarque.entra(E.npc, E.npc.x, E.npc.y); E.npc = null; AudioSys.thud();
       evSay(E.nome, '"Me leva na ' + E.dest.name + '! A ' + E.noiva + ' já tá no altar, rápido!"');
     });
@@ -10730,7 +10780,7 @@ function render() {
   // (o caminhão do Seu Zé agora é desenhado junto com o trânsito: é um carro do trânsito com rota)
   if (Game.state === 'menu') MenuCar.desenha(ctx, view);
   if (player && Game.state !== 'menu') {
-    drawVehicle(ctx, player.m, player.color, player.x, player.y, player.a, { steer: player.steer * 1.4, roll: player.roll, lean: player.lean, pitch: player.pitch, brake: player.braking || key.hb(), rev: player.rev, dirt: Profile.dirt, damage: Profile.damage, cargo: !!Act.delivery || !!(Act.ride && Act.ride.type === 'mudanca' && Act.ride.stage === 'drive'), zones: Profile.zones, tow: player.car.job === 'guincho' && Act.delivery && Act.delivery.stage === 'deliver', towColor: Act.delivery && Act.delivery.color, boxText: player.car.job === 'bau' ? 'LEVA-E-TRAZ' : null, kit: carKit(player.car.id) });
+    drawVehicle(ctx, player.m, player.color, player.x, player.y, player.a, { steer: (player.steerV === undefined ? player.steer : player.steerV) * 1.4, roll: player.roll, lean: player.lean, pitch: player.pitch, brake: player.braking || key.hb(), rev: player.rev, dirt: Profile.dirt, damage: Profile.damage, cargo: !!Act.delivery || !!(Act.ride && Act.ride.type === 'mudanca' && Act.ride.stage === 'drive'), zones: Profile.zones, tow: player.car.job === 'guincho' && Act.delivery && Act.delivery.stage === 'deliver', towColor: Act.delivery && Act.delivery.color, boxText: player.car.job === 'bau' ? 'LEVA-E-TRAZ' : null, kit: carKit(player.car.id) });
   }
   if (player && Game.state !== 'menu') {
     const D = Act.delivery;
@@ -11347,7 +11397,7 @@ function newRideRequest() {
   const len = routeLen(pk, ds);
   const pc = naCalcada(pk.x, pk.y); // o passageiro espera na calçada (ou no acostamento, na roça), nunca no meio da pista
   const R = { type, name: type === 'vip' ? pick(VIPS) : pick(PASSAGEIROS), pick: { x: pc.x, y: pc.y, name: pk.name }, dest: { x: ds.x, y: ds.y, name: ds.name }, len, fare: Math.round((8 + len * 0.048) * T.mult), stage: 'pickup', hits: 0, t: 0, seed: rnd(), broke: [] };
-  if (type === 'aero' || type === 'vip') R.tmax = len / (type === 'aero' ? 235 : 210) + (type === 'aero' ? 28 : 35);
+  if (type === 'aero' || type === 'vip') R.tmax = len / ((type === 'aero' ? 235 : 210) * AJUSTE.motor.velocidade) + (type === 'aero' ? 28 : 35);
   R.rid = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
   Act.ride = R; Act.gpsT = 0;
   setTimeout(() => { if (Act.ride === R && R.stage === 'pickup') { const tx = pick(PG_PICKUP[type]), m = pgMsg(R, tx); if (/\?$/.test(tx)) { m.ask = true; if (Screens.current === 'screen-phone' && Phone.app === 'pegaai') Phone.render(); } } }, rnd(2500, 5000)); // pergunta do passageiro libera mais uma resposta
@@ -11381,7 +11431,7 @@ function rideHit(R) {
 }
 function rideFinish(R) {
   if (R.pick && player) Embarque.sai(Embarque.esperando(R), R.dest.x, R.dest.y); // sai pela porta e anda para a calçada
-  const late = R.tmax ? R.t > R.tmax : R.t > R.len / 120 + 40;
+  const late = R.tmax ? R.t > R.tmax : R.t > R.len / (120 * AJUSTE.motor.velocidade) + 40;
   let s = 5;
   if (R.type === 'aero') s -= R.hits + (late ? 3 : 0);
   else if (R.type === 'mudanca') s -= Math.round(R.hits * 1.5) + (late ? 1 : 0);
@@ -12567,7 +12617,7 @@ function carTags(c) {
   if (c.job) t.push(['Trabalho: ' + JOB_TXT[c.job], 'y']);
   if (c.cargo) t.push(['Entregas +' + Math.round((c.cargo - 1) * 100) + '%', 'y']);
   if (c.offroad) t.push(['Bom na terra', 'g']);
-  if (c.max >= 560) t.push(['Muito rápido', 'r']); else if (c.max >= 500) t.push(['Rápido', 'r']);
+  if (c.max >= 560 * AJUSTE.motor.velocidade) t.push(['Muito rápido', 'r']); else if (c.max >= 500 * AJUSTE.motor.velocidade) t.push(['Rápido', 'r']);
   if (c.fuel <= 0.9) t.push(['Econômico', 'g']); else if (c.fuel >= 1.6) t.push(['Bebe muito', 'r']);
   if (VMODELS[c.model].kind === 'truck') t.push(['Não faz PegaAí', 'n']);
   return t;
@@ -12610,7 +12660,7 @@ const Garage = {
   perfHTML(sel, owned) {
     const cur = owned ? carStats(sel.id) : { max: sel.max, acc: sel.acc, brk: sel.brk, grip: sel.grip, steer: sel.steer };
     const word = (f) => f < 0.35 ? 'fraca' : f < 0.55 ? 'média' : f < 0.75 ? 'boa' : 'ótima';
-    const rows = [['Velocidade máxima', sel.max, cur.max, 720, Math.round(cur.max * 0.3) + ' km/h'], ['Aceleração', sel.acc, cur.acc, 230], ['Freio', sel.brk, cur.brk, 520], ['Direção', sel.steer * sel.grip, cur.steer * cur.grip, 1.45]];
+    const rows = [['Velocidade máxima', sel.max, cur.max, 720 * AJUSTE.motor.velocidade, Math.round(cur.max * 0.3) + ' km/h'], ['Aceleração', sel.acc, cur.acc, 230], ['Freio', sel.brk, cur.brk, 520], ['Direção', sel.steer * sel.grip, cur.steer * cur.grip, 1.45]];
     let h = '<div class="side-title">COMO ELE ANDA</div><div id="garage-stats">' + rows.map(([n, b, c, mx, lab]) => {
       const pb = clamp(b / mx, 0, 1) * 100, pc = clamp(c / mx, 0, 1) * 100;
       return `<div class="stat"><div class="st-top"><span>${n}</span><span>${lab || word(pc / 100)}</span></div><div class="st-bar"><i class="up" style="width:${pc}%"></i><i style="width:${pb}%"></i></div></div>`;
@@ -13724,7 +13774,7 @@ const DESAFIOS = [
   { id: 'km10', txt: 'Rode 10 km pela cidade', alvo: 10, premio: 350, tipo: 'km', un: 'km' },
   { id: 'br5', txt: 'Rode 5 km na rodovia', alvo: 5, premio: 400, tipo: 'kmBR', un: 'km' },
   { id: 'semBater', txt: 'Rode 4 km sem bater em nada', alvo: 4, premio: 600, tipo: 'semBater', un: 'km' },
-  { id: 'veloz', txt: 'Chegue a 150 km/h', alvo: 1, premio: 300, tipo: 'veloz' },
+  { id: 'veloz', txt: 'Chegue a ' + META_VEL(150) + ' km/h', alvo: 1, premio: 300, tipo: 'veloz' },
   { id: 'drift', txt: 'Derrape de lado por 8 segundos', alvo: 8, premio: 450, tipo: 'drift', un: 's' },
   { id: 'ajuda1', txt: 'Ajude alguém num pedido de ajuda', alvo: 1, premio: 500, tipo: 'ajuda', trava: 'eventos' },
   { id: 'percurso1', txt: 'Termine um percurso cronometrado', alvo: 1, premio: 450, tipo: 'percurso', trava: 'percursos' },
@@ -13784,7 +13834,7 @@ Desafios.update = function (dt) {
     if (regionKeyAt(player.x, player.y) === 'rodovia') this.conta('kmBR', dk);
     this.conta('semBater', dk);
   }
-  if (kmh >= 150) this.conta('veloz', 1, true);
+  if (kmh >= META_VEL(150)) this.conta('veloz', 1, true);
   if (player.slip > 0.5 && kmh > 35) this.conta('drift', dt);
   this.conta('ganho', Math.max(0, (Profile.earned || 0) - (D.ganho0 === undefined ? (D.ganho0 = Profile.earned || 0) : D.ganho0)), true);
 };

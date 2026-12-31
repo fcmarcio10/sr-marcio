@@ -465,7 +465,7 @@ function evNoivo(E, dt, prompt, busy, busyMsg) {
     if (Math.hypot(E.pick.x - p.x, E.pick.y - p.y) < 85) prompt('Levar o noivo ' + E.nome + ' até a ' + E.dest.name.split(' (')[0], () => {
       if (busy) return busyMsg();
       const len = routeLen(E.pick, E.dest);
-      E.stage = 'drive'; E.tmax = len / 215 + 22; E.left = E.tmax; E.target = E.dest; E.len = len; Act.gpsT = 0;
+      E.stage = 'drive'; E.tmax = len / (215 * AJUSTE.motor.velocidade) + 22; E.left = E.tmax; E.target = E.dest; E.len = len; Act.gpsT = 0;
       Embarque.entra(E.npc, E.npc.x, E.npc.y); E.npc = null; AudioSys.thud();
       evSay(E.nome, '"Me leva na ' + E.dest.name + '! A ' + E.noiva + ' já tá no altar, rápido!"');
     });
