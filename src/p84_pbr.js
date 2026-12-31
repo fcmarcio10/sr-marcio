@@ -69,7 +69,9 @@ Pbr.carro = function (ctx, m, o, x, y, as) {
   if (!this.on() || m.kind === 'moto' || m.kind === 'tractor') return; const A = AJUSTE.pbr, fin = this.acab(o), limpo = (1 - clamp(o.dirt || 0, 0, 1) * 0.75) * (1 - clamp((o.damage || 0) / 100, 0, 1) * 0.45);
   if (o.noSq) { this.cola(ctx, m, fin, -2.2 - as, 0.75, 'branca', 0.8 * A.brilho * limpo); return; } // garagem: luz de vitrine
   const sol = typeof Dia === 'undefined' ? 0 : Dia.sol; if (sol < 0.05) return;
-  if (A.reflexo && altaQ()) {
+  if (o.parked) { /* carro estacionado é pintado no chão uma vez só: reflexo parado não faz sentido */ }
+  else if (Raio.cola(ctx, m, fin, x, y, as, sol * limpo, o.eu ? 2 : 3)) { /* raios refletidos: prédios, árvores e céu de verdade */ }
+  else if (A.reflexo && altaQ()) {
     const M = this.mapa(m), t = this.tela || (this.tela = makeCanvas(340, 100)), g = t.getContext('2d'), k = this.K; if (M.w <= 340 && M.h <= 100) {
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(this.espelho(m, fin), 0, 0); g.globalCompositeOperation = 'source-in';
       if (!this.ceuP) this.ceuP = g.createPattern(this.ceu(), 'repeat'); g.translate(M.w / 2, M.h / 2); g.scale(k, k); g.rotate(-as); g.scale(0.42, 0.42); g.translate(-x * 1.5, -y * 1.5); g.fillStyle = this.ceuP; g.fillRect(x * 1.5 - 400, y * 1.5 - 400, 800, 800);
@@ -88,6 +90,7 @@ Pbr.noite = function (ctx, view) {
     for (const l of q) { if (l.telhado || this.apagada(l)) continue; const d = Math.hypot(l.x - x, l.y - y), k = 1 - d / l.r; if (k > 0.04) L.push([l.i * k * 1.25 * (l.flick && Math.sin(Game.time * 23 + l.seed * 50) + Math.sin(Game.time * 7.3 + l.seed * 9) > 1.2 ? 0.25 : 1), l, d]); }
     L.sort((p, r) => r[0] - p[0]); const corte = L[max] ? L[max][0] : 0; // a luz que fica de fora desconta das outras: nenhuma aparece ou some de repente
     ctx.save(); ctx.translate(x, y); ctx.rotate(a); const fin = this.acab(o), limpo = 1 - clamp(o.dirt || 0, 0, 1) * 0.75;
+    ctx.globalCompositeOperation = 'lighter'; Raio.cola(ctx, m, fin, x, y, a, n * limpo * c * 0.55, max > 2 ? 2 : 3); ctx.globalCompositeOperation = 'source-over'; // janelas acesas e clarão da cidade na lataria
     for (const [f, l, d] of L.slice(0, max)) this.cola(ctx, m, fin, Math.atan2(l.y - y, l.x - x) - a, Math.atan((l.lamp ? 46 : 26) / Math.max(4, d)), l.col === 'sodium' || l.col === 'warm' ? 'quente' : 'branca', Math.min(1, (f - corte) * 1.7) * n * A.noite * limpo * c);
     ctx.restore();
   };

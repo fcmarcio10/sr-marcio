@@ -1235,6 +1235,7 @@ Weather.drawPuddles = function (ctx, view) {
     ctx.globalAlpha = k;
     ctx.fillStyle = p.mud ? 'rgba(52,34,20,0.75)' : 'rgba(16,22,32,0.7)';
     ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU); ctx.fill();
+    Ceu.poca(ctx, p, p.rx, p.ry, k); ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU); // céu refletido
     ctx.strokeStyle = p.mud ? 'rgba(120,90,60,0.5)' : 'rgba(150,170,200,0.35)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = 'rgba(210,225,245,0.18)'; ctx.beginPath(); ctx.ellipse(p.x - p.rx * 0.2 + Math.sin(T * 0.7 + p.ph) * p.rx * 0.18, p.y - p.ry * 0.25, p.rx * 0.45, p.ry * 0.25, 0, 0, TAU); ctx.fill();
     // gotas caindo na poça: anéis
@@ -1350,6 +1351,7 @@ function carLightsInfo(c, isPlayer) {
   const cy = c.y - vehLift(m) / SQ;
   return { ca, sa, fx: c.x + ca * hl, fy: cy + sa * hl / SQ, rx: c.x - ca * hl, ry: cy - sa * hl / SQ, nx: -sa * hw, ny: ca * hw / SQ };
 }
+let luzJa = false; // tela trocou de lugar de uma vez: as sombras dos postes saem todas neste quadro
 function lightPass(view, cx, cy) {
   const lw = lightCanvas.width, lh = lightCanvas.height;
   const zl = Cam.zoom * LS;
@@ -1381,20 +1383,20 @@ function lightPass(view, cx, cy) {
   const FACHO = MU ? luzSprite(CONE, NT.farol, 1) : CONE, VOLTA = MU ? luzSprite(LSPR, NT.farol, 1) : LSPR;
   lctx.setTransform(zl, 0, 0, zl * SQ, lw / 2 - cx * zl, lh / 2 - cy * zl * SQ);
   lightGrid.query(view.x0 - 260, view.y0 - 260, view.x1 + 260, view.y1 + 260, _lq);
-  const T = Game.time;
+  const T = Game.time, RT = MU && LF > 0.02 && Raio.on(); Raio.feitas = 0; Raio.limpa();
   for (const L of _lq) {
     let i = L.i;
     if (L.dieAt) { if (T > L.dieAt) continue; i *= Math.random() < 0.5 ? 0.1 : 1; }
     if (Dia.apaga && (L.lamp ? Dia.posteApagado(L.x * 7 + L.y * 13) : Dia.desligada(L.x * 7 + L.y * 13))) continue; // de manhã as luzes apagam uma a uma (e acendem de tardinha)
     if (L.flick) { const f = Math.sin(T * 23 + L.seed * 50) + Math.sin(T * 7.3 + L.seed * 9); i *= f > 1.2 ? 0.25 : 1; }
     lctx.globalAlpha = MU ? Math.min(1, i * NT.luz) * LF : i;
-    lctx.drawImage(MU ? luzSprite(LSPR, lightHex(L.col), NT.corDaLuz) : LSPR, L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+    lctx.drawImage((RT && Raio.lampada(L, lightHex(L.col), NT.corDaLuz, luzJa)) || (MU ? luzSprite(LSPR, lightHex(L.col), NT.corDaLuz) : LSPR), L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
   }
   const cone = (c, len, alpha) => {
-    const I = carLightsInfo(c);
-    lctx.save(); lctx.translate(I.fx, I.fy); lctx.rotate(c.a); lctx.globalAlpha = alpha * LF;
+    const I = carLightsInfo(c), P = LF > 0.02 ? Raio.farol(c, 0, I.fx, I.fy, c.a, len) : null; // raios: o facho para no que encontra
+    lctx.save(); if (P) lctx.clip(P); lctx.translate(I.fx, I.fy); lctx.rotate(c.a); lctx.globalAlpha = alpha * LF;
     lctx.drawImage(FACHO, -4, -len / 4, len, len / 2);
-    lctx.restore();
+    lctx.restore(); if (P) Raio.volta(lctx, P, LF * 0.8);
     lctx.globalAlpha = alpha * 0.6 * LF;
     lctx.drawImage(VOLTA, c.x - 34, c.y - 34, 68, 68);
   };
@@ -1407,16 +1409,19 @@ function lightPass(view, cx, cy) {
   for (const u of Police.units) { if (!inView(view, u.x, u.y, 400)) continue; cone(u, 280, 0.85); lctx.globalAlpha = 0.5; lctx.drawImage(LSPR, u.x - 120, u.y - 120, 240, 240); }
   if (player && Game.state !== 'menu') {
     // um facho saindo de cada farol, na posição real da lâmpada
-    const I = carLightsInfo(player), base = player.highBeam ? 520 : 360;
+    const I = carLightsInfo(player), base = player.highBeam ? 520 : 360, voltas = [];
     for (const s of [-1, 1]) {
       const k = playerLamp(s); if (k <= 0.01) continue;
       const len = base * (0.45 + 0.55 * k);
-      lctx.save(); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = Math.min(1, 0.72 * k * (MU ? NT.farolForca : 1)) * LF;
+      const P = LF > 0.02 ? Raio.farol(player, s, I.fx + I.nx * s, I.fy + I.ny * s, player.a + s * 0.03, len) : null; voltas.push([P, k]);
+      lctx.save(); if (P) lctx.clip(P); lctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); lctx.rotate(player.a + s * 0.03); lctx.globalAlpha = Math.min(1, 0.72 * k * (MU ? NT.farolForca : 1)) * LF;
       lctx.drawImage(FACHO, -2, -len * 0.21, len, len * 0.42);
       lctx.restore();
     }
+    for (const [P, k] of voltas) Raio.volta(lctx, P, k * LF * 0.7);
     lctx.globalAlpha = (CarLife.lightsOn() ? 0.22 : 0.1) + (carKit(player.car.id).neon ? 0.18 : 0); lctx.drawImage(LSPR, player.x - 105, player.y - 105, 210, 210); // brilho em volta do carro (60% mais fraco)
   }
+  if (MU) Raio.dinamica(lctx, view, LF); // freio, ré, seta e semáforo
   lctx.globalAlpha = 1;
   lctx.globalCompositeOperation = 'source-over';
   lctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1476,7 +1481,8 @@ function glowPass(view, cx, cy) {
   const cone = (c, len, a) => {
     const I = carLightsInfo(c);
     gctx.globalAlpha = a;
-    gctx.save(); gctx.translate(I.fx, I.fy); gctx.rotate(c.a);
+    const P = Cam.dark > 0.05 ? Raio.farol(c, 0, I.fx, I.fy, c.a, len) : null;
+    gctx.save(); if (P) gctx.clip(P); gctx.translate(I.fx, I.fy); gctx.rotate(c.a);
     gctx.drawImage(CONE, -4, -len / 4, len, len / 2);
     gctx.restore();
   };
@@ -1489,7 +1495,8 @@ function glowPass(view, cx, cy) {
     for (const s of [-1, 1]) {
       const k = playerLamp(s); if (k <= 0.01) continue;
       const len = base * (0.45 + 0.55 * k);
-      gctx.globalAlpha = 0.08 * k; gctx.save(); gctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); gctx.rotate(player.a + s * 0.03);
+      const P = Cam.dark > 0.05 ? Raio.farol(player, s, I.fx + I.nx * s, I.fy + I.ny * s, player.a + s * 0.03, len) : null;
+      gctx.globalAlpha = 0.08 * k; gctx.save(); if (P) gctx.clip(P); gctx.translate(I.fx + I.nx * s, I.fy + I.ny * s); gctx.rotate(player.a + s * 0.03);
       gctx.drawImage(CONE, -2, -len * 0.21, len, len * 0.42); gctx.restore();
     }
   }
@@ -1683,7 +1690,8 @@ function render() {
   ctx.setTransform(z, 0, 0, z * SQ, W / 2 - cx * z, Hh / 2 - cy * z * SQ);
   WS_BASE.ctx = ctx; WS_BASE.z = z; WS_BASE.zs = z * SQ; WS_BASE.tx = W / 2 - cx * z; WS_BASE.ty = Hh / 2 - cy * z * SQ; wsTrim();
   ctx.imageSmoothingEnabled = true;
-  drawGround(view, forceGround); forceGround = false;
+  Ceu.atualiza(); // céu HDR da hora
+  luzJa = forceGround; drawGround(view, forceGround); forceGround = false;
   Relevo.chao(ctx, view); // copa das plantações por cima do chão (paralaxe)
   bordaFora(ctx, view); // além da borda: mata e mar continuam (por cima do chão que passa da borda)
   pm('ground');
@@ -1726,7 +1734,7 @@ function render() {
   // (o caminhão do Seu Zé agora é desenhado junto com o trânsito: é um carro do trânsito com rota)
   if (Game.state === 'menu') MenuCar.desenha(ctx, view);
   if (player && Game.state !== 'menu') {
-    drawVehicle(ctx, player.m, player.color, player.x, player.y, player.a, { steer: (player.steerV === undefined ? player.steer : player.steerV) * 1.4, roll: player.roll, lean: player.lean, pitch: player.pitch, brake: player.braking || key.hb(), rev: player.rev, dirt: Profile.dirt, damage: Profile.damage, cargo: !!Act.delivery || !!(Act.ride && Act.ride.type === 'mudanca' && Act.ride.stage === 'drive'), zones: Profile.zones, tow: player.car.job === 'guincho' && Act.delivery && Act.delivery.stage === 'deliver', towColor: Act.delivery && Act.delivery.color, boxText: player.car.job === 'bau' ? 'LEVA-E-TRAZ' : null, kit: carKit(player.car.id) });
+    drawVehicle(ctx, player.m, player.color, player.x, player.y, player.a, { steer: (player.steerV === undefined ? player.steer : player.steerV) * 1.4, roll: player.roll, lean: player.lean, pitch: player.pitch, brake: player.braking || key.hb(), rev: player.rev, eu: true, dirt: Profile.dirt, damage: Profile.damage, cargo: !!Act.delivery || !!(Act.ride && Act.ride.type === 'mudanca' && Act.ride.stage === 'drive'), zones: Profile.zones, tow: player.car.job === 'guincho' && Act.delivery && Act.delivery.stage === 'deliver', towColor: Act.delivery && Act.delivery.color, boxText: player.car.job === 'bau' ? 'LEVA-E-TRAZ' : null, kit: carKit(player.car.id) });
   }
   if (player && Game.state !== 'menu') {
     const D = Act.delivery;

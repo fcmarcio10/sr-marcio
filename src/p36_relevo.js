@@ -94,5 +94,6 @@ Relevo.farol = function (ctx) {
   g.setTransform(E, 0, 0, E, 0, h / 2); g.rotate(-p.a); g.translate(-I.fx, -I.fy); // daqui em diante em posição do mapa: o relevo fica parado no chão
   for (const [i, a] of [[n % this.D, 1 - q], [(n + 1) % this.D, q]]) { if (a < 0.02) continue; g.globalAlpha = a; g.fillStyle = g.createPattern(this.luzLado(i), 'repeat'); g.fillRect(I.fx - len * 1.2, I.fy - len * 1.2, len * 2.4, len * 2.4); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(CONE, 0, 0, w, h);
-  ctx.save(); ctx.globalAlpha = Math.min(1, f * 0.75); ctx.translate(I.fx, I.fy); ctx.rotate(p.a); ctx.drawImage(o, 0, 0, w, h, 0, -alt / 2, len, alt); ctx.restore();
+  const P = Raio.farol(p, 0, I.fx, I.fy, p.a, len); // o relevo também só acende onde o farol chega
+  ctx.save(); if (P) ctx.clip(P); ctx.globalAlpha = Math.min(1, f * 0.75); ctx.translate(I.fx, I.fy); ctx.rotate(p.a); ctx.drawImage(o, 0, 0, w, h, 0, -alt / 2, len, alt); ctx.restore();
 };

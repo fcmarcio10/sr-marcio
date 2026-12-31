@@ -40,7 +40,7 @@ Ultra.poca = function (ctx, p, k, T) {
   ctx.fillStyle = p.mud ? 'rgba(48,32,18,0.8)' : 'rgba(14,20,32,0.78)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, TAU); ctx.fill();
   const gr = ctx.createLinearGradient(p.x - rx, p.y - ry, p.x + rx, p.y + ry); // céu refletido, mais claro de um lado
   gr.addColorStop(0, p.mud ? 'rgba(150,130,100,0.28)' : 'rgba(170,190,220,0.32)'); gr.addColorStop(0.6, 'rgba(120,140,170,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gr; ctx.fill();
+  ctx.fillStyle = gr; ctx.fill(); Ceu.poca(ctx, p, rx, ry, k); ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, TAU);
   ctx.strokeStyle = p.mud ? 'rgba(110,84,56,0.55)' : 'rgba(150,170,200,0.4)'; ctx.lineWidth = 0.9; ctx.stroke();
   if (Weather.rain > 0.05) { // de 3 a 6 ondinhas ao mesmo tempo, cada uma num ponto e numa hora
     const n = 3 + Math.round(Weather.rain * 3); ctx.beginPath();

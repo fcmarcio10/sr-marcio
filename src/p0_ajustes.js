@@ -157,6 +157,20 @@ const AJUSTE = {
     telhado: 1,                  // sol nos telhados de metal
     molhado: 0.8,                // postes brilhando nos grãos do asfalto molhado
   },
+  // 13) céu HDR feito pelo jogo (hora, nuvens, chuva e clarão da cidade): aparece refletido no carro e nas poças
+  ceu: {
+    ligado: true,
+    poca: 1,                     // céu refletido nas poças (0 = como era)
+  },
+  // 14) traçado de raios e luz dinâmica
+  raios: {
+    ligado: true,                // false = luz atravessa tudo, como era
+    volta: 1,                    // luz do farol que bate na parede e volta com a cor dela (0 = nenhuma)
+    postes: true,                // casas fazem sombra na luz dos postes e letreiros
+    sombraPoste: 0.72,           // força dessa sombra (0 a 1)
+    reflexo: 0.8,                // reflexo da rua e do céu na lataria e nos vidros
+    dinamica: 1,                 // freio, ré, seta e semáforo pintando o chão
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

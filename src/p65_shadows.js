@@ -100,8 +100,9 @@ function bakeLampShadows() {
       g.fillStyle = grd; g.strokeStyle = grd; g.lineCap = 'round';
       const path = () => {
         g.beginPath();
+        // a sombra das casas agora vem dos raios (só com o poste aceso)
         for (const s of shapes) {
-          if (s.poly) { s.poly.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }
+          if (s.poly) { if (Raio.on() && AJUSTE.raios.postes && AJUSTE.noite.multiplica) continue; s.poly.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }
           else if (!s.tree.removed && s.tree.down === undefined) { g.moveTo(s.cx + Math.cos(s.a) * s.rx, s.cy + Math.sin(s.a) * s.rx); g.ellipse(s.cx, s.cy, s.rx, s.ry, s.a, 0, TAU); }
         }
       };
