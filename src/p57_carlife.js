@@ -80,7 +80,7 @@ CarLife.update = function (dt) {
   if (L.tires < 25) lifeWarn('t25', 'Pneus carecas', 'O carro escorrega mais. Troque na borracharia ou na oficina.');
   if (L.tires < 10) lifeWarn('t10', 'Pneus no arame!', 'Mais um pouco e estoura. Borracharia ou oficina, urgente.');
   if (L.tires <= 0 && tBefore > 0) {
-    AudioSys.noise(0.25, 900, 0.6, 0.35, 'engine'); Cam.shake = Math.max(Cam.shake, 6);
+    AudioSys.noise(0.25, 900, 0.6, 0.35, 'engine'); Pancada.camera(-player.vx, -player.vy, 5);
     toast('Pneu estourou!', 'Andando no aro: pouca aderência e devagar. Chame o Seu Zé ou vá até a borracharia.', 'bad');
   }
   if (L.oil < 25) lifeWarn('o25', 'Luz do óleo acendeu', 'Hora de trocar o óleo: oficina ou posto.', 'info');

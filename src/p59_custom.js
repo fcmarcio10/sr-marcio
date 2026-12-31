@@ -109,7 +109,7 @@ Som.update = function (dt) {
   const s = this.step = (this.step + 1) % 16, sp = player.speed;
   const v = AudioSys.ok ? (sp < 30 ? 0.16 : 0.09) : 0;
   if (v) {
-    if ([0, 3, 7, 10].includes(s)) { AudioSys.tone(70, 0.22, 'sine', v, 'engine', 38); if (sp < 30) Cam.shake = Math.max(Cam.shake, 0.8); }
+    if ([0, 3, 7, 10].includes(s)) { AudioSys.tone(70, 0.22, 'sine', v, 'engine', 38); }
     if (s === 4 || s === 12) AudioSys.noise(0.08, 1500, 0.9, v * 0.55, 'engine', 'bandpass');
     if (s % 2 === 0) AudioSys.noise(0.025, 7500, 1, v * 0.18, 'engine', 'highpass');
     const bass = { 0: 55, 6: 65.4, 8: 49, 14: 58.3 }[s]; if (bass) AudioSys.tone(bass, 0.2, 'square', v * 0.22, 'engine');

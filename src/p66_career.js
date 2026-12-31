@@ -360,7 +360,7 @@ Atropelo.atropela = function (an, sp) {
   if (this.sangue.length > 24) this.sangue.splice(0, this.sangue.length - 24);
   if (PedVoz.quem === an && PedVoz.a) { try { PedVoz.a.pause(); } catch (e) {} PedVoz.a = null; PedVoz.quem = null; }
   AudioSys.thud(); AudioSys.noise(0.12, 600, 1, 0.12 * f, 'engine', 'lowpass');
-  player.vx *= 0.93; player.vy *= 0.93; Cam.shake = Math.max(Cam.shake, 3);
+  player.vx *= 0.93; player.vy *= 0.93; Pancada.camera(player.vx, player.vy, 4);
   for (const o of Animals.list) if (o !== an && !o.morto && Math.abs(o.x - an.x) < 220 && Math.abs(o.y - an.y) < 220) o.scare(an.x, an.y, true); // quem viu, corre
 };
 // manchas de sangue no chão (uma pincelada por mancha, só as que aparecem na tela)

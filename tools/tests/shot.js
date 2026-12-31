@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     player.place(x, y + 18, 0); Cam.x = x; Cam.y = y; forceGround = true; Game.time = 100; Profile.time = 23 * 3600;
     Traffic.cars.length = 0; Animals.list.length = 0; Particles.list && (Particles.list.length = 0);
     if (window.__ANTES) eval(window.__ANTES); // ajuste para comparar (ANTES="..." node shot.js ...)
-    for (let i = 0; i < 60; i++) { Cam.x = x + 250; Cam.y = y + 120; Cam.shake = 0; render(); }
+    for (let i = 0; i < 60; i++) { Cam.x = x + 250; Cam.y = y + 120; render(); }
     const t0 = performance.now(); for (let i = 0; i < 30; i++) render(); return (performance.now() - t0) / 30;
   }, [x, y, q]);
   await p.evaluate(() => { document.getElementById('hud').style.display = 'none'; });

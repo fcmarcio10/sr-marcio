@@ -23,7 +23,7 @@ AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   this.n = this.lentos = this.trab = this.t = 0;
   if (nk !== this.k && Game.state === 'playing') { this.k = nk; resize(); }
 };
-const Cam = { x: 1000, y: 2700, zoom: 1, shake: 0, quick: 1, view: { x0: 0, y0: 0, x1: 0, y1: 0 }, dark: 0.84, menuTarget: null, menuT: 0 };
+const Cam = { x: 1000, y: 2700, zoom: 1, quick: 1, view: { x0: 0, y0: 0, x1: 0, y1: 0 }, dark: 0.84, menuTarget: null, menuT: 0 };
 const PAR = 1 / 1700;
 const SQ = 1;      // visão de cima (sem achatamento vertical)
 const TILT_H = 0;  // sem inclinação extra: só a paralaxe 2.5D a partir do centro da tela (a vista 3/4 foi testada e voltou, nov/2026)
@@ -62,27 +62,40 @@ function updateCamera(dt) {
     Cam.zoom = lerp(Cam.zoom, screenZoomBase() * (MenuCar.on ? 1.12 + Math.sin(Game.time * 0.07) * 0.1 : 0.95), 1 - Math.exp(-1.2 * dt));
   } else {
     sp = player.speed;
-    // olha para onde o carro vai: parte pela velocidade e um pouco pelo bico (devagar também mostra o caminho);
-    // o "olhar à frente" é suavizado à parte, então frear ou bater não dá tranco na tela
-    let lx = player.vx * 0.32 + Math.cos(player.a) * clamp(sp * 0.08, 0, 26), ly = player.vy * 0.32 + Math.sin(player.a) * clamp(sp * 0.08, 0, 26);
-    const ll = Math.hypot(lx, ly); if (ll > 210) { lx *= 210 / ll; ly *= 210 / ll; }
-    const kl = 1 - Math.exp(-2.6 * dt);
+    // olha para onde o carro vai estar daqui a pouco: segue a curva que ele está fazendo e recolhe na freada;
+    // o olhar é suavizado à parte, então frear, bater ou virar de repente não dá tranco na tela
+    const C = AJUSTE.camera, bico = clamp(sp * 0.08, 0, 26) * (player.vf < -5 ? -1 : 1); // de ré olha para trás
+    Cam.gira = (Cam.gira || 0) + (clamp(player.yawR || 0, -1.8, 1.8) * Math.min(1, sp / 60) - (Cam.gira || 0)) * (1 - Math.exp(-C.entra * dt)); // o giro entra macio
+    let fx = player.vx, fy = player.vy, T = 0.32;
+    if (C.antecipa) {
+      T = C.olha * (1 - C.freio * (player.peFreio || 0));
+      const q = Cam.gira * C.olha * C.curva, a = Math.abs(q) < 0.001 ? 1 : Math.sin(q) / q, b = Math.abs(q) < 0.001 ? 0 : (1 - Math.cos(q)) / q;
+      fx = player.vx * a - player.vy * b; fy = player.vy * a + player.vx * b;
+    }
+    let lx = fx * T + Math.cos(player.a) * bico, ly = fy * T + Math.sin(player.a) * bico;
+    if (C.antecipa) { // o carro nunca vai para perto da beira da tela (freia macio perto do limite)
+      const r = Math.hypot(lx / (C.limite[0] * SCREEN_W / Cam.zoom / 2), ly / (C.limite[1] * SCREEN_H / Cam.zoom / 2));
+      if (r > 0.01) { const m = Math.tanh(r) / r; lx *= m; ly *= m; }
+    } else { const ll = Math.hypot(lx, ly); if (ll > 210) { lx *= 210 / ll; ly *= 210 / ll; } }
+    if (C.antecipa) { // o olhar gira junto com o carro (senão chega atrasado e mostra o lado de fora da curva)
+      const g = Cam.gira * dt, c = Math.cos(g), s = Math.sin(g), ox = Cam.lx || 0, oy = Cam.ly || 0; Cam.lx = ox * c - oy * s; Cam.ly = ox * s + oy * c;
+    }
+    const kl = 1 - Math.exp(-C.macia * dt);
     Cam.lx = (Cam.lx || 0) + (lx - (Cam.lx || 0)) * kl; Cam.ly = (Cam.ly || 0) + (ly - (Cam.ly || 0)) * kl;
     tx = player.x + Cam.lx; ty = player.y + Cam.ly;
-    const k = 1 - Math.exp(-7 * dt);
+    const k = 1 - Math.exp(-C.segue * dt);
     Cam.x += (tx - Cam.x) * k; Cam.y += (ty - Cam.y) * k;
-    // tranco da batida: a câmera é jogada para o lado da pancada e volta com mola
-    if (Cam.kx || Cam.ky) {
-      Cam.kvx = (Cam.kvx || 0) - Cam.kx * 160 * dt - (Cam.kvx || 0) * 14 * dt; Cam.kvy = (Cam.kvy || 0) - Cam.ky * 160 * dt - (Cam.kvy || 0) * 14 * dt;
-      Cam.kx += Cam.kvx * dt; Cam.ky += Cam.kvy * dt;
+    // empurrão da batida: vai para o lado da pancada e volta uma vez só, sem balançar (mola sem repique, conta exata em qualquer FPS)
+    if (Cam.kx || Cam.ky || Cam.kvx || Cam.kvy) {
+      const w = C.mola, e = Math.exp(-w * dt);
+      for (const [p, v] of [['kx', 'kvx'], ['ky', 'kvy']]) { const x0 = Cam[p] || 0, B = (Cam[v] || 0) + w * x0; Cam[p] = (x0 + B * dt) * e; Cam[v] = (B - w * (x0 + B * dt)) * e; }
       if (Math.abs(Cam.kx) + Math.abs(Cam.ky) + Math.abs(Cam.kvx) + Math.abs(Cam.kvy) < 0.05) Cam.kx = Cam.ky = Cam.kvx = Cam.kvy = 0;
     }
-    // correndo, a câmera sobe um pouco, mas nunca passa do nível 3 (130%)
-    const pct = Math.max(CAM_MIN, (Settings.zoom || 140) * (1 - clamp(sp / 700, 0, 1) * 0.22));
+    // correndo, a câmera sobe um pouco (nunca passa de CAM_MIN); volta devagar ao parar
+    const pct = Math.max(CAM_MIN, (Settings.zoom || 140) * (1 - clamp(sp / (700 * AJUSTE.motor.velocidade), 0, 1) * 0.22));
     const target = screenZoomBase() * (pct / 100);
-    Cam.zoom = lerp(Cam.zoom, target, 1 - Math.exp(-2.5 * dt));
+    Cam.zoom = lerp(Cam.zoom, target, 1 - Math.exp(-(target < Cam.zoom ? C.abre : C.fecha) * dt));
   }
-  Cam.shake *= Math.exp(-7 * dt);
   Cam.flash = (Cam.flash || 0) * Math.exp(-5 * dt);
   const rk = regionKeyAt(Cam.x, Cam.y), RG = REGIONS[rk];
   // noite um pouco mais clara que antes: na cidade a luz dos bairros clareia o céu; na roça, o luar
@@ -1252,7 +1265,7 @@ Weather.updatePlayer = function (dt, pl) {
       pl.mud = Math.max(wm[0], wm[1], wm[2], wm[3]);
     }
     if (p.mud) { Profile.dirt = clamp(Profile.dirt + 0.04, 0, 1); }
-    Cam.shake = Math.max(Cam.shake, 1.5);
+    Pancada.camera(-pl.vx, -pl.vy, AJUSTE.camera.lombada * 0.4 * Math.min(1, sp / 300));
   }
 };
 Weather.drawRipples = function (ctx, view) {
@@ -1646,10 +1659,7 @@ function render() {
   const _P = window.__PROF; let _pt = _P ? performance.now() : 0; const pm = (k) => { if (_P) { const t = performance.now(); _P[k] = (_P[k] || 0) + t - _pt; _pt = t; } };
   const W = canvas.width, Hh = canvas.height;
   const z = Cam.zoom * RS;
-  // tremida + tranco da batida + vibração leve que cresce com a velocidade (acima de ~110 km/h; macia, sem sorteio)
-  const vib = Game.mode === 'play' && player && !Apresenta.on ? clamp((player.speed * 0.3 - 110) / 110, 0, 1) * 0.9 : 0, T9 = Game.time;
-  const sx = (Math.random() - 0.5) * Cam.shake * 0.6 + (Cam.kx || 0) + vib * (Math.sin(T9 * 31) * 0.6 + Math.sin(T9 * 53 + 1) * 0.4), sy = (Math.random() - 0.5) * Cam.shake * 0.6 + (Cam.ky || 0) + vib * (Math.sin(T9 * 37 + 2) * 0.6 + Math.sin(T9 * 47) * 0.4);
-  const cx = Cam.x + sx, cy = Cam.y + sy;
+  const cx = Cam.x + (Cam.kx || 0), cy = Cam.y + (Cam.ky || 0); // só o empurrão da batida: a câmera não treme
   const vw = W / z, vh = Hh / (z * SQ);
   const view = Cam.view; view.x0 = cx - vw / 2; view.y0 = cy - vh / 2; view.x1 = cx + vw / 2; view.y1 = cy + vh / 2;
   ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -46,7 +46,6 @@ function onPlayerImpact(imp) {
   Profile.damage = clamp(Profile.damage + 24 * Math.pow(sev, 1.3), 0, 100);
   const mato = player.hitTag === 'forest'; player.hitTag = null; // bateu na mata: barulho de folha e galho, folhas voando e sem faísca
   if (mato) AudioSys.mato(0.2 + k); else AudioSys.crash(0.2 + k);
-  if (AJUSTE.batida.tremida) Cam.shake = Math.max(Cam.shake, (3 + k * 12) * (mato ? 0.6 : 1) * AJUSTE.batida.tremida);
   if (!mato && k > 0.3) for (let i = 0; i < 3 + k * 6; i++) Particles.emit('dust', (player.hitX || player.x) + rnd(-6, 6), (player.hitY || player.y) + rnd(-6, 6), rnd(-45, 45), rnd(-45, 45), rnd(0.6, 1.2), rnd(4, 7)); // poeira da pancada
   const hx = player.hitX || player.x, hy = player.hitY || player.y;
   if (mato) for (let i = 0; i < 8 + k * 16; i++) Particles.emit('leaf', hx + rnd(-8, 8), hy + rnd(-8, 8), rnd(-120, 120), rnd(-120, 120), rnd(0.8, 1.6), 2);

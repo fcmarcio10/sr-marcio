@@ -25,9 +25,9 @@ const { chromium } = require('playwright');
     if (a) {
       a.v = 40; const c = Math.cos(a.a), s = Math.sin(a.a), px = -s, py = c;
       player.place(a.x - c * (a.m.L / 2 + player.m.L / 2 + 6) + px * 7, a.y - s * (a.m.L / 2 + player.m.L / 2 + 6) + py * 7, a.a);
-      player.vx = c * 300; player.vy = s * 300; Cam.kx = Cam.ky = 0; player.impactCd = 0;
+      player.vx = c * 300; player.vy = s * 300; Cam.kx = Cam.ky = Cam.kvx = Cam.kvy = 0; player.impactCd = 0;
       const v0 = a.v; let vmax = v0, yaw = 0, kick = 0;
-      for (let i = 0; i < 30; i++) { player.update(1 / 120, { thr: 0, brk: 0, steer: 0, hb: false }); vmax = Math.max(vmax, a.v); yaw = Math.max(yaw, Math.abs(a.yaw || 0)); kick = Math.max(kick, Math.hypot(Cam.kx || 0, Cam.ky || 0)); }
+      for (let i = 0; i < 30; i++) { player.update(1 / 120, { thr: 0, brk: 0, steer: 0, hb: false }); vmax = Math.max(vmax, a.v); yaw = Math.max(yaw, Math.abs(a.yaw || 0)); kick = Math.max(kick, Math.hypot(Cam.kvx || 0, Cam.kvy || 0) / (AJUSTE.camera.mola * Math.E)); }
       out.carro = { v0, vmax: Math.round(vmax), girou: +yaw.toFixed(3), tranco: +kick.toFixed(1) };
     }
     return out;

@@ -301,7 +301,7 @@ class Player {
     let onB = false;
     for (const b of World.bumps) if (this.x > b.x0 && this.x < b.x1 && this.y > b.y0 && this.y < b.y1) { onB = true; break; }
     if (onB && !this.onBump && sp > 80) {
-      Cam.shake = Math.max(Cam.shake, Math.min(9, sp / 45)); AudioSys.thud(); if (sp > 260) { Profile.damage = Math.min(100, Profile.damage + 0.6); }
+      Pancada.camera(-this.vx, -this.vy, AJUSTE.camera.lombada * Math.min(1, sp / 300)); AudioSys.thud(); if (sp > 260) { Profile.damage = Math.min(100, Profile.damage + 0.6); }
       // rebaixado raspa o fundo na lombada
       if (carKit(this.car.id).low) { for (let i = 0; i < 14; i++) Particles.emit('spark', this.x + rnd(-8, 8), this.y + rnd(-8, 8), -this.vx * 0.3 + rnd(-90, 90), -this.vy * 0.3 + rnd(-90, 90), rnd(0.2, 0.45), 2); AudioSys.noise(0.25, 3200, 2, 0.08, 'engine', 'bandpass'); Profile.damage = Math.min(100, Profile.damage + 0.3); }
     }
@@ -312,7 +312,7 @@ class Player {
       for (const b of World.buracos) {
         if (Math.abs(b.x - this.x) > 40 || Math.abs(b.y - this.y) > 40 || Game.time - b.t < 0.5) continue;
         for (let k = 0; k < 4; k++) if ((W[k * 2] - b.x) ** 2 + (W[k * 2 + 1] - b.y) ** 2 < b.r * b.r) {
-          b.t = Game.time; Cam.shake = Math.max(Cam.shake, Math.min(3.2, 1 + sp / 160));
+          b.t = Game.time; Pancada.camera(-this.vx, -this.vy, AJUSTE.camera.lombada * 0.5 * Math.min(1, sp / 300));
           AudioSys.noise(0.12, 260, 1.2, clamp(sp / 1400, 0.04, 0.16), 'engine', 'lowpass'); // tum! baixinho
           if (sp > 330) Profile.damage = Math.min(100, Profile.damage + 0.15);
           break;

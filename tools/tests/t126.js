@@ -10,9 +10,9 @@ const { chromium } = require('playwright');
     // ang = inclinação do carro em relação a "de frente"
     const bate = (kmh, graus, thr) => {
       const a = -Math.PI / 2 + graus / 57.3, v = kmh / 0.3; Traffic.cars.length = 0; Profile.damage = 0; Profile.zones = { f: 0, r: 0, l: 0, rt: 0 }; Pancada.t = Pancada.volta = 0;
-      player.place(1550, 6205, a); player.vx = Math.cos(a) * v; player.vy = Math.sin(a) * v; player.spin = player.tonto = player.impactCd = 0; Cam.shake = Cam.kx = Cam.ky = Cam.kvx = Cam.kvy = 0;
+      player.place(1550, 6205, a); player.vx = Math.cos(a) * v; player.vy = Math.sin(a) * v; player.spin = player.tonto = player.impactCd = 0; Cam.kx = Cam.ky = Cam.kvx = Cam.kvy = 0;
       let raspou = null, hit = null, n = 0, vmin = 9e9, volta = 0;
-      let ant = 0, perdeu = 0; while (n++ < 240) { if (raspou === null) ant = player.speed * 0.3; player.update(D, I({ thr })); if (!hit && player.impactCd > 0) hit = { pausa: +Pancada.t.toFixed(3), empurrao: +Math.hypot(Cam.kx, Cam.ky).toFixed(1), tremida: Cam.shake }; if (raspou === null && player.vy > -1) { raspou = Math.round(player.speed * 0.3); perdeu = Math.round(ant - raspou); } if (hit) { volta = Math.min(volta, -player.vy); vmin = Math.min(vmin, player.speed); if (hit.n === undefined) { hit.n = n; hit.logo = Math.round(player.speed * 0.3); } } }
+      let ant = 0, perdeu = 0; while (n++ < 240) { if (raspou === null) ant = player.speed * 0.3; player.update(D, I({ thr })); if (!hit && player.impactCd > 0) hit = { pausa: +Pancada.t.toFixed(3), empurrao: +(Math.hypot(Cam.kvx, Cam.kvy) / (AJUSTE.camera.mola * Math.E)).toFixed(1), tremida: Cam.shake || 0 }; if (raspou === null && player.vy > -1) { raspou = Math.round(player.speed * 0.3); perdeu = Math.round(ant - raspou); } if (hit) { volta = Math.min(volta, -player.vy); vmin = Math.min(vmin, player.speed); if (hit.n === undefined) { hit.n = n; hit.logo = Math.round(player.speed * 0.3); } } }
       return Object.assign(hit || {}, { depois: raspou, perdeu, volta: +(-volta * 0.3).toFixed(1), giro: Math.round((player.a - a) * 57.3), dano: Math.round(Profile.damage) });
     };
     o.frente = {}; for (const k of [40, 80, 120]) o.frente[k] = bate(k, 25, false);

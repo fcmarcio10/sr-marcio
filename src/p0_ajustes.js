@@ -21,7 +21,6 @@ const AJUSTE = {
     pausaVolta: 0.12,     // segundos para voltar ao ritmo normal
     tonto: 0.5,           // segundos com pouca força e pouco volante depois da pancada mais forte
     empurrao: 14,         // empurrão único da câmera para o lado da pancada (sem tremer)
-    tremida: 0,           // tremida aleatória da câmera na batida (1 = como era antes)
     outroDesliza: 0.55,   // o quanto o carro batido escorrega para o lado
     outroGira: 0.00022,   // o quanto o carro batido roda
   },
@@ -74,6 +73,22 @@ const AJUSTE = {
     porVelocidade: [1.15, 0.82], // ângulo devagar e a 130 km/h ou mais
     contraVolante: 0.8,// rodas da frente viram para o lado do escorregão (só visual)
   },
+  // 6) câmera (sem nenhuma tremida)
+  camera: {
+    antecipa: true,      // false = como era antes (só olha reto para a frente)
+    olha: 0.42,          // segundos de caminho que ela mostra à frente do carro
+    curva: 1.9,          // o quanto ela olha para dentro da curva (0 = nada)
+    entra: 4,            // rapidez com que ela começa a olhar para a curva (menor = mais macia)
+    freio: 0.3,          // o quanto ela recolhe quando você freia (0 = nada)
+    macia: 3,            // rapidez com que o olhar muda (menor = mais preguiçosa)
+    segue: 7,            // rapidez com que ela acompanha o carro
+    limite: [0.5, 0.55], // até onde o carro pode sair do meio da tela [lado, cima/baixo] (1 = beira da tela)
+    abre: 2.2,           // rapidez com que ela sobe um pouco ao acelerar
+    fecha: 1.2,          // rapidez com que ela volta para perto ao parar
+    mola: 12,            // rapidez do empurrão da batida (vai e volta uma vez só)
+    empurraoMax: 18,     // maior empurrão possível, mesmo com várias pancadas juntas
+    lombada: 2.5,        // toque de leve ao passar em lombada, buraco ou poça (0 = nada)
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -86,6 +101,12 @@ Pancada.ritmo = function (dt) {
   if (this.volta > 0) { const k = 1 - this.volta / B.pausaVolta; this.volta -= dt; return B.pausaRitmo + (1 - B.pausaRitmo) * Math.max(0, k); }
   return 1;
 };
-Pancada.camera = function (dx, dy, forca) { const d = Math.hypot(dx, dy) || 1; Cam.kx = (Cam.kx || 0) + dx / d * forca; Cam.ky = (Cam.ky || 0) + dy / d * forca; };
+// empurrão da câmera: ganha velocidade (nunca pula de lugar), chega a "forca" pontos e volta uma vez só, sem balançar
+Pancada.camera = function (dx, dy, forca) {
+  const C = AJUSTE.camera, d = Math.hypot(dx, dy); if (!d || !forca) return;
+  const v = C.mola * Math.E, vmax = C.empurraoMax * v;
+  Cam.kvx = (Cam.kvx || 0) + dx / d * forca * v; Cam.kvy = (Cam.kvy || 0) + dy / d * forca * v;
+  const q = Math.hypot(Cam.kvx, Cam.kvy); if (q > vmax) { Cam.kvx *= vmax / q; Cam.kvy *= vmax / q; }
+};
 // metas de velocidade (desafio e conquista) acompanham a velocidade dos carros, de 5 em 5 km/h
 const META_VEL = (v) => Math.floor(v * AJUSTE.motor.velocidade / 5) * 5;
