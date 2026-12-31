@@ -38,14 +38,16 @@ function onPlayerImpact(imp) {
   player.impactCd = 0.35;
   Desafios.bateu(); // batida zera o "rode sem bater"
   const k = clamp((imp - 70) / 380, 0, 1);
-  { const hx = (player.hitX || player.x) - player.x, hy = (player.hitY || player.y) - player.y, d = Math.hypot(hx, hy) || 1; Cam.kx = (Cam.kx || 0) + hx / d * (2 + 9 * k); Cam.ky = (Cam.ky || 0) + hy / d * (2 + 9 * k); } // tranco da câmera para o lado da pancada
+  { const f = Pancada.forca(imp); Pancada.camera((player.hitX || player.x) - player.x, (player.hitY || player.y) - player.y, 2 + AJUSTE.batida.empurrao * f); // empurrão único da câmera para o lado da pancada
+    Pancada.bate(f); if (f > 0.3) player.tonto = Math.max(player.tonto || 0, AJUSTE.batida.tonto * f); }
   // dano pela força da batida (0.2.0): esbarrão quase não faz nada; média amassa um pouco; forte amassa de verdade;
   // acima de ~110 km/h uma batida forte já amassa bem e solta fumaça na primeira vez
   const sev = gravidade(imp), kd = sev;
   Profile.damage = clamp(Profile.damage + 24 * Math.pow(sev, 1.3), 0, 100);
   const mato = player.hitTag === 'forest'; player.hitTag = null; // bateu na mata: barulho de folha e galho, folhas voando e sem faísca
   if (mato) AudioSys.mato(0.2 + k); else AudioSys.crash(0.2 + k);
-  Cam.shake = Math.max(Cam.shake, (3 + k * 12) * (mato ? 0.6 : 1));
+  if (AJUSTE.batida.tremida) Cam.shake = Math.max(Cam.shake, (3 + k * 12) * (mato ? 0.6 : 1) * AJUSTE.batida.tremida);
+  if (!mato && k > 0.3) for (let i = 0; i < 3 + k * 6; i++) Particles.emit('dust', (player.hitX || player.x) + rnd(-6, 6), (player.hitY || player.y) + rnd(-6, 6), rnd(-45, 45), rnd(-45, 45), rnd(0.6, 1.2), rnd(4, 7)); // poeira da pancada
   const hx = player.hitX || player.x, hy = player.hitY || player.y;
   if (mato) for (let i = 0; i < 8 + k * 16; i++) Particles.emit('leaf', hx + rnd(-8, 8), hy + rnd(-8, 8), rnd(-120, 120), rnd(-120, 120), rnd(0.8, 1.6), 2);
   else for (let i = 0; i < (sev < 0.05 ? 2 : 4 + k * 12); i++) Particles.emit('spark', hx, hy, rnd(-220, 220), rnd(-220, 220), rnd(0.2, 0.5), 2);
@@ -130,18 +132,18 @@ function breakObject(col, vx, vy, sp, hx, hy) {
     colGrid.query(o.x0, o.y0, o.x1, o.y1, _q); for (const c2 of _q) if (c2.brk === b && c2 !== col && c2.t === 0 && (c2.x1 - c2.x0) * (c2.y1 - c2.y0) >= (o.x1 - o.x0) * (o.y1 - o.y0) - 1) c2.dead = true;
     refreshGroundArea(o.x0 - 40, o.y0 - 40, o.x1 + 40, o.y1 + 40);
     AudioSys.breakSnd(o.type === 'chain' ? 'metal' : 'wood', clamp(sp / 400, 0.2, 1));
-    Cam.shake = Math.max(Cam.shake, 3);
+    if (vx !== undefined) Pancada.camera(vx, vy, 3);
     return;
   }
   if (b.kind === 'tree') {
     o.down = ang; o.caiT = Game.time; (World.caidos || (World.caidos = [])).push(o); AudioSys.breakSnd('wood', 0.8);
     refreshGroundArea(o.x - 190, o.y - 190, o.x + 190, o.y + 190); // tira a sombra que a luz dos postes fazia dela
     for (let i = 0; i < 14; i++) Particles.emit('leaf', o.x + rnd(-14, 14), o.y + rnd(-14, 14), rnd(-60, 60) + Math.cos(ang) * 60, rnd(-60, 60) + Math.sin(ang) * 60, rnd(0.8, 1.6), 2);
-    Cam.shake = Math.max(Cam.shake, 5);
+    if (vx !== undefined) Pancada.camera(vx, vy, 4);
     return;
   }
   const k = clamp(sp / 400, 0.2, 1);
-  Cam.shake = Math.max(Cam.shake, 2 + k * 5);
+  if (vx !== undefined) Pancada.camera(vx, vy, 2 + k * 3);
   if (b.kind === 'prop') {
     o.broken = true; o.fallA = ang;
     refreshGroundArea(o.x - b.R, o.y - b.R, o.x + b.R, o.y + b.R);

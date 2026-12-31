@@ -427,9 +427,11 @@ const AudioSys = {
   beep(hi) { this.tone(hi ? 1320 : 660, hi ? 0.5 : 0.2, 'square', 0.07, 'ui'); },
   crash(i) {
     i = clamp(i, 0.1, 1);
-    this.noise(0.35, 500, 0.8, 0.5 * i, 'engine');
+    if (i < 0.38) { this.noise(0.09, 900, 1, 0.45 * i, 'engine', 'bandpass'); this.tone(130, 0.09, 'triangle', 0.3 * i, 'engine', 80); return; } // esbarrão: um "toc" seco de lata
+    this.noise(0.3, 500, 0.8, 0.5 * i, 'engine');
     this.tone(70, 0.3, 'sine', 0.5 * i, 'engine', 40);
-    if (i > 0.5) this.noise(0.5, 3200, 2, 0.12 * i, 'engine', 'bandpass', 0.03);
+    if (i > 0.5) this.noise(0.4, 3200, 2, 0.12 * i, 'engine', 'bandpass', 0.03);
+    if (i > 0.7) { this.tone(46, 0.5, 'sine', 0.55 * i, 'engine', 28); for (let q = 0; q < 4; q++) this.tone(2300 + q * 610, 0.07, 'triangle', 0.025 * i, 'engine', null, 0.09 + q * 0.06); } // pancada feia: baque grave e caquinhos caindo
   },
   // batida na mata: folhagem chacoalhando, galho estalando e um baque abafado (sem barulho de lata)
   mato(i) {

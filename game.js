@@ -7,7 +7,37 @@ const AJUSTE = {
     liso: true,      // false = como era antes (para comparar)
     saltoMax: 40,    // andou mais que isso num passo só (reposicionar, trocar de lugar): aparece direto lá, sem deslizar
   },
+  // 2) batidas com peso: esbarrão raspa e segue; pancada forte para o carro, gira e "segura" um instante
+  batida: {
+    forcaMax: 400,        // pancada (velocidade contra a parede) que já conta como a mais forte: 400 = 120 km/h
+    quiqueFraco: 0.22,    // quanto da velocidade volta num esbarrão (0 a 1)
+    quiqueForte: 0.03,    // quanto volta na pancada mais forte (a lataria amassa e segura)
+    atritoDeLado: 0.10,   // raspando de lado: perde pouca velocidade e segue
+    atritoDeFrente: 0.55, // batendo de frente: agarra
+    giro: 0.0014,         // o quanto a pancada fora do centro roda o carro
+    giroMax: 4.2,
+    pausa: 0.085,         // segundos em que o jogo quase para na pancada mais forte (0 = sem pausa)
+    pausaRitmo: 0.06,     // ritmo do jogo durante a pausa (1 = normal)
+    pausaVolta: 0.12,     // segundos para voltar ao ritmo normal
+    tonto: 0.5,           // segundos com pouca força e pouco volante depois da pancada mais forte
+    empurrao: 14,         // empurrão único da câmera para o lado da pancada (sem tremer)
+    tremida: 0,           // tremida aleatória da câmera na batida (1 = como era antes)
+    outroDesliza: 0.55,   // o quanto o carro batido escorrega para o lado
+    outroGira: 0.00022,   // o quanto o carro batido roda
+  },
 };
+/* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
+const Pancada = { t: 0, volta: 0 };
+Pancada.forca = (vn) => Math.max(0, Math.min(1, vn / AJUSTE.batida.forcaMax));
+Pancada.bate = function (f) { const B = AJUSTE.batida; if (f < 0.3 || !B.pausa) return; this.t = Math.max(this.t, B.pausa * (f - 0.15) / 0.85); this.volta = B.pausaVolta; };
+// ritmo do jogo neste quadro (1 = normal)
+Pancada.ritmo = function (dt) {
+  const B = AJUSTE.batida;
+  if (this.t > 0) { this.t -= dt; return B.pausaRitmo; }
+  if (this.volta > 0) { const k = 1 - this.volta / B.pausaVolta; this.volta -= dt; return B.pausaRitmo + (1 - B.pausaRitmo) * Math.max(0, k); }
+  return 1;
+};
+Pancada.camera = function (dx, dy, forca) { const d = Math.hypot(dx, dy) || 1; Cam.kx = (Cam.kx || 0) + dx / d * forca; Cam.ky = (Cam.ky || 0) + dy / d * forca; };
 /* =====================================================================
    BR NIGHT DRIVE
    Jogo de exploração noturna top-down 2.5D — HTML5 Canvas + JS puro
@@ -437,9 +467,11 @@ const AudioSys = {
   beep(hi) { this.tone(hi ? 1320 : 660, hi ? 0.5 : 0.2, 'square', 0.07, 'ui'); },
   crash(i) {
     i = clamp(i, 0.1, 1);
-    this.noise(0.35, 500, 0.8, 0.5 * i, 'engine');
+    if (i < 0.38) { this.noise(0.09, 900, 1, 0.45 * i, 'engine', 'bandpass'); this.tone(130, 0.09, 'triangle', 0.3 * i, 'engine', 80); return; } // esbarrão: um "toc" seco de lata
+    this.noise(0.3, 500, 0.8, 0.5 * i, 'engine');
     this.tone(70, 0.3, 'sine', 0.5 * i, 'engine', 40);
-    if (i > 0.5) this.noise(0.5, 3200, 2, 0.12 * i, 'engine', 'bandpass', 0.03);
+    if (i > 0.5) this.noise(0.4, 3200, 2, 0.12 * i, 'engine', 'bandpass', 0.03);
+    if (i > 0.7) { this.tone(46, 0.5, 'sine', 0.55 * i, 'engine', 28); for (let q = 0; q < 4; q++) this.tone(2300 + q * 610, 0.07, 'triangle', 0.025 * i, 'engine', null, 0.09 + q * 0.06); } // pancada feia: baque grave e caquinhos caindo
   },
   // batida na mata: folhagem chacoalhando, galho estalando e um baque abafado (sem barulho de lata)
   mato(i) {
@@ -4586,6 +4618,7 @@ class Player {
     // nunca trava de vez: no fundo do poço (sem gasolina, lataria pocada ou bateria arriada) se arrasta a 5%
     const wreck = CarLife.stalled || (Profile.fuel <= 0 && Profile.damage >= 95);
     if (wreck || maxS < st.max * 0.05) { maxS = st.max * 0.05; acc = Math.max(acc, st.acc * 0.25); }
+    if (this.tonto > 0) { this.tonto -= dt; acc *= 0.2; } // logo depois de uma pancada forte: motor sem força e volante mole
     this.braking = false;
     // arrancada: pneu patina ao sair forte com o carro parado
     if (inp.thr && !this.prevThr && !inp.brk && Math.abs(vf) < 60 && (surf.grip > 0.75 || mudS > 0.3)) this.launchT = 0.5 + st.acc / 650 + mudS * 0.7;
@@ -4606,7 +4639,7 @@ class Player {
     if (vf > maxS) vf -= (vf - maxS) * Math.min(1, 3 * dt);
     this.vf = vf;
     // direção progressiva e sensível à velocidade
-    const target = inp.steer * 0.42 * st.steer / (1 + Math.abs(vf) / 330);
+    const target = inp.steer * 0.42 * st.steer / (1 + Math.abs(vf) / 330) * (this.tonto > 0 ? 0.4 : 1);
     const rate = Math.abs(target) > Math.abs(this.steer) && Math.sign(target) === Math.sign(this.steer || target) ? 1.9 : 4.2;
     this.steer += clamp(target - this.steer, -rate * dt, rate * dt);
     const wb = this.m.L * 0.62;
@@ -4631,7 +4664,7 @@ class Player {
     this.slip = clamp(Math.abs(vl) / 110 + (this.braking && Math.abs(vf) > 200 ? 0.35 : 0) + (inp.hb && Math.abs(vf) > 70 ? 0.45 : 0) + this.drift * 0.4 + (this.launchT > 0 ? 0.9 : 0), 0, 1.2);
     this.vx = c * vf - s * vl; this.vy = s * vf + c * vl;
     this.a += (yaw + this.spin) * dt;
-    this.spin *= Math.exp(-5 * dt);
+    this.spin *= Math.exp(-(this.tonto > 0 ? 3.2 : 5) * dt);
     this.px = this.x; this.py = this.y;
     this.x += this.vx * dt; this.y += this.vy * dt;
     let impact = this.collide();
@@ -4824,14 +4857,15 @@ class Player {
           if (verde && vtan > 100 && chance(0.4)) Particles.emit('leaf', cx - nx * r + rnd(-6, 6), cy - ny * r + rnd(-6, 6), rnd(-50, 50), rnd(-50, 50), rnd(0.6, 1.2), 2); // raspando na mata: folhas, sem faísca
           if (!verde && vtan > 140 && vn > -60) { if (chance(0.5)) Particles.emit('spark', cx - nx * r, cy - ny * r, -this.vx * 0.3 + rnd(-60, 60), -this.vy * 0.3 + rnd(-60, 60), rnd(0.15, 0.35), 2); this.scrapeT = 0.12; }
           if (vn < 0) {
-            const e = clamp(0.32 + vn / 1400, 0.08, 0.32); // batida forte quica menos (a lataria amassa e segura)
+            const B = AJUSTE.batida, fb = Pancada.forca(-vn), e = lerp(B.quiqueFraco, B.quiqueForte, Math.pow(fb, 0.6)); // batida forte quica menos (a lataria amassa e segura)
+            const deLado = vtan / (vtan - vn + 1); // 1 = raspando de lado, 0 = de frente
             const jx = -(1 + e) * vn * nx, jy = -(1 + e) * vn * ny;
             this.vx += jx; this.vy += jy;
             const tx = -ny, ty = nx, vt = this.vx * tx + this.vy * ty, jn = -(1 + e) * vn;
-            const atr = clamp(Math.abs(vt), 0, jn * 0.35) * Math.sign(vt); // atrito proporcional à pancada
+            const atr = clamp(Math.abs(vt), 0, jn * lerp(B.atritoDeFrente, B.atritoDeLado, deLado)) * Math.sign(vt); // atrito proporcional à pancada
             this.vx -= tx * atr; this.vy -= ty * atr;
             const tau = (c * k) * jy - (s * k) * jx;
-            this.spin = clamp(this.spin + tau * 0.00018, -2.5, 2.5);
+            this.spin = clamp(this.spin + tau * B.giro * (0.2 + fb) * (1 - 0.7 * deLado), -B.giroMax, B.giroMax);
             if (-vn > impact) { impact = -vn; this.hitX = cx - nx * r; this.hitY = cy - ny * r; this.hitTag = o.tag; }
           }
         }
@@ -4866,16 +4900,16 @@ class Player {
           const vtr = (this.vx - avx) * -ny + (this.vy - avy) * nx;
           if (Math.abs(vtr) > 120 && vn > -80 && chance(0.4)) { Particles.emit('spark', cx - nx * r, cy - ny * r, -this.vx * 0.2 + rnd(-60, 60), -this.vy * 0.2 + rnd(-60, 60), rnd(0.15, 0.3), 2); this.scrapeT = 0.12; }
           if (vn < 0) {
-            const e = clamp(0.3 + vn / 1500, 0.08, 0.3);
+            const B = AJUSTE.batida, fb = Pancada.forca(-vn), e = lerp(B.quiqueFraco, B.quiqueForte, Math.pow(fb, 0.6));
             this.vx -= (1 + e) * vn * nx * share; this.vy -= (1 + e) * vn * ny * share;
             this.vx -= -ny * vtr * 0.12 * share; this.vy -= nx * vtr * 0.12 * share; // atrito entre as latarias
             // o outro carro: empurrado pela batida (por trás anda, de frente freia) e gira se pegou fora do centro
             const fwd = (-nx * ac + -ny * as) * -vn * (1 + e) * (1 - share);
             ai.v = clamp(ai.v + fwd * 0.9, 0, ai.vmax || 400);
             const bx = (cx - nx * r) - ai.x, by = (cy - ny * r) - ai.y, alav = bx * ac + by * as; // ponto da batida ao longo do carro dele
-            ai.yaw = clamp((ai.yaw || 0) + (alav * (-nx * -as + -ny * ac)) * -vn * 0.00009 * (1 - share), -0.7, 0.7);
+            ai.yaw = clamp((ai.yaw || 0) + (alav * (-nx * -as + -ny * ac)) * -vn * B.outroGira * (1 - share), -0.9, 0.9);
             const tau = (c * k) * (-vn * ny) - (s * k) * (-vn * nx);
-            this.spin = clamp(this.spin + tau * 0.00015, -2.5, 2.5);
+            this.spin = clamp(this.spin + tau * B.giro * 0.6 * share * (0.2 + fb), -B.giroMax, B.giroMax);
             if (-vn > impact) { impact = -vn; this.hitX = cx - nx * r; this.hitY = cy - ny * r; }
             ai.hit(-vn, -nx, -ny);
             if (-vn > 70 && !ai.isUnit) { if (ai.model === 'police') Police.crime('Bateu na viatura', 2, ai.x, ai.y, true); else if (-vn > 110) Police.crime('Batida na frente da polícia', 1, ai.x, ai.y); }
@@ -5148,6 +5182,8 @@ class AICar {
     this.hitT = Math.max(this.hitT, 0.8 + Math.min(2, imp / 250));
     const k = Math.min(10, imp * 0.03) / this.mass * 1.6;
     this.ox += nx * k; this.oy += ny * k;
+    // pancada de verdade: escorrega para longe e vai parando (quem é pesado quase não sai do lugar)
+    if (imp > 90) { const f = Math.min(170, imp * AJUSTE.batida.outroDesliza) / this.mass; this.evx = clamp((this.evx || 0) + nx * f, -170, 170); this.evy = clamp((this.evy || 0) + ny * f, -170, 170); }
     if (imp > 60) this.honkT = Math.min(this.honkT, 0.3);
   }
   scanAhead() {
@@ -5315,7 +5351,15 @@ class AICar {
       this.turn.t += this.v * dt / this.turn.len;
       if (this.turn.t >= 1) this.finishTurn();
     }
-    { const vk = Math.exp(-(0.15 + this.v * 0.018) * dt); this.ox *= vk; this.oy *= vk; } // empurrado: volta para a faixa só andando (parado não escorrega de lado) if (this.yaw) { this.yaw *= Math.exp(-1.8 * dt); if (Math.abs(this.yaw) < 0.002) this.yaw = 0; }
+    { const vk = Math.exp(-(0.15 + this.v * 0.018) * dt); this.ox *= vk; this.oy *= vk; } // empurrado: volta para a faixa só andando (parado não escorrega de lado)
+    if (this.yaw) { this.yaw *= Math.exp(-Math.min(1.8, this.v * 0.03) * dt); if (Math.abs(this.yaw) < 0.002) this.yaw = 0; } // torto da batida: endireita andando
+    if (this.evx || this.evy) { // escorregando depois da pancada: para em parede, muro ou outro carro
+      const nx = this.x + this.evx * dt * 3, ny = this.y + this.evy * dt * 3;
+      let livre = !emParede(nx, ny, this.m.W / 2);
+      if (livre) for (const o of Traffic.cars) if (o !== this && Math.hypot(o.x - nx, o.y - ny) < (o.m.W + this.m.W) * 0.62 + 8 && Math.hypot(o.x - nx, o.y - ny) < Math.hypot(o.x - this.x, o.y - this.y)) { livre = false; break; }
+      if (livre) { this.ox += this.evx * dt; this.oy += this.evy * dt; const q = Math.exp(-3.6 * dt); this.evx *= q; this.evy *= q; if (Math.abs(this.evx) + Math.abs(this.evy) < 2) this.evx = this.evy = 0; }
+      else this.evx = this.evy = 0;
+    }
     this.roll += this.v * dt * 0.35;
     // poeira levantada na estrada de terra
     if (this.v > 50 && (this.state === 'edge' ? this.e.T.id === 'dirt' : this.dirtTurn) && chance(dt * 9)) {
@@ -6265,14 +6309,16 @@ function onPlayerImpact(imp) {
   player.impactCd = 0.35;
   Desafios.bateu(); // batida zera o "rode sem bater"
   const k = clamp((imp - 70) / 380, 0, 1);
-  { const hx = (player.hitX || player.x) - player.x, hy = (player.hitY || player.y) - player.y, d = Math.hypot(hx, hy) || 1; Cam.kx = (Cam.kx || 0) + hx / d * (2 + 9 * k); Cam.ky = (Cam.ky || 0) + hy / d * (2 + 9 * k); } // tranco da câmera para o lado da pancada
+  { const f = Pancada.forca(imp); Pancada.camera((player.hitX || player.x) - player.x, (player.hitY || player.y) - player.y, 2 + AJUSTE.batida.empurrao * f); // empurrão único da câmera para o lado da pancada
+    Pancada.bate(f); if (f > 0.3) player.tonto = Math.max(player.tonto || 0, AJUSTE.batida.tonto * f); }
   // dano pela força da batida (0.2.0): esbarrão quase não faz nada; média amassa um pouco; forte amassa de verdade;
   // acima de ~110 km/h uma batida forte já amassa bem e solta fumaça na primeira vez
   const sev = gravidade(imp), kd = sev;
   Profile.damage = clamp(Profile.damage + 24 * Math.pow(sev, 1.3), 0, 100);
   const mato = player.hitTag === 'forest'; player.hitTag = null; // bateu na mata: barulho de folha e galho, folhas voando e sem faísca
   if (mato) AudioSys.mato(0.2 + k); else AudioSys.crash(0.2 + k);
-  Cam.shake = Math.max(Cam.shake, (3 + k * 12) * (mato ? 0.6 : 1));
+  if (AJUSTE.batida.tremida) Cam.shake = Math.max(Cam.shake, (3 + k * 12) * (mato ? 0.6 : 1) * AJUSTE.batida.tremida);
+  if (!mato && k > 0.3) for (let i = 0; i < 3 + k * 6; i++) Particles.emit('dust', (player.hitX || player.x) + rnd(-6, 6), (player.hitY || player.y) + rnd(-6, 6), rnd(-45, 45), rnd(-45, 45), rnd(0.6, 1.2), rnd(4, 7)); // poeira da pancada
   const hx = player.hitX || player.x, hy = player.hitY || player.y;
   if (mato) for (let i = 0; i < 8 + k * 16; i++) Particles.emit('leaf', hx + rnd(-8, 8), hy + rnd(-8, 8), rnd(-120, 120), rnd(-120, 120), rnd(0.8, 1.6), 2);
   else for (let i = 0; i < (sev < 0.05 ? 2 : 4 + k * 12); i++) Particles.emit('spark', hx, hy, rnd(-220, 220), rnd(-220, 220), rnd(0.2, 0.5), 2);
@@ -6357,18 +6403,18 @@ function breakObject(col, vx, vy, sp, hx, hy) {
     colGrid.query(o.x0, o.y0, o.x1, o.y1, _q); for (const c2 of _q) if (c2.brk === b && c2 !== col && c2.t === 0 && (c2.x1 - c2.x0) * (c2.y1 - c2.y0) >= (o.x1 - o.x0) * (o.y1 - o.y0) - 1) c2.dead = true;
     refreshGroundArea(o.x0 - 40, o.y0 - 40, o.x1 + 40, o.y1 + 40);
     AudioSys.breakSnd(o.type === 'chain' ? 'metal' : 'wood', clamp(sp / 400, 0.2, 1));
-    Cam.shake = Math.max(Cam.shake, 3);
+    if (vx !== undefined) Pancada.camera(vx, vy, 3);
     return;
   }
   if (b.kind === 'tree') {
     o.down = ang; o.caiT = Game.time; (World.caidos || (World.caidos = [])).push(o); AudioSys.breakSnd('wood', 0.8);
     refreshGroundArea(o.x - 190, o.y - 190, o.x + 190, o.y + 190); // tira a sombra que a luz dos postes fazia dela
     for (let i = 0; i < 14; i++) Particles.emit('leaf', o.x + rnd(-14, 14), o.y + rnd(-14, 14), rnd(-60, 60) + Math.cos(ang) * 60, rnd(-60, 60) + Math.sin(ang) * 60, rnd(0.8, 1.6), 2);
-    Cam.shake = Math.max(Cam.shake, 5);
+    if (vx !== undefined) Pancada.camera(vx, vy, 4);
     return;
   }
   const k = clamp(sp / 400, 0.2, 1);
-  Cam.shake = Math.max(Cam.shake, 2 + k * 5);
+  if (vx !== undefined) Pancada.camera(vx, vy, 2 + k * 3);
   if (b.kind === 'prop') {
     o.broken = true; o.fallA = ang;
     refreshGroundArea(o.x - b.R, o.y - b.R, o.x + b.R, o.y + b.R);
@@ -15675,7 +15721,7 @@ function frame(now) {
   handleKeys();
   const st = Game.state;
   if (st === 'playing' || st === 'menu') {
-    accT += dt;
+    accT += st === 'playing' ? dt * Pancada.ritmo(dt) : dt; // na pancada forte o jogo quase para por um instante
     let n = 0;
     while (accT >= STEP && n < 12) { Liso.guarda(); if (st === 'playing') { if (!Game.carregando) stepPlay(STEP); } else stepMenu(STEP); accT -= STEP; n++; }
     if (n >= 12) accT = 0;

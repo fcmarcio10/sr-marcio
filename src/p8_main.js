@@ -236,7 +236,7 @@ function frame(now) {
   handleKeys();
   const st = Game.state;
   if (st === 'playing' || st === 'menu') {
-    accT += dt;
+    accT += st === 'playing' ? dt * Pancada.ritmo(dt) : dt; // na pancada forte o jogo quase para por um instante
     let n = 0;
     while (accT >= STEP && n < 12) { Liso.guarda(); if (st === 'playing') { if (!Game.carregando) stepPlay(STEP); } else stepMenu(STEP); accT -= STEP; n++; }
     if (n >= 12) accT = 0;
