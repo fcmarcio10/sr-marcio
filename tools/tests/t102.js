@@ -50,7 +50,7 @@ const { chromium } = require('playwright');
     const q = Atropelo.sangue[Atropelo.sangue.length - 1];
     // poça só debaixo da linha das rodas da esquerda (lado +y com o carro virado para a direita)
     const W = player.rodas(); q.y = W[1] + 0; q.x = player.x + 30; q.rastro = 0; q.t = 1; player.sangueR = [0, 0, 0, 0]; player.sangueL = null;
-    const n0 = Skids.i;
+    Skids.count = 0; Skids.i = 0; // sem as marcas da parte de antes (o carro seguia rodando por cima da primeira mancha)
     for (let i = 0; i < 40; i++) { player.x += 4; Atropelo.update(0.016); }
     const ys = new Set(), marcas = [];
     for (let j = 0; j < Skids.count; j++) if (Skids.dirt[j] === 3 || Skids.dirt[j] === 4) { marcas.push(Skids.dirt[j]); ys.add(Math.round(Skids.buf[j * 4 + 1])); }
