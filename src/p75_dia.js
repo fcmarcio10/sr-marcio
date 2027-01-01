@@ -117,9 +117,11 @@ Dia.sombrasSol = function (ctx, view) {
   const hull = (pts) => { pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
   for (const b of World.buildings) {
     if (b.x1 < view.x0 - m || b.x0 > view.x1 + m || b.y1 < view.y0 - m || b.y0 > view.y1 + m || b.h < 8) continue;
-    const L = b.h * comp, ox = dx * L, oy = dy * L;
-    const H = hull([[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1], [b.x0 + ox, b.y0 + oy], [b.x1 + ox, b.y0 + oy], [b.x1 + ox, b.y1 + oy], [b.x0 + ox, b.y1 + oy]]);
-    H.forEach((p, i) => (i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]))); P.closePath();
+    for (const t of b.vols || [b]) { // cada parte da construção faz a sua sombra
+      const L = (t.z1 || t.h) * comp, L0 = (t.z0 || 0) * comp, ox = dx * L, oy = dy * L, px = dx * L0, py = dy * L0;
+      const H = hull([[t.x0 + px, t.y0 + py], [t.x1 + px, t.y0 + py], [t.x1 + px, t.y1 + py], [t.x0 + px, t.y1 + py], [t.x0 + ox, t.y0 + oy], [t.x1 + ox, t.y0 + oy], [t.x1 + ox, t.y1 + oy], [t.x0 + ox, t.y1 + oy]]);
+      H.forEach((p, i) => (i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]))); P.closePath();
+    }
   }
   if (AJUSTE.dia.novo) { ctx.save(); sombraFill(ctx, P, 0.36 * this.sol * SOMBRA_K() * this.comSol(), 5); ctx.restore(); return; }
   ctx.save(); if (ultraQ()) { ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(18,22,44,${(0.16 * this.sol).toFixed(3)})`; ctx.stroke(P); } // Ultra: meia-sombra macia na beira

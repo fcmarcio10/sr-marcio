@@ -239,6 +239,8 @@ const AJUSTE = {
     quantidade: { alta: 0.8, ultra: 1 }, // parte das touceiras desenhada em cada gráfico
     flores: 0.028, folhas: 26, pedras: 0.05, // chance de flor onde o mato é fechado, folhas caídas por árvore, pedrinhas na terra
   },
+  /* 22) FORMAS: prédios e casas montados por regra (vale em todos os gráficos) */
+  formas: { ligado: true, casas: 0.36, sobrados: 0.26 }, // parte das casas em L com puxadinho e parte com andar de cima recuado
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

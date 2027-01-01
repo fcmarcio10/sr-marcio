@@ -176,7 +176,7 @@ function drawGround(view, force) {
   }
   if (blocoAgora) blocoAnda(blocoAgora, 5);
 }
-function clearChunks() { chunks.clear(); blocoAgora = null; refazer.clear(); for (const b of World.buildings) b.roof = b.glowSign = null; } // trocou o gráfico: chão e telhados na nitidez nova
+function clearChunks() { chunks.clear(); blocoAgora = null; refazer.clear(); for (const b of World.buildings) { b.roof = b.glowSign = null; if (b.vols) for (const t of b.vols) t.roof = null; } } // trocou o gráfico: chão e telhados na nitidez nova
 
 /* ---------- telhados ---------- */
 const telhados = [];
@@ -187,7 +187,7 @@ function roofSprite(b) {
   if (telhados.length > 420) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
   const R = mulberry32(b.seed);
   const rc = b.roofColor, occ = []; // occ: cantos já ocupados (nada fica por cima de nada)
-  switch (b.roofType) {
+  if (!Formas.telhado(b, g, w, h, R)) switch (b.roofType) {
     case 'hip': case 'gable': case 'gableV': case 'tower': {
       g.fillStyle = rc; g.fillRect(0, 0, w, h);
       const alongX = b.roofType === 'gableV' ? false : b.roofType === 'tower' ? null : w >= h;
@@ -357,10 +357,10 @@ function roofSprite(b) {
   detalhesBR(b, g, w, h, occ);
   if (b.sign) { // placa de fachada: painel escuro com faixa na cor da loja e letra branca (perto da frente)
     const P = placaLoja(b, w, h, g);
-    g.fillStyle = 'rgba(0,0,0,0.35)'; rrect(g, P.x + 1.5, P.y + 2, P.w, P.h, 2.5); g.fill();
-    g.fillStyle = '#15181e'; rrect(g, P.x, P.y, P.w, P.h, 2.5); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); rrect(g, P.x + 1.5, P.y + 2, P.w, P.h, 2.5); g.fill();
+    g.fillStyle = '#15181e'; g.beginPath(); rrect(g, P.x, P.y, P.w, P.h, 2.5); g.fill();
     g.fillStyle = b.signColor; g.fillRect(P.x + 2, P.y + P.h - 3, P.w - 4, 1.8);
-    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 0.8; rrect(g, P.x + 0.5, P.y + 0.5, P.w - 1, P.h - 1, 2.5); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 0.8; g.beginPath(); rrect(g, P.x + 0.5, P.y + 0.5, P.w - 1, P.h - 1, 2.5); g.stroke();
     g.fillStyle = '#f4f4f0'; g.fillText(b.sign, P.x + P.w / 2, P.y + P.h / 2 - 0.8);
   }
   b.roof = c;
@@ -457,7 +457,7 @@ function wsClear() { WS_CACHE.clear(); WS_K = (RS >= 1.5 ? 2.5 : 1.6) * (altaQ()
 const WS_LINES = { warehouse: 1, barn: 1, container: 1, shed: 1 };
 function wallKey(b, side, len, Lb) {
   const ws = WIN_STYLES[b.style];
-  let k = b.style + '|' + b.wall + '|' + side + '|' + Lb + (b.front === side ? 'F' : '') + (b.brick ? 'B' : '') + (b.vidro ? 'V' + Math.floor(b.h / 15) : '') + (b.empena !== undefined ? 'E' + b.empena + b.x0 : '');
+  let k = b.style + '|' + b.wall + '|' + side + '|' + Lb + (b.front === side ? 'F' : '') + (b.brick ? 'B' : '') + (b.vidro ? 'V' + Math.floor(b.h / 15) : '') + (b.empena !== undefined ? 'E' + b.empena + b.x0 : '') + (b.fach ? 'f' + b.fach + (b.seed & 255) : '') + (b.cego === side ? 'C' : '');
   if (WS_LINES[b.style]) k += '|' + Math.floor(len / 5);
   if (b.style === 'colonial') k += '|' + (b.seed % 2) + Math.floor(len / 18);
   if (b.style === 'apart') k += '|' + Math.floor(b.h / 15);
@@ -528,6 +528,7 @@ function wallWindows(ctx, b, ax, ay, bx, by, ox, oy, side, emissive) {
   else if (ws === 4) { floors = 2; cols = Math.max(1, Math.floor(len / 18)); }
   else if (ws === 2) { floors = Math.max(1, Math.floor(b.h / 15)); cols = Math.max(1, Math.floor(len / 15)); }
   else { floors = 1; cols = Math.max(1, Math.floor(len / 24)); }
+  if (b.cego === side) return; // parede colada em outra parte da construção
   const ex = bx - ax, ey = by - ay;
   const front = b.front === side;
   const big = ws === 3 && front;
@@ -663,6 +664,7 @@ function drawWall(ctx, b, ax, ay, bx, by, ox, oy, side) {
       ctx.stroke();
     }
     if (b.vidro) { vidroFachada(ctx, b, ax, ay, bx, by, ox, oy); return; }
+    if (b.fach && b.cego !== side) Formas.fachada(ctx, b, ax, ay, bx, by, ox, oy);
     wallWindows(ctx, b, ax, ay, bx, by, ox, oy, side, false);
     if (b.empena !== undefined && (side === 'N' || side === 'S')) empenaPinta(ctx, b, ax, ay, bx, by, ox, oy, side); // propaganda pintada na parede
     if (b.style === 'tijolo') vaosTijolo(ctx, b, ax, ay, bx, by, ox, oy, side); // casa sem reboco: vãos sem janela nem porta
@@ -699,11 +701,11 @@ function drawBuilding(ctx, b) {
   let alpha = 1;
   if (b.alphaNear && player && player.x > x0 + ox - 10 && player.x < x1 + ox + 10 && player.y > y0 + oy - 10 && player.y < y1 + oy + 10) alpha = 0.72; // só um leve transparente (antes 0.4)
   if (alpha < 1) ctx.globalAlpha = alpha;
-  const dw = wsUse(ctx, b) ? wallFast : drawWall;
-  if (ox > 0.3) dw(ctx, b, x0, y1, x0, y0, ox, oy, 'W'); else if (ox < -0.3) dw(ctx, b, x1, y0, x1, y1, ox, oy, 'E');
-  if (oy > 0.3) dw(ctx, b, x0, y0, x1, y0, ox, oy, 'N'); else if (oy < -0.3) dw(ctx, b, x1, y1, x0, y1, ox, oy, 'S');
-  ctx.drawImage(roofSprite(b), x0 + ox, y0 + oy, x1 - x0, y1 - y0);
-  Pbr.telhado(ctx, b, x0 + ox, y0 + oy, x1 - x0, y1 - y0);
+  Formas.passa(b, ox, oy, (t, bx, by, tx, ty) => { // cada parte da construção, da de trás para a da frente
+    const dw = wsUse(ctx, t) ? wallFast : drawWall, rx = t.x0 + bx + tx, ry = t.y0 + by + ty, rw = t.x1 - t.x0, rh = t.y1 - t.y0;
+    Formas.pe(ctx, t, bx, by); Formas.paredes(t, bx, by, tx, ty, (...a) => dw(ctx, t, ...a), ox, oy);
+    ctx.drawImage(roofSprite(t), rx, ry, rw, rh); Pbr.telhado(ctx, t, rx, ry, rw, rh);
+  });
   if (b.party) drawParty(ctx, b, x0 + ox, y0 + oy);
   if (alpha < 1) ctx.globalAlpha = 1;
 }
@@ -739,8 +741,10 @@ function drawParty(ctx, b, X, Y) {
 function drawBuildingEmissive(ctx, b) {
   const [ox, oy] = bldOffset(b);
   const { x0, y0, x1, y1 } = b;
-  if (ox > 0.3) wallWindows(ctx, b, x0, y1, x0, y0, ox, oy, 'W', true); else if (ox < -0.3) wallWindows(ctx, b, x1, y0, x1, y1, ox, oy, 'E', true);
-  if (oy > 0.3) wallWindows(ctx, b, x0, y0, x1, y0, ox, oy, 'N', true); else if (oy < -0.3) wallWindows(ctx, b, x1, y1, x0, y1, ox, oy, 'S', true);
+  Formas.passa(b, ox, oy, (t, bx, by, tx, ty) => {
+    Formas.paredes(t, bx, by, tx, ty, (...a) => wallWindows(ctx, t, ...a, true), ox, oy);
+    if (t !== b && t.antenna && t.roof && (Game.time + t.seed * 0.001) % 1.6 < 0.5) ctx.drawImage(glowSprite('#ff3b3b'), t.x0 + bx + tx + t.antenna[0] - 9, t.y0 + by + ty + t.antenna[1] - 9, 18, 18);
+  });
   if (b.sign) { const gs = signGlow(b); ctx.globalAlpha = 0.9; ctx.drawImage(gs, x0 + ox - 10, y0 + oy - 10, Math.ceil(x1 - x0) + 20, Math.ceil(y1 - y0) + 20); ctx.globalAlpha = 1; }
   if (b.party && b.partyD) {
     const P = b.partyD;

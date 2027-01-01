@@ -111,7 +111,7 @@ Pbr.coberto = function (x, y) {
 };
 // telhado de metal: a mancha do sol fica num ponto do mapa em relação à câmera, então o brilho corre pela chapa quando você passa
 Pbr.telhado = function (ctx, b, x, y, w, h) {
-  if (!this.on() || !AJUSTE.pbr.telhado || !Sol.a || (b.roofType !== 'corrugated' && b.roofType !== 'container' && !b.vidro)) return;
+  if (!this.on() || !AJUSTE.pbr.telhado || !Sol.a || (b.roofType !== 'corrugated' && b.roofType !== 'container' && b.roofType !== 'arco' && b.roofType !== 'dente' && !b.vidro)) return;
   const nx = Math.round(w / 26), S = this.mancha || this.fazMancha(), f = hash2(b.seed | 0, 5) * 0.4 - 0.2, D = 420; // cada telhado tem um caimento diferente
   const mx = Cam.x - Sol.dx * D * (1 + f), my = Cam.y - Sol.dy * D * (1 + f), R = 520, q = S.width / (2 * R);
   const x0 = Math.max(x, mx - R), y0 = Math.max(y, my - R), x1 = Math.min(x + w, mx + R), y1 = Math.min(y + h, my + R); if (x1 - x0 < 1 || y1 - y0 < 1) return;
