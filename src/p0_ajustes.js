@@ -307,6 +307,14 @@ const AJUSTE = {
     espalha: 2,                    // maior = ondas mais alinhadas com o vento
     espuma: 0.5,                   // espuma nas cristas das ondas menores
   },
+  /* 35) VIDA NO MAR: pedras, corais, algas, peixes, arraia, tartaruga, siri e caranguejo na praia da cidade grande */
+  vidaMar: {
+    ligado: true,
+    pedras: 1, algas: 1, peixes: 1, caranguejos: 1, // quantidade (1 = normal, 0 = nenhum)
+    tamanho: 0.6,                  // tamanho do caranguejo e do siri (1 = o primeiro tamanho; o dono pediu 40% menor)
+    sombra: 0.34,                  // sombra dos bichos no fundo, com o sol
+    susto: 75,                     // a que distância do carro eles fogem (o carro tem 45 de comprimento)
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

@@ -335,7 +335,8 @@ function bordaFora(ctx, view) {
   // mar lá fora (até o horizonte)
   ctx.fillStyle = pat(ctx, 'water');
   if (RB && T < 0) { ctx.fillStyle = pat(ctx, 'sand'); terra(Math.max(L, rx0 - 26), T, Math.min(R, rx1 + 26), Math.min(0, B)); ctx.fillStyle = pat(ctx, 'water'); terra(Math.max(L, rx0), T, Math.min(R, rx1), Math.min(0, B)); }
-  terra(L, Math.max(WORLD_H, T), R, B); terra(L, Math.max(SEA_Y, T), Math.min(0, R), Math.min(WORLD_H, B)); terra(Math.max(WORLD_W, L), Math.max(SEA_Y, T), R, Math.min(WORLD_H, B));
+  if (AJUSTE.ondas.ligado) { ctx.fillStyle = '#0f2c46'; terra(L, Math.max(WORLD_H, T), R, B); ctx.fillStyle = pat(ctx, 'water'); } else terra(L, Math.max(WORLD_H, T), R, B); // mesma cor do fim do mar: sem emenda
+  terra(L, Math.max(SEA_Y, T), Math.min(0, R), Math.min(WORLD_H, B)); terra(Math.max(WORLD_W, L), Math.max(SEA_Y, T), R, Math.min(WORLD_H, B));
   // quanto mais longe da borda, mais escuro e enevoado (fundo da paisagem)
   const nevoa = (x0, y0, x1, y1, gx0, gy0, gx1, gy1, cor) => {
     if (x1 <= x0 || y1 <= y0) return;

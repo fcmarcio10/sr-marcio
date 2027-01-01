@@ -1,0 +1,29 @@
+// vida no mar: node t145.js a (sem placa de vídeo) | b (com a placa simulada)
+const { chromium } = require('playwright'); const M = process.argv[2] || 'a';
+(async () => {
+  const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 480, height: 270 } }); const E = [];
+  p.on('pageerror', (e) => E.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' || /placa de v/.test(m.text())) E.push(m.text()); });
+  if (M === 'b') await p.addInitScript(() => { window.__gpu = true; });
+  await p.goto('file://' + __dirname + '/wrapped.html'); await p.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 90000 }); await p.waitForTimeout(500); await p.click('[data-act="play"]'); await p.waitForFunction(() => Game.carregando === false, null, { timeout: 90000 });
+  const R = await p.evaluate((M) => {
+    window.requestAnimationFrame = () => 0; Settings.quality = 'alta'; resize(); Events.spawnT = 1e9; const V = VidaMar, r = [], ok = (n, v, x) => r.push([!!v, n, x]), vista = (x) => ({ x0: x - 600, x1: x + 600, y0: 8600, y1: 9300 });
+    const cena = (x, y, t) => { Traffic.cars.length = 0; Animals.list.length = 0; Particles.list.length = 0; Profile.time = t; Weather.rain = Weather.wet = 0; Dia.update(); player.place(x, 8500, 0.5); for (let i = 0; i < 40; i++) updateCamera(0.1); Cam.x = x; Cam.y = y; };
+    const foto = () => { Game.time = 100; V.t = 100; render(); render(); const c = makeCanvas(canvas.width, canvas.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(canvas, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+    const dif = () => { const A = foto(); AJUSTE.vidaMar.ligado = false; const B = foto(); AJUSTE.vidaMar.ligado = true; let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 12) n++; return n; };
+    V.nasce(); const B = V.B, cont = Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v.length])); ok('tem de todos', Object.values(cont).every((n) => n > 0), cont); ok('tem pedras', V.grupos(V.X0, V.X1).length > 8);
+    ok('caranguejo 40% menor', B.car.every((c) => c.tam <= 4.8 * 0.6 + 1e-6) && B.siri.every((c) => c.tam <= 6 * 0.6 + 1e-6)); ok('tocas só na areia livre', B.car.every((c) => groundAt(c.hx, c.hy) === SF.SAND && !emParede(c.hx, c.hy, 5)));
+    { const a = JSON.stringify(B.car.map((c) => [c.hx, c.hy])); V.nasce(); ok('sempre nos mesmos lugares', JSON.stringify(V.B.car.map((c) => [c.hx, c.hy])) === a); }
+    cena(6200, 9000, 720); let n = dif(); ok('aparece no mar', n > 300, n); cena(6200, 8850, 720); n = dif(); ok('aparece na areia', n > 20, n); cena(8600, 9000, 720); n = dif(); ok('porto: nada', n === 0, n);
+    const anda = (s, v) => { for (let i = 0; i < s * 40; i++) { Game.time += 0.025; V.passo(v); } };
+    // minuto inteiro: ninguém sai do seu lugar
+    cena(6200, 9000, 720); V.passo(vista(6200)); const q = V.B; anda(60, vista(6200)); const px = [...q.peixe, ...q.arr, ...q.tar, ...q.card.flatMap((c) => c.L)]; ok('peixes sempre na água', px.every((p) => p.y > SEA_Y + 10 && p.y < WORLD_H && isFinite(p.x + p.y + p.a)), px.length); ok('peixes perto de casa', [...q.peixe, ...q.arr, ...q.tar].every((p) => Math.hypot(p.x - p.hx, p.y - p.hy) < p.raio + 120)); ok('siris no raso', q.siri.every((c) => c.y > SEA_Y + 10 && c.y < SEA_Y + 112)); ok('caranguejos na areia', q.car.every((c) => groundAt(c.x, c.y) === SF.SAND && Math.hypot(c.x - c.hx, c.y - c.hy) < 110));
+    { const c = q.car.find((c) => Math.abs(c.hx - 6200) < 400), X = []; let mv = 0, la = 0; for (let i = 0; i < 1600; i++) { const x = c.x, y = c.y; Game.time += 0.025; V.passo(vista(6200)); const d = Math.hypot(c.x - x, c.y - y); if (d > 0.1) { mv++; if (Math.abs(Math.cos(Math.atan2(c.y - y, c.x - x) - c.a)) < 0.35) la++; } X.push(d); } ok('caranguejo anda e para', mv > 40 && mv < 1500, mv); ok('caranguejo anda de lado', la > mv * 0.95, [la, mv]);
+      player.place(c.x + 25, c.y, 0); player.speed = 0; anda(1.5, vista(6200)); ok('caranguejo entra na toca', c.some > 0.95, c.some); player.place(6200, 8500, 0); anda(9, vista(6200)); ok('caranguejo sai depois', c.some < 0.05, c.some); }
+    { const p = q.peixe.find((p) => Math.abs(p.x - 6200) < 400); player.place(p.x + 20, p.y, 0); const d0 = Math.hypot(player.x - p.x, player.y - p.y); anda(1.5, vista(6200)); const d1 = Math.hypot(player.x - p.x, player.y - p.y); ok('peixe foge do carro', d1 > d0 + 20, [d0, d1]); const s = q.siri.find((p) => Math.abs(p.x - 6200) < 400); player.place(s.x + 15, s.y - 5, 0); const e0 = Math.hypot(player.x - s.x, player.y - s.y); anda(1.2, vista(6200)); const e1 = Math.hypot(player.x - s.x, player.y - s.y); ok('siri foge do carro', e1 > e0 + 10, [e0, e1]); }
+    { const a = JSON.stringify(q.peixe.map((p) => p.x)); V.passo(vista(6200)); ok('pausado não anda', JSON.stringify(q.peixe.map((p) => p.x)) === a); }
+    Settings.quality = 'baixa'; resize(); cena(6200, 9000, 720); { const f = V.passo; let k = 0; V.passo = function (v) { k++; return f.call(this, v); }; foto(); V.passo = f; ok('Baixo: sem bichos', k === 0, k); }
+    for (const [q, t] of [['media', 720], ['ultra', 1380], ['alta', 1040]]) { Settings.quality = q; resize(); cena(6200, 9000, t); n = dif(); ok(q + ' às ' + t + ': aparece', n > 30, n); } if (M === 'b') ok('placa: sem queda', Gpu.on('ondas'), String(Gpu.erro)); return r;
+  }, M);
+  let f = 0; for (const [v, n, x] of R) { if (!v) f++; console.log(v ? 'ok    ' : 'FALHOU', n, x === undefined ? '' : JSON.stringify(x)); }
+  for (const e of new Set(E)) { f++; console.log('FALHOU', e.slice(0, 300)); } await b.close(); console.log(f ? 'FALHOU ' + f : 'no errors'); process.exit(f ? 1 : 0);
+})().catch((e) => { console.log('FALHOU', e.message); process.exit(1); });

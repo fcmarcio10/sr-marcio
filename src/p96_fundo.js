@@ -25,7 +25,7 @@ Fundo.mar = function (g, x0, x1) { // areia clara, marolas de areia, conchas, pe
     if (s < 0.3) { g.fillStyle = 'rgba(40,62,62,0.5)'; g.beginPath(); g.ellipse(x + 0.8, y + 1, r * 1.15, r * 0.85, s * 9, 0, TAU); g.fill(); g.fillStyle = s < 0.15 ? '#7d8a7e' : '#a39a80'; g.beginPath(); g.ellipse(x, y, r, r * 0.75, s * 9, 0, TAU); g.fill(); }
     else if (s < 0.4) { g.fillStyle = '#efe6d2'; g.beginPath(); g.arc(x, y, 1.1, 0, TAU); g.fill(); }
     else if (p > 0.3) { g.strokeStyle = 'rgba(30,84,62,0.6)'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < 6; k++) { const q = hash2(i * 6 + k, 965) * TAU, L = 3 + hash2(i * 6 + k, 966) * 4; g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(q) * L * 0.6 + 1.5, y + Math.sin(q) * L * 0.6, x + Math.cos(q) * L, y + Math.sin(q) * L); } g.stroke(); } }
-  g.globalAlpha = 1;
+  g.globalAlpha = 1; VidaMar.fundo(g, xa, xb); // pedras, corais, ouriços e estrelas
 };
 /* ---------- a conta da cáustica ---------- */
 // Cada ondinha vira um centro que passeia devagar; a luz se junta nas divisas entre vizinhos, formando a rede de fios claros do fundo de piscina.
