@@ -1820,6 +1820,7 @@ function render() {
   Dia.saturacao();
   Dia.desenhaNeblina(ctx, W, Hh); // neblina na roça de madrugada
   if (!Gpu.final(ctx, view)) Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
+  Anam.desenha(ctx, view); // risco de luz da lente nas luzes fortes
   Lente.desenha(ctx, view); // borrão de velocidade e fundo desfocado
   Praia.desenha(ctx, W, Hh); // carro voltando do mar para a areia
   if (Cam.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${(Cam.flash * 0.6).toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); }

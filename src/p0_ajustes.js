@@ -292,6 +292,21 @@ const AJUSTE = {
   refracao: { ligado: true, piscina: 1.5, mar: 2, raso: 120 }, // quanto entorta; até onde o fundo do mar aparece (o carro tem 45 de comprimento)
   /* 32) LUZ ATRAVESSANDO A FOLHA: copas acesas por dentro com o sol baixo e, de noite, perto dos postes */
   folha: { ligado: true, dourada: 1, meioDia: 0.3, poste: 0.7 },
+  /* 33) LENTE ANAMÓRFICA: risco de luz na horizontal nas luzes fortes, só de noite, como em filme. Botão em Configurações > Vídeo */
+  anamorfica: {
+    ligado: true,
+    suave: 1, forte: 1.7,          // força em cada opção do botão
+    comprimento: 1, grossura: 1,   // 1 = normal
+    farol: 1.1, alto: 1.5, transito: 0.65, freio: 0.9, poste: 0.42, semaforo: 0.45, // força de cada luz
+    azul: 0.4,                     // quanto o risco puxa para o azul da lente (0 = cor da própria luz)
+  },
+  /* 34) ESPECTRO DE ONDAS: o mar vira a soma de centenas de ondas de tamanhos e lados diferentes, mais bravo com vento e chuva */
+  espectro: {
+    ligado: true,
+    calmo: 0.2, bravo: 0.36,       // inclinação das ondas no dia calmo e no temporal
+    espalha: 2,                    // maior = ondas mais alinhadas com o vento
+    espuma: 0.5,                   // espuma nas cristas das ondas menores
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

@@ -292,6 +292,21 @@ const AJUSTE = {
   refracao: { ligado: true, piscina: 1.5, mar: 2, raso: 120 }, // quanto entorta; até onde o fundo do mar aparece (o carro tem 45 de comprimento)
   /* 32) LUZ ATRAVESSANDO A FOLHA: copas acesas por dentro com o sol baixo e, de noite, perto dos postes */
   folha: { ligado: true, dourada: 1, meioDia: 0.3, poste: 0.7 },
+  /* 33) LENTE ANAMÓRFICA: risco de luz na horizontal nas luzes fortes, só de noite, como em filme. Botão em Configurações > Vídeo */
+  anamorfica: {
+    ligado: true,
+    suave: 1, forte: 1.7,          // força em cada opção do botão
+    comprimento: 1, grossura: 1,   // 1 = normal
+    farol: 1.1, alto: 1.5, transito: 0.65, freio: 0.9, poste: 0.42, semaforo: 0.45, // força de cada luz
+    azul: 0.4,                     // quanto o risco puxa para o azul da lente (0 = cor da própria luz)
+  },
+  /* 34) ESPECTRO DE ONDAS: o mar vira a soma de centenas de ondas de tamanhos e lados diferentes, mais bravo com vento e chuva */
+  espectro: {
+    ligado: true,
+    calmo: 0.2, bravo: 0.36,       // inclinação das ondas no dia calmo e no temporal
+    espalha: 2,                    // maior = ondas mais alinhadas com o vento
+    espuma: 0.5,                   // espuma nas cristas das ondas menores
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -413,7 +428,7 @@ const HORNS = {
 };
 // câmera única (0.2.0): sempre a altura de perto (145%); nada passa de 120%, nem correndo
 const CAM_ZOOM = 145, CAM_MIN = 120;
-const Settings = { weather: 'auto', master: 80, engine: 65, ambient: 40, ui: 45, quality: 'alta', zoom: CAM_ZOOM, showFps: false, fpsCap: '60', minimapRotate: false, msgMode: 'audio', radio: 55, radioOff: true, sv: 4, slot: 1, legendas: true, tremida: 'suave', borrao: 'suave', teclas: {} }; // rádio começa desligada; depois o jogo lembra como você deixou
+const Settings = { weather: 'auto', master: 80, engine: 65, ambient: 40, ui: 45, quality: 'alta', zoom: CAM_ZOOM, showFps: false, fpsCap: '60', minimapRotate: false, msgMode: 'audio', radio: 55, radioOff: true, sv: 4, slot: 1, legendas: true, tremida: 'suave', borrao: 'suave', anam: 'suave', teclas: {} }; // rádio começa desligada; depois o jogo lembra como você deixou
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem('brnd_settings') || 'null');
@@ -11512,6 +11527,7 @@ function render() {
   Dia.saturacao();
   Dia.desenhaNeblina(ctx, W, Hh); // neblina na roça de madrugada
   if (!Gpu.final(ctx, view)) Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
+  Anam.desenha(ctx, view); // risco de luz da lente nas luzes fortes
   Lente.desenha(ctx, view); // borrão de velocidade e fundo desfocado
   Praia.desenha(ctx, W, Hh); // carro voltando do mar para a areia
   if (Cam.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${(Cam.flash * 0.6).toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); }
@@ -17644,14 +17660,16 @@ Ondas.forca = function (x, y) { // [onda grande, ondas menores] em cada água
   const A = AJUSTE.ondas; if (y >= SEA_Y - 2) { if (x > 8180 && x < 8790 && y > 8988 && y < 9172) return [0, 0]; const p = suave(7700, 7860, x), e = suave(2, 16, y - SEA_Y), d = 1 - suave(0, 320, y - WORLD_H); return [A.mar * lerp(1, A.porto, p) * e * d * (1 - 0.35 * suave(90, 220, y - SEA_Y)), A.mar * lerp(1, A.porto * 1.3, p) * e * d]; }
   const b = riverHW(y) - Math.abs(x - riverCX(y)); return b > 0 ? [0, A.rio * suave(0, 20, b)] : [0, A.rio * 0.5];
 };
-const GL_ONDA = `uniform vec4 uOn; uniform float uOT; uniform vec3 uOs[3]; // uOn = crista, mar, porto, rio
+const GL_ONDA = `uniform vec4 uOn; uniform float uOT; uniform vec3 uOs[3]; uniform sampler2D uEs; uniform float uEl; // uOn = crista, mar, porto, rio
 vec2 ger(float f,float Q){ float a=f; for(int i=0;i<6;i++) a=f+Q*sin(a); return vec2(-sin(a)/(1.-Q*cos(a)),cos(a)); }
 vec2 forcaOnda(vec2 w){ const float SY=${SEA_Y}.; if(w.y>=SY-2.){ if(w.x>8180.&&w.x<8790.&&w.y>8988.&&w.y<9172.) return vec2(0.); float p=smoothstep(7700.,7860.,w.x),e=smoothstep(2.,16.,w.y-SY),d=1.-smoothstep(0.,320.,w.y-${WORLD_H}.); return vec2(uOn.y*mix(1.,uOn.z,p)*(1.-.35*smoothstep(90.,220.,w.y-SY)),uOn.y*mix(1.,uOn.z*1.3,p))*e*d; }
   float cx=5450.+sin(w.y*.00105)*140.+sin(w.y*.0029+1.3)*45.,b=135.+sin(w.y*.0021+.5)*22.-abs(w.x-cx); return b>0.?vec2(0.,uOn.w*smoothstep(0.,20.,b)):vec2(0.,uOn.w*.5); }
 vec4 onda(vec2 w,vec2 F){ // inclinação (x, y), altura, aperto da crista
   vec2 n=vec2(0.); float h=0.,j=0.; if(F.x>.001){ float fs=uOT/8.+sin(w.x*.0021)*.35+sin(w.x*.0007+1.3)*.2,u=1.-(w.y-${SEA_Y}.-4.)/120.; vec2 g=ger((fs-.55*u)*3.*6.2831853,uOn.x); n+=vec2(.07*sin(w.x*.02),1.)*g.x*.3*F.x; h+=g.y*F.x; j+=smoothstep(.75,1.,g.y)*F.x; }
   vec2 tr=(vec2(ru(w*.021),ru(w*.021+33.))-.5)*38.; // entorta as ondas menores: sem isso formam um xadrez
-  for(int i=0;i<3;i++){ float k=6.2831853/uOs[i].x,a=uOs[i].y; vec2 d=vec2(sin(a),-cos(a)); if(w.y<${SEA_Y}.-2.) d=vec2(sin(a)*.8,cos(a)); float f=k*dot(w+tr*(1.-float(i)*.25)+vec2(sin(w.y*.021+float(i))*7.,sin(w.x*.017+float(i)*2.)*6.),d)-sqrt(98.*k)*.55*uOT; vec2 g=ger(f,uOn.x*.75); n+=d*g.x*uOs[i].z*F.y*1.4; h+=g.y*uOs[i].z*F.y; j+=smoothstep(.8,1.,g.y)*uOs[i].z*F.y; }
+  if(uEl>.5){ bool rio=w.y<${SEA_Y}.-2.; vec2 q=w+tr; if(rio) q.y=-q.y; vec4 A=texture(uEs,q/256.); vec2 m=mat2(.848,.53,-.53,.848)*q; vec4 B=texture(uEs,m/417.+.37); // o mesmo mar em dois tamanhos, um virado: não aparece repetição
+    vec2 s=A.xy*.8+(B.xy*mat2(.848,.53,-.53,.848))*.62; if(rio) s.y=-s.y; float c=A.w*.8+B.w*.6; n+=s*(1.+.3*clamp(c,-1.5,2.))*F.y; h+=(A.z*.8+B.z*.62)*F.y; j+=smoothstep(1.5,3.,c)*F.y; }
+  else for(int i=0;i<3;i++){ float k=6.2831853/uOs[i].x,a=uOs[i].y; vec2 d=vec2(sin(a),-cos(a)); if(w.y<${SEA_Y}.-2.) d=vec2(sin(a)*.8,cos(a)); float f=k*dot(w+tr*(1.-float(i)*.25)+vec2(sin(w.y*.021+float(i))*7.,sin(w.x*.017+float(i)*2.)*6.),d)-sqrt(98.*k)*.55*uOT; vec2 g=ger(f,uOn.x*.75); n+=d*g.x*uOs[i].z*F.y*1.4; h+=g.y*uOs[i].z*F.y; j+=smoothstep(.8,1.,g.y)*uOs[i].z*F.y; }
   return vec4(n,h,j); }`;
 const GL_MAR = GL_MAPA + GL_RUIDO + GL_PBR + GL_LUZES + GL_FRES + GL_ONDA + `in vec2 uv; out vec4 o; uniform sampler2D uTipo; uniform vec4 uSol; uniform vec3 uCorSol; uniform vec3 uK; // espuma, brilho, noite
 void main(){ vec2 w=mundo(uv); if(int(texture(uTipo,w/vec2(${WORLD_W}.,${WORLD_H}.)).r*255.+.5)!=4){ o=vec4(0.); return; } vec2 F=forcaOnda(w); F.y*=.55+.9*ru(w*.013+vec2(uOT*.05,0.)); if(F.x+F.y<.002){ o=vec4(0.); return; }
@@ -17664,19 +17682,20 @@ void main(){ vec2 w=mundo(uv); if(int(texture(uTipo,w/vec2(${WORLD_W}.,${WORLD_H
   for(int i=0;i<uN;i++){ vec2 q=uLp[i].xy-w; float dl=length(q),k=alcance(i,w,q,dl); if(k<=.003) continue; es+=uLc[i].rgb*k*ggx(n,v,normalize(vec3(q,uLp[i].z)),.24)*.05; }
   cl+=(1.-exp(-es*uK.y))*(1.-esc*.5); float fo=W.w*smoothstep(.42,.75,ru(w*.16+vec2(0.,uOT*.25))*.6+ru(w*.5)*.4)*uK.x; fo=clamp(fo,0.,.6); vec3 br=min(luz*1.3,vec3(.95)); cl=cl*(1.-fo)+br*fo; esc=1.-(1.-esc)*(1.-fo); // espuma só onde a crista aperta
   o=vec4(min(cl,vec3(1.)),clamp(esc,0.,1.)); }`;
-Ondas.comum = function () { const A = AJUSTE.ondas, F = AJUSTE.fresnel; return { uOn: [A.crista, this.on() ? A.mar : 0, A.porto, this.on() ? A.rio : 0], uOT: Game.time, uOs: this.S.flat(), uFr: [F.meio, F.beira, F.angulo, F.ligado ? 1 : 0] }; };
+Ondas.comum = function () { const A = AJUSTE.ondas, F = AJUSTE.fresnel; return { uOn: [A.crista, this.on() ? A.mar : 0, A.porto, this.on() ? A.rio : 0], uOT: Game.time, uOs: this.S.flat(), uEs: Espectro.textura(), uEl: Espectro.on() ? 1 : 0, uFr: [F.meio, F.beira, F.angulo, F.ligado ? 1 : 0] }; };
 Ondas.placa = function (ctx, view) { Gpu.vai(); Gpu.usa('mar', GL_TELA, GL_MAR); Gpu.u({ ...Gpu.comum, ...this.comum(), uTipo: Gpu.tipo, uSol: Gpu.sol(), uCorSol: Gpu.corSol(), uK: [AJUSTE.ondas.espuma, AJUSTE.ondas.brilho, clamp(Cam.dark / 0.5, 0, 1)] }); Gpu.cheia(); Gpu.cola(ctx); return true; };
 Ondas.temAgua = function (v) { if (v.y1 > SEA_Y - 4) return true; const y = (v.y0 + v.y1) / 2; return Math.abs(riverCX(y) - (v.x0 + v.x1) / 2) < (v.x1 - v.x0) / 2 + 210; };
 Ondas.desenha = function (ctx, view) {
   if (!this.on() || !this.temAgua(view)) return; if (Gpu.on('ondas') && Gpu.quadro(view)) { try { return this.placa(ctx, view); } catch (e) { Gpu.cai(e); } }
   // sem a placa: a mesma conta numa tela pequena (um ponto a cada 4 passos do mapa, sempre nos mesmos lugares)
   const P = 4, y0 = Math.floor(view.y0 / P), y1 = Math.ceil(view.y1 / P); let x0 = Math.floor(view.x0 / P), x1 = Math.ceil(view.x1 / P); if (view.y1 < SEA_Y - 4) { const c = riverCX((view.y0 + view.y1) / 2); x0 = Math.max(x0, Math.floor((c - 240) / P)); x1 = Math.min(x1, Math.ceil((c + 240) / P)); } const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w < 2) return;
-  const cv = this.cv || (this.cv = makeCanvas(w, h)); if (cv.width < w || cv.height < h) { cv.width = Math.max(w, cv.width); cv.height = Math.max(h, cv.height); } const g = cv.getContext('2d'), im = g.createImageData(w, h), d = im.data, T = this.tabela(), t = Game.time, lx = Sol.a > 0.02 ? -Math.sign(Sol.dx || 1) * 0.5 : 0.35, ly = -0.8, A = AJUSTE.ondas, K = this.S.map(([l, a, f]) => { const k = TAU / l; return [k, Math.sin(a), -Math.cos(a), Math.sqrt(98 * k) * 0.55 * t, f]; }), M = 512 / TAU;
+  const cv = this.cv || (this.cv = makeCanvas(w, h)); if (cv.width < w || cv.height < h) { cv.width = Math.max(w, cv.width); cv.height = Math.max(h, cv.height); } const g = cv.getContext('2d'), im = g.createImageData(w, h), d = im.data, T = this.tabela(), t = Game.time, lx = Sol.a > 0.02 ? -Math.sign(Sol.dx || 1) * 0.5 : 0.35, ly = -0.8, A = AJUSTE.ondas, K = this.S.map(([l, a, f]) => { const k = TAU / l; return [k, Math.sin(a), -Math.cos(a), Math.sqrt(98 * k) * 0.55 * t, f]; }), M = 512 / TAU, E = Espectro.on() ? Espectro.agora() : null;
   const cX = new Float32Array(w * 4); for (let i = 0; i < w; i++) { const x = (x0 + i) * P; cX[i * 4] = (this.fase(x) % 1 + 1) * 1536; for (let m = 0; m < 3; m++) cX[i * 4 + 1 + m] = Math.sin(x * 0.017 + m * 2) * 6; } // contas que só dependem da coluna
   for (let j = 0; j < h; j++) { const y = (y0 + j) * P, mar = y >= SEA_Y - 2, yg = Math.min(y, WORLD_H - 1), fy = 0.55 * (1 - (y - SEA_Y - 4) / 120) * 1536, r0 = Math.sin(y * 0.021) * 7, r1 = Math.sin(y * 0.021 + 1) * 7, r2 = Math.sin(y * 0.021 + 2) * 7;
     for (let i = 0, q = j * w * 4; i < w; i++, q += 4) { const x = (x0 + i) * P; if (x < 1 || x >= WORLD_W || yg < 0 || ground[(yg / GC | 0) * GW + (x / GC | 0)] !== SF.WATER) continue; const [a, b] = this.forca(x, y); if (a + b < 0.002) continue; let nx = 0, ny = 0, al = 0, es = 0;
       if (a > 0.001) { const f = (cX[i * 4] - fy + 15360 | 0) & 511, c = T[f * 2 + 1]; ny = T[f * 2] * 0.3 * a; al = c * a; if (c > 0.75) es = (c - 0.75) * 4 * a; }
-      for (let m = 0; m < 3; m++) { const k = K[m], dx = mar ? k[1] : k[1] * 0.8, dy = mar ? k[2] : -k[2], f = ((k[0] * ((x + (m === 0 ? r0 : m === 1 ? r1 : r2)) * dx + (y + cX[i * 4 + 1 + m]) * dy) - k[3]) * M | 0) & 511, s = T[f * 2] * k[4] * b * 1.1; nx += dx * s; ny += dy * s; al += T[f * 2 + 1] * k[4] * b; }
+      if (E) { const Y = mar ? y : -y, p = (((Y >> 2) & 63) * 64 + ((x >> 2) & 63)) * 4, u = Math.round((x * 0.848 - Y * 0.53) / 6.5 + 24) & 63, v = Math.round((x * 0.53 + Y * 0.848) / 6.5 + 24) & 63, r = (v * 64 + u) * 4, sx = E[r] * 0.848 + E[r + 1] * 0.53, sy = -E[r] * 0.53 + E[r + 1] * 0.848, c = E[p + 3] * 0.8 + E[r + 3] * 0.6, w2 = (1 + 0.3 * clamp(c, -1.5, 2)) * b; nx += (E[p] * 0.8 + sx * 0.62) * w2; ny += (mar ? 1 : -1) * (E[p + 1] * 0.8 + sy * 0.62) * w2; al += (E[p + 2] * 0.8 + E[r + 2] * 0.62) * b; if (c > 1.5) es += Math.min(1, (c - 1.5) / 1.5) * b * AJUSTE.espectro.espuma; }
+      else for (let m = 0; m < 3; m++) { const k = K[m], dx = mar ? k[1] : k[1] * 0.8, dy = mar ? k[2] : -k[2], f = ((k[0] * ((x + (m === 0 ? r0 : m === 1 ? r1 : r2)) * dx + (y + cX[i * 4 + 1 + m]) * dy) - k[3]) * M | 0) & 511, s = T[f * 2] * k[4] * b * 1.1; nx += dx * s; ny += dy * s; al += T[f * 2 + 1] * k[4] * b; }
       const r = -(nx * lx + ny * ly) + al * 0.05; if (r > 0) { d[q] = 150; d[q + 1] = 205; d[q + 2] = 215; d[q + 3] = 255 * Math.min(0.5, r * 0.5 + (es ? es * A.espuma * 0.5 * hash2(x, y) : 0)); } else { d[q] = 4; d[q + 1] = 20; d[q + 2] = 40; d[q + 3] = 255 * Math.min(0.4, -r * 0.8); } } }
   g.putImageData(im, 0, 0); ctx.drawImage(cv, 0, 0, w, h, x0 * P - P / 2, y0 * P - P / 2, w * P, h * P);
 };
@@ -17835,6 +17854,63 @@ Folha.noite = function (ctx, view) { // de noite: a copa perto do poste fica ace
   ctx.restore();
 };
 { const f = Pbr.noite; Pbr.noite = function (ctx, view) { f.call(this, ctx, view); Contorno.noite(ctx, view); Folha.noite(ctx, view); }; }
+/* ============================ LENTE ANAMÓRFICA E ESPECTRO DE ONDAS ============================ */
+/* ---------- lente anamórfica (bloco 33) ---------- */
+// A lente de cinema que filma "esticado" transforma luz forte em um risco fino na horizontal. O risco nasce na própria luz e anda com ela;
+// não tem aquelas bolinhas que correm pela tela quando a câmera mexe (davam tontura).
+const Anam = { spr: new Map() };
+Anam.forca = () => (AJUSTE.anamorfica.ligado && Settings.quality !== 'baixa' && AJUSTE.anamorfica[Settings.anam]) || 0;
+Anam.risco = function (hex) { // desenho pronto do risco, na cor da luz puxada para o azul
+  const k = hex + AJUSTE.anamorfica.azul; let c = this.spr.get(k); if (c) return c; const W = 512, H = 32, az = [90, 150, 255], R = hexToRgb(hex).map((v, i) => lerp(v, az[i], AJUSTE.anamorfica.azul)); c = makeCanvas(W, H); const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  for (let y = 0, q = 0; y < H; y++) for (let x = 0; x < W; x++, q += 4) { const u = Math.abs(x + 0.5 - W / 2) / (W / 2), v = (y + 0.5 - H / 2) / (H / 2), fim = suave(1, 0.55, u), e = Math.exp(-u * 3) * 0.62 + 0.38 * (1 - u), gr = 0.1 + 0.14 * (1 - u), fio = Math.exp(-v * v / (2 * gr * gr)), halo = Math.exp(-v * v * 9) * 0.16 * suave(1, 0.75, Math.abs(v)), a = e * fim * (fio * 0.84 + halo), br = Math.exp(-u * 9) * fio * 0.6; for (let i = 0; i < 3; i++) d[q + i] = lerp(R[i], 255, br); d[q + 3] = 255 * Math.min(1, a); }
+  g.putImageData(im, 0, 0); this.spr.set(k, c); return c;
+};
+Anam.tapado = function (i, x, y) { // tem prédio ou cobertura desenhados por cima desta luz?
+  for (let j = i + 1; j < _talls.length; j++) { const b = _talls[j]; if (b.kind === 'bld') { const [u, v] = bldOffset(b); if (x > Math.min(b.x0, b.x0 + u) && x < Math.max(b.x1, b.x1 + u) && y > Math.min(b.y0, b.y0 + v) && y < Math.max(b.y1, b.y1 + v)) return true; } else if (b.kind === 'canopy' && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) return true; } return false;
+};
+Anam.suaviza = function (o, id, alvo) { const A = o._an || (o._an = {}), q = A[id] || (A[id] = { v: alvo, f: frameNo }); if (frameNo - q.f > 3) q.v = alvo; else if (frameNo !== q.f) q.v += (alvo - q.v) * 0.16; q.f = frameNo; return q.v; }; // acende e apaga macio, nunca pisca
+Anam.desenha = function (ctx, view) {
+  const A = AJUSTE.anamorfica, n = clamp((Cam.dark - 0.18) / 0.45, 0, 1) * this.forca(); if (n < 0.01) return; const W = canvas.width, H = canvas.height, zx = W / (view.x1 - view.x0), zy = H / (view.y1 - view.y0), ar = 1 + 0.35 * clamp(Dia.nevoa || 0, 0, 1) + 0.2 * (Weather.rain || 0);
+  const r = (x, y, hex, f, L) => { f = Math.min(0.95, f * n * ar); if (f < 0.012) return; L *= A.comprimento * zx * (0.75 + 0.25 * Math.min(1, n)); const X = (x - view.x0) * zx, Y = (y - view.y0) * zy, h = 12 * A.grossura * zx; if (X < -L || X > W + L || Y < -h || Y > H + h) return; ctx.globalAlpha = f; ctx.drawImage(this.risco(hex), X - L, Y - h / 2, L * 2, h); };
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true;
+  const carro = (c, eu, freia) => { if (!inView(view, c.x, c.y, 160)) return; const k = this.suaviza(c, 'c', Pbr.coberto(c.x, c.y)); if (k < 0.02) return; const I = carLightsInfo(c), Z = (eu ? Profile.zones : c.zones) || {}, alto = c === player && player.highBeam, ff = eu ? (alto ? A.alto : A.farol) : A.transito, fr = this.suaviza(c, 'f', freia ? 1 : 0);
+    for (const s of [-1, 1]) { r(I.fx + I.nx * s, I.fy + I.ny * s, '#eef4ff', ff * 0.62 * k * (c === player ? playerLamp(s) : Z.f > 0.85 ? 0 : 1), alto ? 150 : eu ? 112 : 74); if (fr > 0.02 && !(Z.r > 0.85)) r(I.rx + I.nx * s, I.ry + I.ny * s, '#ff3a2a', A.freio * 0.6 * k * fr * (eu ? 1 : 0.6), eu ? 72 : 50); } };
+  for (const c of Traffic.cars) carro(c, false, c.braking || c.hitT > 0 || c.v < 3); if (player && Game.state !== 'menu') carro(player, true, player.braking || key.hb()); else if (MenuCar.on) carro(MenuCar, true, false);
+  for (let i = 0; i < _talls.length; i++) { const o = _talls[i]; if (o.down !== undefined || (o.kind !== 'lamp' && o.kind !== 'tlight')) continue; const [a, b] = offAt(o.hx, o.hy, o.h), x = o.hx + a, y = o.hy + b; if (!inView(view, x, y, 110)) continue;
+    const ap = o.kind === 'lamp' && (o.broken || Dia.posteApagado(o.hx * 7 + o.hy * 13)), k = this.suaviza(o, 'p', ap || this.tapado(i, x, y) ? 0 : 1); if (k < 0.02) continue;
+    if (o.kind === 'lamp') r(x, y, lightHex(o.col), A.poste * k, 84); else { const s = lightState(o.node, o.axis, Game.time), q = s === 'R' ? -5 : s === 'Y' ? 0 : 5; r(x - Math.sin(o.a) * q, y + Math.cos(o.a) * q, s === 'R' ? '#ff2418' : s === 'Y' ? '#ffa800' : '#1cff6a', A.semaforo * k, 42); } }
+  ctx.restore();
+};
+
+/* ---------- espectro de ondas (bloco 34) ---------- */
+// O mar de verdade é a soma de centenas de ondas. Quantas são de cada tamanho sai da conta do vento (espectro de Phillips), cada uma anda na
+// velocidade do seu tamanho, e a soma de todas é feita de uma vez (transformada rápida de Fourier), num ladrilho de 64 x 64 que emenda nas bordas.
+// A onda grande que chega na areia continua a de antes (Ondas.fase): o ritmo da praia não muda. Aqui são as que correm por cima dela.
+const Espectro = { N: 64, L: 256, key: NaN, vv: -1, T: 0 }; // pontos do ladrilho, tamanho no mapa
+Espectro.on = () => AJUSTE.espectro.ligado && Ondas.on();
+Espectro.alvo = () => clamp(lerp(0.05, 0.6, hash2(Profile.dia === undefined ? 5 : Profile.dia | 0, 77)) + 0.55 * clamp(Weather.rain || 0, 0, 1), 0, 1); // vento: cada dia da semana tem o seu, e a chuva aumenta
+Espectro.prepara = function () { // quanto existe de cada onda com vento fraco e com vento forte
+  const N = this.N, S = AJUSTE.espectro.espalha; if (this.pS === S) return; this.pS = S; const n = N * N, R = mulberry32(6161), ga = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R()); this.kx = new Float32Array(n); this.ky = new Float32Array(n); this.w = new Float32Array(n); this.H = [0, 1].map(() => new Float32Array(n * 2)); const G = Float32Array.from({ length: n * 2 }, ga);
+  const wx = 0.28, wy = -0.96; // o vento sopra do mar para a praia
+  for (let c = 0; c < 2; c++) { const Lv = c ? 21 : 9, H = this.H[c]; let sl = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, kx = (x < N / 2 ? x : x - N) * TAU / this.L, ky = (y < N / 2 ? y : y - N) * TAU / this.L, k = Math.hypot(kx, ky); this.kx[i] = kx; this.ky[i] = ky; this.w[i] = Math.sqrt(98 * k) * 0.55; if (k < 0.07 || x === N / 2 || y === N / 2) continue; const co = (kx * wx + ky * wy) / k, p = Math.exp(-1 / (k * Lv * k * Lv)) / (k * k * k * k) * Math.pow(Math.abs(co), S) * (co < 0 ? 0.06 : 1) * Math.exp(-k * k * 1.1), a = Math.sqrt(p / 2); H[i * 2] = G[i * 2] * a; H[i * 2 + 1] = G[i * 2 + 1] * a; sl += p * k * k; } // onda contra o vento quase não existe
+    const q = 1 / Math.sqrt(sl * 2); for (let i = 0; i < n * 2; i++) H[i] *= q; } // as duas com a mesma inclinação: a força vem do ajuste
+  this.key = NaN;
+};
+Espectro.fft = function (a) { // soma todas as ondas: linhas e depois colunas
+  const N = this.N; if (!this.tw) { this.tw = new Float32Array(N); for (let i = 0; i < N / 2; i++) { this.tw[i * 2] = Math.cos(TAU * i / N); this.tw[i * 2 + 1] = Math.sin(TAU * i / N); } this.rv = Uint8Array.from({ length: N }, (_, i) => { let r = 0; for (let b = 1; b < N; b <<= 1) { r = r << 1 | (i & 1); i >>= 1; } return r; }); }
+  const tw = this.tw, rv = this.rv; for (let eixo = 0; eixo < 2; eixo++) { const p = eixo ? N * 2 : 2, L = eixo ? 2 : N * 2; for (let l = 0; l < N; l++) { const o = l * L; for (let i = 0; i < N; i++) { const j = rv[i]; if (j > i) for (let e = 0; e < 2; e++) { const t = a[o + i * p + e]; a[o + i * p + e] = a[o + j * p + e]; a[o + j * p + e] = t; } }
+    for (let s = 1; s < N; s <<= 1) { const st = N / s; for (let b = 0; b < N; b += s * 2) for (let i = 0; i < s; i++) { const wr = tw[i * st], wi = tw[i * st + 1], u = o + (b + i) * p, v = u + s * p, xr = a[v] * wr - a[v + 1] * wi, xi = a[v] * wi + a[v + 1] * wr; a[v] = a[u] - xr; a[v + 1] = a[u + 1] - xi; a[u] += xr; a[u + 1] += xi; } } } }
+};
+Espectro.agora = function () { // [inclinação x, inclinação y, altura, aperto da crista] em cada ponto, neste instante
+  this.prepara(); const t = Game.time; if (t === this.key) return this.D; const al = this.alvo(), dt = clamp(t - this.T, 0, 1); this.T = t; this.key = t; this.vez = (this.vez || 0) + 1; this.vv = this.vv < 0 ? al : this.vv + (al - this.vv) * (1 - Math.exp(-dt / 12)); // o vento aumenta e diminui devagar
+  const N = this.N, n = N * N, E = AJUSTE.espectro, v = this.vv, fo = lerp(E.calmo, E.bravo, v), A = this.a || (this.a = new Float32Array(n * 2)), B = this.b || (this.b = new Float32Array(n * 2)), D = this.D || (this.D = new Float32Array(n * 4)), [H0, H1] = this.H, a0 = Math.sqrt(1 - v), a1 = Math.sqrt(v);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, j = ((N - y) % N) * N + (N - x) % N, c = Math.cos(this.w[i] * t), s = Math.sin(this.w[i] * t), pr = H0[i * 2] * a0 + H1[i * 2] * a1, pi = H0[i * 2 + 1] * a0 + H1[i * 2 + 1] * a1, mr = H0[j * 2] * a0 + H1[j * 2] * a1, mi = H0[j * 2 + 1] * a0 + H1[j * 2 + 1] * a1, hr = pr * c + pi * s + mr * c + mi * s, hi = pi * c - pr * s - mi * c + mr * s, kx = this.kx[i], ky = this.ky[i], k = Math.hypot(kx, ky); // onda que vai + a que volta = número de verdade
+    A[i * 2] = -hi * kx - hr * ky; A[i * 2 + 1] = hr * kx - hi * ky; B[i * 2] = hr - hi * k; B[i * 2 + 1] = hi + hr * k; } // duas contas em cada transformada (parte real e imaginária)
+  this.fft(A); this.fft(B); const q = 1.15 * fo; for (let i = 0; i < n; i++) { D[i * 4] = A[i * 2] * q; D[i * 4 + 1] = A[i * 2 + 1] * q; D[i * 4 + 2] = B[i * 2] * 0.12 * fo; D[i * 4 + 3] = B[i * 2 + 1] * (0.75 + 0.5 * v); } return D;
+};
+Espectro.textura = function () { const g = Gpu.gl; if (this.tg !== g) { this.tg = g; this.tx = g.createTexture(); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tx); for (const [p, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.REPEAT], [g.TEXTURE_WRAP_T, g.REPEAT]]) g.texParameteri(g.TEXTURE_2D, p, v); this.tv = -1; }
+  if (!this.on() && this.tv >= 0) return this.tx; const D = this.agora(); if (this.tv !== this.vez) { this.tv = this.vez; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tx); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, this.N, this.N, 0, g.RGBA, g.FLOAT, D); } return this.tx;
+};
 /* ============================ JOGO / LOOP PRINCIPAL ============================ */
 const Game = {
   mode: 'menu', time: 0, autosaveT: 30, fpsT: 0, fpsN: 0,
