@@ -206,7 +206,7 @@ const AJUSTE = {
     chao: true,                  // mapa de normais, material e luz do céu no chão
     sombras: true,               // mapa de sombras do sol, com a luz passando pelos buracos das folhas
     maciez: 1,                   // maciez da beira da sombra
-    brilhoAgua: 0.7,             // brilho do sol em cima da água (1 = como era: uma mancha branca que tapava os detalhes)
+    clarao: 0.2,                 // água: brilho do sol até aqui fica igual; o que passa disso (o clarão branco) é segurado (1 = não segura)
     reflexo: true,               // cena espelhada no chão molhado, nas poças, no rio e no mar
     forcaReflexo: 1.35,           // força do espelho
     alcance: 2.4,                // comprimento do que aparece espelhado (1 = ângulo exato da câmera)
@@ -272,7 +272,7 @@ const AJUSTE = {
     ligado: true,
     mar: 1, porto: 0.35, rio: 0.16, // altura em cada lugar (0 = liso)
     crista: 0.62,                  // o quanto a crista afina (0 = onda redonda, 0.9 = bem pontuda)
-    espuma: 0.7, brilho: 0.7,      // espuma na crista; brilho do sol e dos postes na água
+    espuma: 0.7, brilho: 1,        // espuma na crista; brilho do sol e dos postes na água
   },
   /* 27) FRESNEL: a água e as poças espelham pouco vistas de cima e mais nas beiras da tela (1 = força única de antes) */
   fresnel: { ligado: true, meio: 0.72, beira: 1.35, angulo: 4.6 },
