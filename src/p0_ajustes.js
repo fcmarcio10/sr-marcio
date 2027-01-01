@@ -46,8 +46,9 @@ const AJUSTE = {
     forca: [1.42, 1.2, 1.12, 1.11, 1.05],  // força da 1ª à 5ª: arranca forte e vai ficando mais comprida
     geral: 0.38,                            // força do motor em tudo (menor = marchas mais demoradas)
     curva: 0.22,                            // dentro da marcha: enche no meio do giro e perde o fôlego no fim (0 = sempre igual)
-    troca: 0.15,                            // segundos sem força na troca de marcha
-    alivio: 0.55,                           // o quanto o som continua na troca (1 = não muda; menor = "vrum" mais separado)
+    troca: 0.2,                             // segundos sem força na troca de marcha
+    sente: 0.2,                             // o quanto se sente a marcha passando: o giro baixa mais esta parte na troca e volta (0 = quase não se nota)
+    alivio: 0.44,                           // o quanto o som continua na troca (1 = não muda; menor = "vrum" mais separado)
     giro: 4400,                             // giro a mais no fim da marcha (o som sobe até 1300 + isto)
     reduz: 0.6, reduzPisando: 0.8,          // volta uma marcha quando cai para esta parte do começo dela (soltando / acelerando)
     acelerador: 7,                          // rapidez com que a força entra ao pisar (maior = na hora)

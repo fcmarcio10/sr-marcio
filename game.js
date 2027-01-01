@@ -46,8 +46,9 @@ const AJUSTE = {
     forca: [1.42, 1.2, 1.12, 1.11, 1.05],  // força da 1ª à 5ª: arranca forte e vai ficando mais comprida
     geral: 0.38,                            // força do motor em tudo (menor = marchas mais demoradas)
     curva: 0.22,                            // dentro da marcha: enche no meio do giro e perde o fôlego no fim (0 = sempre igual)
-    troca: 0.15,                            // segundos sem força na troca de marcha
-    alivio: 0.55,                           // o quanto o som continua na troca (1 = não muda; menor = "vrum" mais separado)
+    troca: 0.2,                             // segundos sem força na troca de marcha
+    sente: 0.2,                             // o quanto se sente a marcha passando: o giro baixa mais esta parte na troca e volta (0 = quase não se nota)
+    alivio: 0.44,                           // o quanto o som continua na troca (1 = não muda; menor = "vrum" mais separado)
     giro: 4400,                             // giro a mais no fim da marcha (o som sobe até 1300 + isto)
     reduz: 0.6, reduzPisando: 0.8,          // volta uma marcha quando cai para esta parte do começo dela (soltando / acelerando)
     acelerador: 7,                          // rapidez com que a força entra ao pisar (maior = na hora)
@@ -5390,14 +5391,15 @@ class Player {
     const fr = sp / Math.max(1, st.max);
     let gear = clamp(this.gearAnt || 1, 1, 5); while (gear < 5 && fr > bounds[gear]) gear++;
     while (gear > 1 && fr < bounds[gear - 1] * (this.thr > 0.5 ? MT.reduzPisando : MT.reduz)) gear--; // só reduz bem depois de perder velocidade: não fica trocando para lá e para cá
-    if (gear > (this.gearAnt || 1) && this.thr > 0.5 && vf > 30) { if (AudioSys.ok) AudioSys.noise(0.04, 500, 1, 0.025, 'engine', 'lowpass'); this.trocaT = MT.troca; }
+    if (gear > (this.gearAnt || 1) && this.thr > 0.5 && vf > 30) { if (AudioSys.ok) AudioSys.noise(0.045, 500, 1, 0.032, 'engine', 'lowpass'); this.trocaT = MT.troca; }
     this.gearAnt = gear;
     this.gear = vf < -3 ? -1 : gear;
     const hi = bounds[gear];
     let rpmT = sp < 6 ? 850 + this.thr * 1600 : 1300 + clamp(fr / hi, 0, 1.06) * MT.giro; // como câmbio de verdade: o giro segue a velocidade, e a marcha nova só baixa ele um pouco
     if (vf < -3) rpmT = 1200 + sp / st.rev * 3000;
     if (this.launchT > 0) rpmT = Math.max(rpmT, 5200);
-    this.rpm = lerp(this.rpm, rpmT, 1 - Math.exp(-(rpmT < this.rpm ? 6 : 9) * dt));
+    const tr = this.trocaT > 0 && this.launchT <= 0; if (tr) rpmT *= 1 - MT.sente; // embreagem: uma respirada curta na troca
+    this.rpm = lerp(this.rpm, rpmT, 1 - Math.exp(-(tr ? 14 : rpmT < this.rpm ? 6 : 9) * dt));
     // marcas de pneu e fumaça
     if (this.launchT > 0 && chance(0.5)) {
       const bx = this.x - c * this.m.L * 0.32, by = this.y - s * this.m.L * 0.32, ox2 = -s * (this.m.W / 2 - 2), oy2 = c * (this.m.W / 2 - 2);
