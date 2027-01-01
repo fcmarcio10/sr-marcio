@@ -68,6 +68,7 @@ Mata.chao = function (ctx, view) {
     gr.addColorStop(0, 'rgba(150,200,120,0)'); gr.addColorStop(0.5, 'rgba(150,200,120,0.07)'); gr.addColorStop(1, 'rgba(150,200,120,0)');
     ctx.fillStyle = gr; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
+  if (Gpu.on('mato')) { ctx.restore(); return; } // a placa de vídeo desenha o capim (p91_mato.js)
   // tufos de mato nos campos livres (grama), presos ao mapa, balançando com o vento
   const G = 34, tufos = new Path2D(), claros = new Path2D();
   for (let gy = Math.floor(view.y0 / G); gy * G < view.y1; gy++) for (let gx = Math.floor(view.x0 / G); gx * G < view.x1; gx++) {

@@ -13,6 +13,7 @@ Gpu.liga = function () {
   this.cv = c; this.gl = g; this.vao = g.createVertexArray();
 };
 Gpu.on = function (parte) { if (!this.tentou) this.liga(); return !!this.gl && AJUSTE.gpu.ligado && Settings.quality !== 'baixa' && (!parte || (!!AJUSTE.gpu[parte] && !this.leve[parte] && !(ALTO_SO[parte] && !altaQ()))); };
+Gpu.EXTRA = []; // programas dos arquivos seguintes (lente, mato)
 const ALTO_SO = { reflexo: 1, brilho: 1, particulas: 1 }; // no Médio: só chão, carros e sombras
 Gpu.usa = function (nome, vs, fs, volta) { // liga um programa da placa (monta na primeira vez)
   const g = this.gl; let P = this.prog[nome];
@@ -360,8 +361,8 @@ Gpu.cai = function (e) { this.erro = e; this.gl = null; console.warn('placa de v
 for (const k of ['quadro', 'chao', 'carros', 'carro', 'parados', 'sombra', 'reflexo', 'final']) { const f = Gpu[k]; Gpu[k] = function (...a) { if (!this.on()) return false; try { return f.apply(this, a); } catch (e) { this.cai(e); return false; } }; }
 for (const k of ['anda', 'pinta']) { const f = PGPU[k]; PGPU[k] = function (...a) { if (!Gpu.gl) return false; try { return f.apply(this, a); } catch (e) { Gpu.cai(e); return false; } }; }
 Gpu.aquece = function () { // monta todos os programas logo ao abrir, para não travar na primeira chuva ou na primeira batida
-  for (const [n, v, f, t] of [['normal', GL_TELA, GL_NORMAL], ['chao', GL_CHAO_V, GL_CHAO], ['carro', GL_CARRO_V, GL_CARRO], ['geo', GL_GEO_V, GL_GEO], ['sombra', GL_TELA, GL_SOMBRA], ['espelho', GL_TELA, GL_ESPELHO], ['pinta', GL_PINTA_V, GL_PINTA], ['anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']], ['luz', GL_LUZ_V, GL_LUZ], ['ar', GL_TELA, GL_AR], ['final', GL_TELA, GL_FINAL]]) this.usa(n, v, f, t);
+  for (const [n, v, f, t] of [['normal', GL_TELA, GL_NORMAL], ['chao', GL_CHAO_V, GL_CHAO], ['carro', GL_CARRO_V, GL_CARRO], ['geo', GL_GEO_V, GL_GEO], ['sombra', GL_TELA, GL_SOMBRA], ['espelho', GL_TELA, GL_ESPELHO], ['pinta', GL_PINTA_V, GL_PINTA], ['anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']], ['luz', GL_LUZ_V, GL_LUZ], ['ar', GL_TELA, GL_AR], ['final', GL_TELA, GL_FINAL], ...this.EXTRA]) this.usa(n, v, f, t);
 };
 { const l = Gpu.liga; Gpu.liga = function () { l.call(this); if (this.gl) try { this.aquece(); } catch (e) { this.cai(e); } }; }
 // computador que não aguenta: depois da nitidez automática chegar no mínimo, tira uma parte pesada de cada vez (trocar o gráfico traz tudo de volta)
-Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'brilho', 'chao', 'particulas', 'carros'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
+Gpu.leve = {}; Gpu.alivia = function () { const k = ['foco', 'reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'chao', 'particulas', 'carros'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };

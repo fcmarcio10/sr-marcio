@@ -205,6 +205,8 @@ const AJUSTE = {
     forcaReflexo: 1.35,           // força do espelho
     alcance: 2.4,                // comprimento do que aparece espelhado (1 = ângulo exato da câmera)
     particulas: true,            // fumaça, poeira, água e faíscas calculadas na placa
+    mato: true,                  // capim, flores, folhas e pedrinhas (ajustes no bloco 21)
+    borrao: true, foco: true,    // ligar o borrão de velocidade e o desfoque de fundo (ajustes no bloco 20)
     quantas: 1,                  // quantidade de partículas
     brilho: true,                // brilho HDR, materiais emissivos e luz no ar feitos na placa
     brilhoHDR: 0.8,              // quanto a luz transborda em volta
@@ -222,6 +224,20 @@ const AJUSTE = {
     cidade: [0.012, -0.012, 0.05, 0.035, 0.008, -0.03, 0.2, 1.16],
     roca: [-0.02, 0.012, 0.045, 0.03, 0.012, -0.02, 0.16, 1.12],
     chuva: [-0.015, 0.008, 0.035, -0.006, 0.004, 0.012, 0.14, 1.02],
+  },
+  /* 20) LENTE: borrão de velocidade e desfoque de fundo (precisa de placa de vídeo; Alto e Ultra) */
+  borrao: {
+    suave: 15, forte: 30,       // quanto tempo a "foto" fica aberta, em milésimos de segundo (mais = rastro mais comprido)
+    comeca: [65, 125],          // km/h em que o borrão começa e em que fica completo
+    perto: [45, 260, 0.35],     // perto do carro borra menos: até 45 passos fica mais nítido, a 260 borra tudo; 0.35 = força perto
+  },
+  foco: { tamanho: 11, nitido: 75 }, // menu, pausa, garagem e cena: tamanho do desfoque e raio nítido em volta do carro
+  /* 21) MATO em instâncias (placa de vídeo; Alto e Ultra) */
+  mato: {
+    passo: 6.5,                 // distância entre touceiras (menor = mais fechado e mais pesado)
+    altura: 4.3, alturaRoca: 3.4, // altura na cidade e quanto cresce a mais na roça (o carro tem 42 de comprimento)
+    quantidade: { alta: 0.8, ultra: 1 }, // parte das touceiras desenhada em cada gráfico
+    flores: 0.028, folhas: 26, pedras: 0.05, // chance de flor onde o mato é fechado, folhas caídas por árvore, pedrinhas na terra
   },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */

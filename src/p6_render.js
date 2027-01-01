@@ -1701,6 +1701,7 @@ function render() {
   Juncao.molhado(ctx, view); // encontro do asfalto com a terra na chuva: barro e poça
   Mata.chao(ctx, view); // vento nas copas da mata, plantação balançando e tufos de mato nos campos
   if (!Gpu.chao(ctx, view)) Pbr.piso(ctx, view); Gpu.carros(view); Gpu.parados(ctx, 0, Dia.sol); // mapa de normais do chão na placa de vídeo (ou, sem ela, os grãos do asfalto molhado perto dos postes)
+  Mato.desenha(ctx, view, luzJa); // capim, flores, folhas e pedrinhas (instâncias na placa)
   Ultra.molhando(ctx, view); // Ultra: o chão vai molhando aos poucos quando a chuva chega
   Relevo.buracos(ctx, view);
   Weather.drawPuddles(ctx, view);
@@ -1813,6 +1814,7 @@ function render() {
   Dia.saturacao();
   Dia.desenhaNeblina(ctx, W, Hh); // neblina na roça de madrugada
   if (!Gpu.final(ctx, view)) Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
+  Lente.desenha(ctx, view); // borrão de velocidade e fundo desfocado
   Praia.desenha(ctx, W, Hh); // carro voltando do mar para a areia
   if (Cam.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${(Cam.flash * 0.6).toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); }
 }
