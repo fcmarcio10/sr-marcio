@@ -206,6 +206,7 @@ const AJUSTE = {
     chao: true,                  // mapa de normais, material e luz do céu no chão
     sombras: true,               // mapa de sombras do sol, com a luz passando pelos buracos das folhas
     maciez: 1,                   // maciez da beira da sombra
+    brilhoAgua: 0.7,             // brilho do sol em cima da água (1 = como era: uma mancha branca que tapava os detalhes)
     reflexo: true,               // cena espelhada no chão molhado, nas poças, no rio e no mar
     forcaReflexo: 1.35,           // força do espelho
     alcance: 2.4,                // comprimento do que aparece espelhado (1 = ângulo exato da câmera)
@@ -271,7 +272,7 @@ const AJUSTE = {
     ligado: true,
     mar: 1, porto: 0.35, rio: 0.16, // altura em cada lugar (0 = liso)
     crista: 0.62,                  // o quanto a crista afina (0 = onda redonda, 0.9 = bem pontuda)
-    espuma: 0.7, brilho: 1,        // espuma na crista; brilho do sol e dos postes na água
+    espuma: 0.7, brilho: 0.7,      // espuma na crista; brilho do sol e dos postes na água
   },
   /* 27) FRESNEL: a água e as poças espelham pouco vistas de cima e mais nas beiras da tela (1 = força única de antes) */
   fresnel: { ligado: true, meio: 0.72, beira: 1.35, angulo: 4.6 },
@@ -292,14 +293,6 @@ const AJUSTE = {
   refracao: { ligado: true, piscina: 1.5, mar: 2, raso: 120 }, // quanto entorta; até onde o fundo do mar aparece (o carro tem 45 de comprimento)
   /* 32) LUZ ATRAVESSANDO A FOLHA: copas acesas por dentro com o sol baixo e, de noite, perto dos postes */
   folha: { ligado: true, dourada: 1, meioDia: 0.3, poste: 0.7 },
-  /* 33) LENTE ANAMÓRFICA: risco de luz na horizontal nas luzes fortes, só de noite, como em filme. Botão em Configurações > Vídeo */
-  anamorfica: {
-    ligado: true,
-    suave: 1, forte: 1.7,          // força em cada opção do botão
-    comprimento: 1, grossura: 1,   // 1 = normal
-    farol: 1.1, alto: 1.5, transito: 0.65, freio: 0.9, poste: 0.42, semaforo: 0.45, // força de cada luz
-    azul: 0.4,                     // quanto o risco puxa para o azul da lente (0 = cor da própria luz)
-  },
   /* 34) ESPECTRO DE ONDAS: o mar vira a soma de centenas de ondas de tamanhos e lados diferentes, mais bravo com vento e chuva */
   espectro: {
     ligado: true,
@@ -311,7 +304,7 @@ const AJUSTE = {
   vidaMar: {
     ligado: true,
     pedras: 1, algas: 1, peixes: 1, caranguejos: 1, // quantidade (1 = normal, 0 = nenhum)
-    tamanho: 0.6,                  // tamanho do caranguejo e do siri (1 = o primeiro tamanho; o dono pediu 40% menor)
+    tamanho: 0.528,                // tamanho do caranguejo e do siri (1 = o primeiro tamanho; o dono pediu 40% menor e depois mais 12%)
     sombra: 0.34,                  // sombra dos bichos no fundo, com o sol
     susto: 75,                     // a que distância do carro eles fogem (o carro tem 45 de comprimento)
   },
@@ -436,7 +429,7 @@ const HORNS = {
 };
 // câmera única (0.2.0): sempre a altura de perto (145%); nada passa de 120%, nem correndo
 const CAM_ZOOM = 145, CAM_MIN = 120;
-const Settings = { weather: 'auto', master: 80, engine: 65, ambient: 40, ui: 45, quality: 'alta', zoom: CAM_ZOOM, showFps: false, fpsCap: '60', minimapRotate: false, msgMode: 'audio', radio: 55, radioOff: true, sv: 4, slot: 1, legendas: true, tremida: 'suave', borrao: 'suave', anam: 'suave', teclas: {} }; // rádio começa desligada; depois o jogo lembra como você deixou
+const Settings = { weather: 'auto', master: 80, engine: 65, ambient: 40, ui: 45, quality: 'alta', zoom: CAM_ZOOM, showFps: false, fpsCap: '60', minimapRotate: false, msgMode: 'audio', radio: 55, radioOff: true, sv: 4, slot: 1, legendas: true, tremida: 'suave', borrao: 'suave', teclas: {} }; // rádio começa desligada; depois o jogo lembra como você deixou
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem('brnd_settings') || 'null');
@@ -11535,7 +11528,6 @@ function render() {
   Dia.saturacao();
   Dia.desenhaNeblina(ctx, W, Hh); // neblina na roça de madrugada
   if (!Gpu.final(ctx, view)) Vol.desenha(ctx, view, cx, cy, W, Hh); // luz aparecendo no ar
-  Anam.desenha(ctx, view); // risco de luz da lente nas luzes fortes
   Lente.desenha(ctx, view); // borrão de velocidade e fundo desfocado
   Praia.desenha(ctx, W, Hh); // carro voltando do mar para a areia
   if (Cam.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${(Cam.flash * 0.6).toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); }
@@ -16962,17 +16954,17 @@ Gpu.normal = function (ch, cx, cy) { // mapa de normais do bloco (feito uma vez,
   ch.nm = t; ch.nmDe = ch.cv; (this.nms || (this.nms = new Set())).add(ch); if (this.nms.size > maxChunks() + 8) for (const c of this.nms) if (frameNo - c.used > 60) { g.deleteTexture(c.nm); c.nm = null; this.nms.delete(c); } return t;
 };
 const GL_CHAO_V = GL_MAPA + `uniform vec3 uO; out vec2 w; out vec2 uv; void main(){ uv=vec2(gl_VertexID&1,gl_VertexID>>1); w=uO.xy+uv*uO.z; gl_Position=naTela(w); }`;
-const GL_CHAO = GL_MAPA + GL_PBR + GL_LUZES + `in vec2 w; in vec2 uv; out vec4 o; uniform sampler2D uNm; uniform vec4 uSol; uniform vec3 uCorSol; uniform vec4 uF; // força, molhado, brilho, noite
+const GL_CHAO = GL_MAPA + GL_PBR + GL_LUZES + `in vec2 w; in vec2 uv; out vec4 o; uniform sampler2D uNm; uniform vec4 uSol; uniform vec3 uCorSol; uniform vec4 uF; uniform sampler2D uTipo; uniform float uAg; // força, molhado, brilho, noite; uAg = brilho do sol em cima da água (com teto: o pico nunca tapa o fundo)
 void main(){ vec4 t=texture(uNm,uv); vec3 n=normalize(vec3((t.rg*2.-1.)*5.*uF.x*(1.-uF.y*.7),1.)),v=normalize(vec3((uCam-w)*PAR,1.)); float duro=1.-smoothstep(.76,.9,t.a),mol=uF.y*mix(.25,1.,duro),r=clamp(mix(t.a,.3,mol*.85),.24,1.); n=normalize(mix(n,vec3(0,0,1),mol*.35*duro));
   vec3 cima=difusa(vec3(0,0,1)),lado=difusa(n); float amb=uF.w*.3+uSol.a*.55; vec3 chato=cima/dot(cima,vec3(.333))*amb,rel=chato*clamp(lado/cima,.4,1.8),esp=vec3(0.); vec3 f0=vec3(mix(.035,.05,mol)); // luz do céu: cada grão pega a cor do lado do céu para onde aponta
   if(uSol.a>0.){ float a=uSol.a; chato+=uCorSol*a*uSol.z; rel+=uCorSol*a*max(dot(n,uSol.xyz),0.); esp+=uCorSol*a*ggx(n,v,uSol.xyz,r)*fres(f0,dot(v,normalize(v+uSol.xyz)))*1.4; }
   for(int i=0;i<uN;i++){ vec2 d=uLp[i].xy-w; float dl=length(d); float a=alcance(i,w,d,dl); if(a<=.003) continue; vec3 l=normalize(vec3(d,uLp[i].z)); float z=max(l.z,.22); chato+=uLc[i].rgb*a*z; rel+=uLc[i].rgb*a*clamp(dot(n,l)+z-l.z,0.,1.4); esp+=uLc[i].rgb*a*ggx(n,v,l,r)*fres(f0,dot(v,normalize(v+l)))*3.; }
   vec3 m=clamp(rel/max(chato,vec3(.002)),.42,1.9); float base=t.b,ne=clamp(dot(m,vec3(.3,.59,.11)),0.,2.); float k=smoothstep(.0,.06,dot(chato,vec3(.333))); // sem luz, sem relevo
-  float esc=max(0.,1.-ne)*k; vec3 cl=max(m-1.,0.)*base*k*.9+(1.-exp(-esp*uF.z*3.)); o=vec4(min(cl,vec3(1.)),clamp(esc,0.,.6)); }`;
+  vec3 bri=1.-exp(-esp*uF.z*3.); float esc=max(0.,1.-ne)*k; if(int(texture(uTipo,w/vec2(${WORLD_W}.,${WORLD_H}.)).r*255.+.5)==4){ bri*=uAg; bri/=1.+bri*1.8; } vec3 cl=max(m-1.,0.)*base*k*.9+bri; o=vec4(min(cl,vec3(1.)),clamp(esc,0.,.6)); }`;
 Gpu.chao = function (ctx, view) {
   if (!this.on('chao') || !this.quadro(view)) return false; const g = this.gl, A = AJUSTE.gpu, x0 = Math.max(0, Math.floor(view.x0 / CHUNK)), x1 = Math.floor(view.x1 / CHUNK), y0 = Math.max(0, Math.floor(view.y0 / CHUNK)), y1 = Math.floor(view.y1 / CHUNK), L = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = chunks.get(y * 1000 + x); if (c) L.push([x, y, this.normal(c, x, y)]); }
-  this.vai(); this.usa('chao', GL_CHAO_V, GL_CHAO); this.u({ ...this.comum, uSol: this.sol(), uCorSol: this.corSol(), uF: [A.relevo, Weather.wet || 0, A.brilhoChao, clamp(Cam.dark / 0.5, 0, 1)] });
+  this.vai(); this.usa('chao', GL_CHAO_V, GL_CHAO); this.u({ ...this.comum, uSol: this.sol(), uCorSol: this.corSol(), uF: [A.relevo, Weather.wet || 0, A.brilhoChao, clamp(Cam.dark / 0.5, 0, 1)], uTipo: this.tipo, uAg: A.brilhoAgua });
   for (const [x, y, t] of L) { this.u({ uNm: t, uO: [x * CHUNK, y * CHUNK, CHUNK] }); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
   this.cola(ctx); return true;
 };
@@ -17863,35 +17855,7 @@ Folha.noite = function (ctx, view) { // de noite: a copa perto do poste fica ace
   ctx.restore();
 };
 { const f = Pbr.noite; Pbr.noite = function (ctx, view) { f.call(this, ctx, view); Contorno.noite(ctx, view); Folha.noite(ctx, view); }; }
-/* ============================ LENTE ANAMÓRFICA E ESPECTRO DE ONDAS ============================ */
-/* ---------- lente anamórfica (bloco 33) ---------- */
-// A lente de cinema que filma "esticado" transforma luz forte em um risco fino na horizontal. O risco nasce na própria luz e anda com ela;
-// não tem aquelas bolinhas que correm pela tela quando a câmera mexe (davam tontura).
-const Anam = { spr: new Map() };
-Anam.forca = () => (AJUSTE.anamorfica.ligado && Settings.quality !== 'baixa' && AJUSTE.anamorfica[Settings.anam]) || 0;
-Anam.risco = function (hex) { // desenho pronto do risco, na cor da luz puxada para o azul
-  const k = hex + AJUSTE.anamorfica.azul; let c = this.spr.get(k); if (c) return c; const W = 512, H = 32, az = [90, 150, 255], R = hexToRgb(hex).map((v, i) => lerp(v, az[i], AJUSTE.anamorfica.azul)); c = makeCanvas(W, H); const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-  for (let y = 0, q = 0; y < H; y++) for (let x = 0; x < W; x++, q += 4) { const u = Math.abs(x + 0.5 - W / 2) / (W / 2), v = (y + 0.5 - H / 2) / (H / 2), fim = suave(1, 0.55, u), e = Math.exp(-u * 3) * 0.62 + 0.38 * (1 - u), gr = 0.1 + 0.14 * (1 - u), fio = Math.exp(-v * v / (2 * gr * gr)), halo = Math.exp(-v * v * 9) * 0.16 * suave(1, 0.75, Math.abs(v)), a = e * fim * (fio * 0.84 + halo), br = Math.exp(-u * 9) * fio * 0.6; for (let i = 0; i < 3; i++) d[q + i] = lerp(R[i], 255, br); d[q + 3] = 255 * Math.min(1, a); }
-  g.putImageData(im, 0, 0); this.spr.set(k, c); return c;
-};
-Anam.tapado = function (i, x, y) { // tem prédio ou cobertura desenhados por cima desta luz?
-  for (let j = i + 1; j < _talls.length; j++) { const b = _talls[j]; if (b.kind === 'bld') { const [u, v] = bldOffset(b); if (x > Math.min(b.x0, b.x0 + u) && x < Math.max(b.x1, b.x1 + u) && y > Math.min(b.y0, b.y0 + v) && y < Math.max(b.y1, b.y1 + v)) return true; } else if (b.kind === 'canopy' && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) return true; } return false;
-};
-Anam.suaviza = function (o, id, alvo) { const A = o._an || (o._an = {}), q = A[id] || (A[id] = { v: alvo, f: frameNo }); if (frameNo - q.f > 3) q.v = alvo; else if (frameNo !== q.f) q.v += (alvo - q.v) * 0.16; q.f = frameNo; return q.v; }; // acende e apaga macio, nunca pisca
-Anam.desenha = function (ctx, view) {
-  const A = AJUSTE.anamorfica, n = clamp((Cam.dark - 0.18) / 0.45, 0, 1) * this.forca(); if (n < 0.01) return; const W = canvas.width, H = canvas.height, zx = W / (view.x1 - view.x0), zy = H / (view.y1 - view.y0), ar = 1 + 0.35 * clamp(Dia.nevoa || 0, 0, 1) + 0.2 * (Weather.rain || 0);
-  const r = (x, y, hex, f, L) => { f = Math.min(0.95, f * n * ar); if (f < 0.012) return; L *= A.comprimento * zx * (0.75 + 0.25 * Math.min(1, n)); const X = (x - view.x0) * zx, Y = (y - view.y0) * zy, h = 12 * A.grossura * zx; if (X < -L || X > W + L || Y < -h || Y > H + h) return; ctx.globalAlpha = f; ctx.drawImage(this.risco(hex), X - L, Y - h / 2, L * 2, h); };
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true;
-  const carro = (c, eu, freia) => { if (!inView(view, c.x, c.y, 160)) return; const k = this.suaviza(c, 'c', Pbr.coberto(c.x, c.y)); if (k < 0.02) return; const I = carLightsInfo(c), Z = (eu ? Profile.zones : c.zones) || {}, alto = c === player && player.highBeam, ff = eu ? (alto ? A.alto : A.farol) : A.transito, fr = this.suaviza(c, 'f', freia ? 1 : 0);
-    for (const s of [-1, 1]) { r(I.fx + I.nx * s, I.fy + I.ny * s, '#eef4ff', ff * 0.62 * k * (c === player ? playerLamp(s) : Z.f > 0.85 ? 0 : 1), alto ? 150 : eu ? 112 : 74); if (fr > 0.02 && !(Z.r > 0.85)) r(I.rx + I.nx * s, I.ry + I.ny * s, '#ff3a2a', A.freio * 0.6 * k * fr * (eu ? 1 : 0.6), eu ? 72 : 50); } };
-  for (const c of Traffic.cars) carro(c, false, c.braking || c.hitT > 0 || c.v < 3); if (player && Game.state !== 'menu') carro(player, true, player.braking || key.hb()); else if (MenuCar.on) carro(MenuCar, true, false);
-  for (let i = 0; i < _talls.length; i++) { const o = _talls[i]; if (o.down !== undefined || (o.kind !== 'lamp' && o.kind !== 'tlight')) continue; const [a, b] = offAt(o.hx, o.hy, o.h), x = o.hx + a, y = o.hy + b; if (!inView(view, x, y, 110)) continue;
-    const ap = o.kind === 'lamp' && (o.broken || Dia.posteApagado(o.hx * 7 + o.hy * 13)), k = this.suaviza(o, 'p', ap || this.tapado(i, x, y) ? 0 : 1); if (k < 0.02) continue;
-    if (o.kind === 'lamp') r(x, y, lightHex(o.col), A.poste * k, 84); else { const s = lightState(o.node, o.axis, Game.time), q = s === 'R' ? -5 : s === 'Y' ? 0 : 5; r(x - Math.sin(o.a) * q, y + Math.cos(o.a) * q, s === 'R' ? '#ff2418' : s === 'Y' ? '#ffa800' : '#1cff6a', A.semaforo * k, 42); } }
-  ctx.restore();
-};
-
-/* ---------- espectro de ondas (bloco 34) ---------- */
+/* ============================ ESPECTRO DE ONDAS (bloco 34) ============================ */
 // O mar de verdade é a soma de centenas de ondas. Quantas são de cada tamanho sai da conta do vento (espectro de Phillips), cada uma anda na
 // velocidade do seu tamanho, e a soma de todas é feita de uma vez (transformada rápida de Fourier), num ladrilho de 64 x 64 que emenda nas bordas.
 // A onda grande que chega na areia continua a de antes (Ondas.fase): o ritmo da praia não muda. Aqui são as que correm por cima dela.

@@ -1,32 +1,4 @@
-/* ============================ LENTE ANAMÓRFICA E ESPECTRO DE ONDAS ============================ */
-/* ---------- lente anamórfica (bloco 33) ---------- */
-// A lente de cinema que filma "esticado" transforma luz forte em um risco fino na horizontal. O risco nasce na própria luz e anda com ela;
-// não tem aquelas bolinhas que correm pela tela quando a câmera mexe (davam tontura).
-const Anam = { spr: new Map() };
-Anam.forca = () => (AJUSTE.anamorfica.ligado && Settings.quality !== 'baixa' && AJUSTE.anamorfica[Settings.anam]) || 0;
-Anam.risco = function (hex) { // desenho pronto do risco, na cor da luz puxada para o azul
-  const k = hex + AJUSTE.anamorfica.azul; let c = this.spr.get(k); if (c) return c; const W = 512, H = 32, az = [90, 150, 255], R = hexToRgb(hex).map((v, i) => lerp(v, az[i], AJUSTE.anamorfica.azul)); c = makeCanvas(W, H); const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-  for (let y = 0, q = 0; y < H; y++) for (let x = 0; x < W; x++, q += 4) { const u = Math.abs(x + 0.5 - W / 2) / (W / 2), v = (y + 0.5 - H / 2) / (H / 2), fim = suave(1, 0.55, u), e = Math.exp(-u * 3) * 0.62 + 0.38 * (1 - u), gr = 0.1 + 0.14 * (1 - u), fio = Math.exp(-v * v / (2 * gr * gr)), halo = Math.exp(-v * v * 9) * 0.16 * suave(1, 0.75, Math.abs(v)), a = e * fim * (fio * 0.84 + halo), br = Math.exp(-u * 9) * fio * 0.6; for (let i = 0; i < 3; i++) d[q + i] = lerp(R[i], 255, br); d[q + 3] = 255 * Math.min(1, a); }
-  g.putImageData(im, 0, 0); this.spr.set(k, c); return c;
-};
-Anam.tapado = function (i, x, y) { // tem prédio ou cobertura desenhados por cima desta luz?
-  for (let j = i + 1; j < _talls.length; j++) { const b = _talls[j]; if (b.kind === 'bld') { const [u, v] = bldOffset(b); if (x > Math.min(b.x0, b.x0 + u) && x < Math.max(b.x1, b.x1 + u) && y > Math.min(b.y0, b.y0 + v) && y < Math.max(b.y1, b.y1 + v)) return true; } else if (b.kind === 'canopy' && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) return true; } return false;
-};
-Anam.suaviza = function (o, id, alvo) { const A = o._an || (o._an = {}), q = A[id] || (A[id] = { v: alvo, f: frameNo }); if (frameNo - q.f > 3) q.v = alvo; else if (frameNo !== q.f) q.v += (alvo - q.v) * 0.16; q.f = frameNo; return q.v; }; // acende e apaga macio, nunca pisca
-Anam.desenha = function (ctx, view) {
-  const A = AJUSTE.anamorfica, n = clamp((Cam.dark - 0.18) / 0.45, 0, 1) * this.forca(); if (n < 0.01) return; const W = canvas.width, H = canvas.height, zx = W / (view.x1 - view.x0), zy = H / (view.y1 - view.y0), ar = 1 + 0.35 * clamp(Dia.nevoa || 0, 0, 1) + 0.2 * (Weather.rain || 0);
-  const r = (x, y, hex, f, L) => { f = Math.min(0.95, f * n * ar); if (f < 0.012) return; L *= A.comprimento * zx * (0.75 + 0.25 * Math.min(1, n)); const X = (x - view.x0) * zx, Y = (y - view.y0) * zy, h = 12 * A.grossura * zx; if (X < -L || X > W + L || Y < -h || Y > H + h) return; ctx.globalAlpha = f; ctx.drawImage(this.risco(hex), X - L, Y - h / 2, L * 2, h); };
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true;
-  const carro = (c, eu, freia) => { if (!inView(view, c.x, c.y, 160)) return; const k = this.suaviza(c, 'c', Pbr.coberto(c.x, c.y)); if (k < 0.02) return; const I = carLightsInfo(c), Z = (eu ? Profile.zones : c.zones) || {}, alto = c === player && player.highBeam, ff = eu ? (alto ? A.alto : A.farol) : A.transito, fr = this.suaviza(c, 'f', freia ? 1 : 0);
-    for (const s of [-1, 1]) { r(I.fx + I.nx * s, I.fy + I.ny * s, '#eef4ff', ff * 0.62 * k * (c === player ? playerLamp(s) : Z.f > 0.85 ? 0 : 1), alto ? 150 : eu ? 112 : 74); if (fr > 0.02 && !(Z.r > 0.85)) r(I.rx + I.nx * s, I.ry + I.ny * s, '#ff3a2a', A.freio * 0.6 * k * fr * (eu ? 1 : 0.6), eu ? 72 : 50); } };
-  for (const c of Traffic.cars) carro(c, false, c.braking || c.hitT > 0 || c.v < 3); if (player && Game.state !== 'menu') carro(player, true, player.braking || key.hb()); else if (MenuCar.on) carro(MenuCar, true, false);
-  for (let i = 0; i < _talls.length; i++) { const o = _talls[i]; if (o.down !== undefined || (o.kind !== 'lamp' && o.kind !== 'tlight')) continue; const [a, b] = offAt(o.hx, o.hy, o.h), x = o.hx + a, y = o.hy + b; if (!inView(view, x, y, 110)) continue;
-    const ap = o.kind === 'lamp' && (o.broken || Dia.posteApagado(o.hx * 7 + o.hy * 13)), k = this.suaviza(o, 'p', ap || this.tapado(i, x, y) ? 0 : 1); if (k < 0.02) continue;
-    if (o.kind === 'lamp') r(x, y, lightHex(o.col), A.poste * k, 84); else { const s = lightState(o.node, o.axis, Game.time), q = s === 'R' ? -5 : s === 'Y' ? 0 : 5; r(x - Math.sin(o.a) * q, y + Math.cos(o.a) * q, s === 'R' ? '#ff2418' : s === 'Y' ? '#ffa800' : '#1cff6a', A.semaforo * k, 42); } }
-  ctx.restore();
-};
-
-/* ---------- espectro de ondas (bloco 34) ---------- */
+/* ============================ ESPECTRO DE ONDAS (bloco 34) ============================ */
 // O mar de verdade é a soma de centenas de ondas. Quantas são de cada tamanho sai da conta do vento (espectro de Phillips), cada uma anda na
 // velocidade do seu tamanho, e a soma de todas é feita de uma vez (transformada rápida de Fourier), num ladrilho de 64 x 64 que emenda nas bordas.
 // A onda grande que chega na areia continua a de antes (Ondas.fase): o ritmo da praia não muda. Aqui são as que correm por cima dela.

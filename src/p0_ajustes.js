@@ -206,6 +206,7 @@ const AJUSTE = {
     chao: true,                  // mapa de normais, material e luz do céu no chão
     sombras: true,               // mapa de sombras do sol, com a luz passando pelos buracos das folhas
     maciez: 1,                   // maciez da beira da sombra
+    brilhoAgua: 0.7,             // brilho do sol em cima da água (1 = como era: uma mancha branca que tapava os detalhes)
     reflexo: true,               // cena espelhada no chão molhado, nas poças, no rio e no mar
     forcaReflexo: 1.35,           // força do espelho
     alcance: 2.4,                // comprimento do que aparece espelhado (1 = ângulo exato da câmera)
@@ -271,7 +272,7 @@ const AJUSTE = {
     ligado: true,
     mar: 1, porto: 0.35, rio: 0.16, // altura em cada lugar (0 = liso)
     crista: 0.62,                  // o quanto a crista afina (0 = onda redonda, 0.9 = bem pontuda)
-    espuma: 0.7, brilho: 1,        // espuma na crista; brilho do sol e dos postes na água
+    espuma: 0.7, brilho: 0.7,      // espuma na crista; brilho do sol e dos postes na água
   },
   /* 27) FRESNEL: a água e as poças espelham pouco vistas de cima e mais nas beiras da tela (1 = força única de antes) */
   fresnel: { ligado: true, meio: 0.72, beira: 1.35, angulo: 4.6 },
@@ -292,14 +293,6 @@ const AJUSTE = {
   refracao: { ligado: true, piscina: 1.5, mar: 2, raso: 120 }, // quanto entorta; até onde o fundo do mar aparece (o carro tem 45 de comprimento)
   /* 32) LUZ ATRAVESSANDO A FOLHA: copas acesas por dentro com o sol baixo e, de noite, perto dos postes */
   folha: { ligado: true, dourada: 1, meioDia: 0.3, poste: 0.7 },
-  /* 33) LENTE ANAMÓRFICA: risco de luz na horizontal nas luzes fortes, só de noite, como em filme. Botão em Configurações > Vídeo */
-  anamorfica: {
-    ligado: true,
-    suave: 1, forte: 1.7,          // força em cada opção do botão
-    comprimento: 1, grossura: 1,   // 1 = normal
-    farol: 1.1, alto: 1.5, transito: 0.65, freio: 0.9, poste: 0.42, semaforo: 0.45, // força de cada luz
-    azul: 0.4,                     // quanto o risco puxa para o azul da lente (0 = cor da própria luz)
-  },
   /* 34) ESPECTRO DE ONDAS: o mar vira a soma de centenas de ondas de tamanhos e lados diferentes, mais bravo com vento e chuva */
   espectro: {
     ligado: true,
@@ -311,7 +304,7 @@ const AJUSTE = {
   vidaMar: {
     ligado: true,
     pedras: 1, algas: 1, peixes: 1, caranguejos: 1, // quantidade (1 = normal, 0 = nenhum)
-    tamanho: 0.6,                  // tamanho do caranguejo e do siri (1 = o primeiro tamanho; o dono pediu 40% menor)
+    tamanho: 0.528,                // tamanho do caranguejo e do siri (1 = o primeiro tamanho; o dono pediu 40% menor e depois mais 12%)
     sombra: 0.34,                  // sombra dos bichos no fundo, com o sol
     susto: 75,                     // a que distância do carro eles fogem (o carro tem 45 de comprimento)
   },
