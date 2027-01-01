@@ -210,6 +210,7 @@ const AJUSTE = {
     forcaReflexo: 1.35,           // força do espelho
     alcance: 2.4,                // comprimento do que aparece espelhado (1 = ângulo exato da câmera)
     particulas: true,            // fumaça, poeira, água e faíscas calculadas na placa
+    fundo: true,                 // fundo da água: refração e cáustica (ajustes nos blocos 30 e 31)
     mato: true,                  // capim, flores, folhas e pedrinhas (ajustes no bloco 21)
     borrao: true, foco: true,    // ligar o borrão de velocidade e o desfoque de fundo (ajustes no bloco 20)
     quantas: 1,                  // quantidade de partículas
@@ -277,6 +278,20 @@ const AJUSTE = {
   /* 28) AR (espalhamento atmosférico): cor do céu e do sol pela conta do ar. nevoa = umidade/poeira (mais = tarde mais dourada);
      sol, ceu, sombra = o quanto essas cores seguem a conta (0 = só as cores escolhidas à mão) */
   ar: { ligado: true, nevoa: 1, sol: 0.3, ceu: 0.4, sombra: 0.3 },
+  /* 29) LUZ DE CONTORNO: fio fino de luz na beira do carro, do lado de onde a luz vem */
+  contorno: {
+    ligado: true,
+    largura: 1.7,                  // grossura do fio (o carro tem 23 de largura)
+    poste: 1, lua: 0.24, sol: 0.75, // força: luz dos postes e letreiros, luar, sol
+    outros: 0.65,                  // nos carros do trânsito (1 = igual ao seu)
+    corLua: [150, 182, 255],
+  },
+  /* 30) CÁUSTICA: desenhos de luz que o sol faz no fundo da água rasa */
+  caustica: { ligado: true, piscina: 0.46, mar: 0.34, rio: 0.14, ritmo: 1, tamanho: 96 }, // tamanho = maior, desenhos maiores
+  /* 31) REFRAÇÃO: o fundo aparece na água rasa e entorta com as ondinhas */
+  refracao: { ligado: true, piscina: 1.5, mar: 2, raso: 120 }, // quanto entorta; até onde o fundo do mar aparece (o carro tem 45 de comprimento)
+  /* 32) LUZ ATRAVESSANDO A FOLHA: copas acesas por dentro com o sol baixo e, de noite, perto dos postes */
+  folha: { ligado: true, dourada: 1, meioDia: 0.3, poste: 0.7 },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

@@ -247,12 +247,14 @@ const DECAL_SURF = {
   concrete: SF.PAVED, plaza: SF.PAVED, walk: SF.PAVED, corn: SF.FIELD, cane: SF.FIELD, coffee: SF.FIELD, soy: SF.FIELD,
   hill: SF.GRASS, pasture: SF.GRASS, earth: SF.EARTH, soccer: SF.EARTH, forest: SF.GRASS, garden: SF.FIELD, sand: SF.SAND, pool: SF.WATER, court: SF.PAVED,
 };
+const PISCINAS = []; // piscinas (fundo de azulejo, refração e cáustica: p96_fundo.js)
 const PLANTIOS = []; // plantações (a copa delas é uma camada à parte: p36_relevo.js)
 function decal(x0, y0, x1, y1, type, opt) {
   const d = { x0, y0, x1, y1, type, seed: (hash2(x0 | 0, y0 | 0) * 1e6) | 0, opt: opt || {} };
   bake(x0, y0, x1, y1, d.opt.z !== undefined ? d.opt.z : 1, (g) => drawDecal(g, d));
   if (DECAL_SURF[type] !== undefined && !d.opt.noSurf) gFill(x0, y0, x1, y1, DECAL_SURF[type]);
   if (type === 'soy' || type === 'corn' || type === 'cane' || type === 'coffee') PLANTIOS.push(d);
+  if (type === 'pool') PISCINAS.push(d);
   return d;
 }
 function decalR(r, type, opt) { return decal(r[0], r[1], r[2], r[3], type, opt); }
@@ -2021,6 +2023,7 @@ function orlaSorteioAntigo() {
 function drawSea(g, x0, x1) {
   const gr = g.createLinearGradient(0, SEA_Y, 0, WORLD_H); gr.addColorStop(0, '#2c6c8e'); gr.addColorStop(0.3, '#1d4d6e'); gr.addColorStop(1, '#0f2c46');
   g.fillStyle = gr; g.fillRect(x0, SEA_Y, x1 - x0, WORLD_H - SEA_Y);
+  Fundo.mar(g, x0, x1); // areia do fundo aparecendo no raso
   // espuma da onda na beira e cristas
   g.fillStyle = 'rgba(235,245,250,0.75)';
   g.beginPath(); g.moveTo(x0, SEA_Y); for (let x = x0; x <= x1; x += 12) g.lineTo(x, SEA_Y + 4 + Math.sin(x * 0.02) * 4 + Math.sin(x * 0.053) * 2); g.lineTo(x1, SEA_Y - 6); g.lineTo(x0, SEA_Y - 6); g.closePath(); g.fill();

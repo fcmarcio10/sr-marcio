@@ -786,6 +786,7 @@ function drawTall(ctx, o) {
       if (a < 1) ctx.globalAlpha = a;
       if (o.type !== 'bush' && Math.hypot(ox, oy) > 3) { ctx.strokeStyle = '#3a2a1c'; ctx.lineWidth = 3 * o.size; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + ox * 0.8, o.y + oy * 0.8); ctx.stroke(); }
       ctx.drawImage(spr, o.x + ox - S / 2, o.y + oy + bv * 0.3 - S / 2, S, S);
+      Folha.dia(ctx, o, o.x + ox, o.y + oy + bv * 0.3, S, a); // sol atravessando as folhas
       if (a < 1) ctx.globalAlpha = 1;
       break;
     }

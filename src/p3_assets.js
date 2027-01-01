@@ -150,6 +150,7 @@ function drawDecal(g, d) {
       g.fillStyle = '#d9d4c6'; g.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
       const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#3fb6d8'); gr.addColorStop(1, '#1d7aa0');
       g.fillStyle = gr; g.fillRect(x0, y0, w, h);
+      if (Fundo.piscina(g, x0, y0, x1, y1)) break; // azulejo no fundo
       g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1;
       for (let i = 0; i < 4; i++) { const yy = y0 + 4 + R() * (h - 8); g.beginPath(); g.moveTo(x0 + 3, yy); g.quadraticCurveTo(x0 + w / 2, yy + 3, x1 - 3, yy); g.stroke(); }
       break;
