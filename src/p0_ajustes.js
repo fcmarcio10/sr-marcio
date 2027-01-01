@@ -41,12 +41,15 @@ const AJUSTE = {
     velocidade: 0.75,                       // velocidade máxima de TODOS os carros (1 = original; 0.75 = 25% menor, pedido do dono).
                                             // prazos, tempos de ouro/racha e metas de velocidade acompanham sozinhos
     lentos: { ate: 100, mais: 1.15 },       // carro que não passa de 100 km/h (já com a conta de cima) ganha 15%
-    limites: [0, 0.25, 0.47, 0.68, 0.87, 1.05], // até onde vai cada marcha (parte da velocidade máxima)
+    limites: [0, 0.33, 0.6, 0.83, 0.96, 1.05], // até onde vai cada marcha (parte da velocidade máxima)
     marchas: true,                          // false = força igual em todas as marchas (como era antes)
     forca: [1.42, 1.2, 1.12, 1.11, 1.05],  // força da 1ª à 5ª: arranca forte e vai ficando mais comprida
-    geral: 0.42,                            // força do motor em tudo (menor = marchas mais demoradas)
+    geral: 0.38,                            // força do motor em tudo (menor = marchas mais demoradas)
     curva: 0.22,                            // dentro da marcha: enche no meio do giro e perde o fôlego no fim (0 = sempre igual)
     troca: 0.15,                            // segundos sem força na troca de marcha
+    alivio: 0.55,                           // o quanto o som continua na troca (1 = não muda; menor = "vrum" mais separado)
+    giro: 4400,                             // giro a mais no fim da marcha (o som sobe até 1300 + isto)
+    reduz: 0.6, reduzPisando: 0.8,          // volta uma marcha quando cai para esta parte do começo dela (soltando / acelerando)
     acelerador: 7,                          // rapidez com que a força entra ao pisar (maior = na hora)
     motorSegura: [1.35, 1.15, 1.0, 0.92, 0.88], // freio-motor ao tirar o pé, da 1ª à 5ª
     freioComeca: 0.4,                       // o freio entra com esta parte da força...

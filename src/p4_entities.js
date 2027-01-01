@@ -220,7 +220,7 @@ class Player {
     // carroceria mergulha na freada e senta na arrancada (só visual: o corpo anda um pouco sobre as rodas)
     { const ac = (vf - (this.vfAnt === undefined ? vf : this.vfAnt)) / Math.max(dt, 0.001); this.vfAnt = vf; this.pitch = lerp(this.pitch || 0, clamp(ac / MT.mergulho, -1, 1), 1 - Math.exp(-9 * dt)); }
     this.rev = vf < -3 && inp.brk;
-    this.thr = lerp(this.thr, inp.thr ? (this.trocaT > 0 ? 0.15 : 1) : 0, 1 - Math.exp(-(this.trocaT > 0 ? 22 : 10) * dt));
+    this.thr = lerp(this.thr, inp.thr ? (this.trocaT > 0 ? MT.alivio : 1) : 0, 1 - Math.exp(-(this.trocaT > 0 ? 14 : 10) * dt));
     const sp = Math.abs(vf);
     const f0 = Profile.fuel;
     Profile.fuel = Math.max(0, Profile.fuel - (0.022 + this.thr * 0.16 * (0.4 + Math.min(1, sp / 400) * 0.6)) * this.car.fuel * dt);
@@ -231,16 +231,16 @@ class Player {
     // câmbio automático (para o som e o painel)
     const bounds = MARCHAS;
     const fr = sp / Math.max(1, st.max);
-    let gear = 1; while (gear < 5 && fr > bounds[gear]) gear++;
-    if (gear === (this.gearAnt || 1) - 1 && fr > bounds[gear] - 0.03) gear++; // perto do limite não fica trocando para lá e para cá
-    if (gear > (this.gearAnt || 1) && this.thr > 0.5 && vf > 30) { this.rpm *= 0.74; if (AudioSys.ok) { AudioSys.tone(140, 0.05, 'triangle', 0.05, 'engine'); AudioSys.noise(0.04, 600, 1, 0.05, 'engine', 'lowpass'); } this.trocaT = MT.troca; }
+    let gear = clamp(this.gearAnt || 1, 1, 5); while (gear < 5 && fr > bounds[gear]) gear++;
+    while (gear > 1 && fr < bounds[gear - 1] * (this.thr > 0.5 ? MT.reduzPisando : MT.reduz)) gear--; // só reduz bem depois de perder velocidade: não fica trocando para lá e para cá
+    if (gear > (this.gearAnt || 1) && this.thr > 0.5 && vf > 30) { if (AudioSys.ok) AudioSys.noise(0.04, 500, 1, 0.025, 'engine', 'lowpass'); this.trocaT = MT.troca; }
     this.gearAnt = gear;
     this.gear = vf < -3 ? -1 : gear;
-    const lo = bounds[gear - 1], hi = bounds[gear];
-    let rpmT = sp < 6 ? 850 + this.thr * 1600 : 1300 + clamp((fr - lo) / (hi - lo), 0, 1.1) * 5200;
+    const hi = bounds[gear];
+    let rpmT = sp < 6 ? 850 + this.thr * 1600 : 1300 + clamp(fr / hi, 0, 1.06) * MT.giro; // como câmbio de verdade: o giro segue a velocidade, e a marcha nova só baixa ele um pouco
     if (vf < -3) rpmT = 1200 + sp / st.rev * 3000;
     if (this.launchT > 0) rpmT = Math.max(rpmT, 5200);
-    this.rpm = lerp(this.rpm, rpmT, 1 - Math.exp(-9 * dt));
+    this.rpm = lerp(this.rpm, rpmT, 1 - Math.exp(-(rpmT < this.rpm ? 6 : 9) * dt));
     // marcas de pneu e fumaça
     if (this.launchT > 0 && chance(0.5)) {
       const bx = this.x - c * this.m.L * 0.32, by = this.y - s * this.m.L * 0.32, ox2 = -s * (this.m.W / 2 - 2), oy2 = c * (this.m.W / 2 - 2);
@@ -330,7 +330,7 @@ class Player {
     }
     if (Zf > 0.62 && chance(0.06 + (Zf - 0.62) * 0.5)) Particles.emit(Zf > 0.85 ? 'smoke' : 'steam', this.x + c * this.m.L * 0.38, this.y + s * this.m.L * 0.38, rnd(-10, 10), rnd(-10, 10), rnd(0.8, 1.6), 4);
     if (this.thr > 0.6 && chance(0.12)) Particles.emit('exhaust', this.x - c * this.m.L * 0.52, this.y - s * this.m.L * 0.52, -c * 30 + rnd(-8, 8), -s * 30 + rnd(-8, 8), rnd(0.4, 0.8), 2.5);
-    if (this.prevThr > 0.8 && !inp.thr && (this.rpm > 3600 || sp * 0.3 > 90) && sp > 120 && chance(0.8)) { this.estalos = 2 + Math.floor(Math.random() * 3); this.estaloT = 0; }
+    if (this.prevThr > 0.8 && !inp.thr && (this.rpm > 4900 || sp * 0.3 > 90) && sp > 120 && chance(0.8)) { this.estalos = 2 + Math.floor(Math.random() * 3); this.estaloT = 0; }
     if (this.estalos > 0 && !inp.thr) {
       this.estaloT -= dt;
       if (this.estaloT <= 0) {
