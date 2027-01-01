@@ -1589,6 +1589,8 @@ body.cel-aberto #teclas { opacity: 0.35; }
 /* ---------- pausa com o mapa grande atrás e o carro em destaque (0.2.0) ---------- */
 #screen-pause { background: #0b1118; justify-content: flex-start; padding-left: max(3vw, 16px); }
 #pause-map { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(1.2px) saturate(0.9) brightness(0.85); transform: scale(1.01); }
+/* foco no carro: o mapa vai desfocando de leve longe dele */
+#pause-foco { position: absolute; inset: 0; pointer-events: none; -webkit-backdrop-filter: blur(3.5px); backdrop-filter: blur(3.5px); -webkit-mask-image: radial-gradient(circle at var(--fx, 72%) 50%, transparent 20vmin, #000 62vmin); mask-image: radial-gradient(circle at var(--fx, 72%) 50%, transparent 20vmin, #000 62vmin); }
 #pause-sombra { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(3, 5, 10, 0.92) 0%, rgba(3, 5, 10, 0.75) 38%, rgba(3, 5, 10, 0.15) 70%, rgba(3, 5, 10, 0.35) 100%); }
 #screen-pause .panel-card.pausa { position: relative; z-index: 1; background: rgba(10, 13, 20, 0.72); }
 #pause-carro { position: absolute; top: 50%; left: 72%; transform: translate(-50%, -50%); pointer-events: none; z-index: 1; }
@@ -1613,3 +1615,15 @@ body.cel-aberto #teclas { opacity: 0.35; }
 .credits .cred-insta .ig { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); color: #fff; }
 .credits .cred-insta .ig svg { width: 21px; height: 21px; display: block; }
 .credits .cred-insta:hover, .credits .cred-insta:focus-visible { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.32); transform: translateY(-1px); outline: none; }
+
+/* ---------- listas com entrada suave ao rolar (p93_rolagem.js) ---------- */
+.rola { opacity: 0; transform: translateY(var(--rola-d, 14px)); }
+.rola-vai { transition: opacity var(--rola-t, 380ms) ease-out, transform var(--rola-t, 380ms) cubic-bezier(.2, .7, .3, 1) !important; }
+#garage-list.rola-cx, .garage-side.rola-cx { --mc: 0px; --mb: 0px; -webkit-mask-image: linear-gradient(#0000, #000 var(--mc), #000 calc(100% - var(--mb)), #0000); mask-image: linear-gradient(#0000, #000 var(--mc), #000 calc(100% - var(--mb)), #0000); }
+.rola-cx.tem-cima { --mc: 26px !important; } .rola-cx.tem-baixo { --mb: 34px !important; }
+@keyframes rolaEntra { from { opacity: 0; transform: translateY(12px); } }
+.abre .gcard, .abre .g-sec, .abre .credits p { animation: rolaEntra 0.42s ease-out backwards; }
+.abre .garage-list > :nth-child(2), .abre .credits p:nth-child(2) { animation-delay: 0.05s; } .abre .garage-list > :nth-child(3), .abre .credits p:nth-child(3) { animation-delay: 0.1s; }
+.abre .garage-list > :nth-child(4), .abre .credits p:nth-child(4) { animation-delay: 0.15s; } .abre .garage-list > :nth-child(5), .abre .credits p:nth-child(5) { animation-delay: 0.2s; }
+.abre .garage-list > :nth-child(6), .abre .credits p:nth-child(6) { animation-delay: 0.25s; } .abre .garage-list > :nth-child(n+7), .abre .credits p:nth-child(n+7) { animation-delay: 0.3s; }
+@media (prefers-reduced-motion: reduce) { .rola { opacity: 1; transform: none; } .abre * { animation: none !important; } }

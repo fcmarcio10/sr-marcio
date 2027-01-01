@@ -241,6 +241,8 @@ const AJUSTE = {
   },
   /* 22) FORMAS: prédios e casas montados por regra (vale em todos os gráficos) */
   formas: { ligado: true, casas: 0.36, sobrados: 0.26 }, // parte das casas em L com puxadinho e parte com andar de cima recuado
+  /* 23) ROLAGEM das listas: tempo da entrada (ms), quantos pontos desliza e espera entre um item e outro */
+  rolagem: { ligado: true, tempo: 380, desliza: 14, fila: 45 },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

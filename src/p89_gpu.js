@@ -365,4 +365,4 @@ Gpu.aquece = function () { // monta todos os programas logo ao abrir, para não 
 };
 { const l = Gpu.liga; Gpu.liga = function () { l.call(this); if (this.gl) try { this.aquece(); } catch (e) { this.cai(e); } }; }
 // computador que não aguenta: depois da nitidez automática chegar no mínimo, tira uma parte pesada de cada vez (trocar o gráfico traz tudo de volta)
-Gpu.leve = {}; Gpu.alivia = function () { const k = ['foco', 'reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'chao', 'particulas', 'carros'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
+Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };

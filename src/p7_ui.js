@@ -368,11 +368,7 @@ function drawGaragePreview(dt) {
   Garage.t += dt;
   const W = gpCanvas.width, H = gpCanvas.height;
   gpx.setTransform(1, 0, 0, 1, 0, 0);
-  const bgr = gpx.createRadialGradient(W / 2, H * 0.55, 20, W / 2, H * 0.55, W * 0.6);
-  bgr.addColorStop(0, '#2a2620'); bgr.addColorStop(0.5, '#141210'); bgr.addColorStop(1, '#060606');
-  gpx.fillStyle = bgr; gpx.fillRect(0, 0, W, H);
-  gpx.strokeStyle = 'rgba(255,255,255,0.04)'; gpx.lineWidth = 2;
-  for (let x = -H; x < W; x += 60) { gpx.beginPath(); gpx.moveTo(x, H); gpx.lineTo(x + H, 0); gpx.stroke(); }
+  gpx.drawImage(Rola.of || Rola.oficina(W, H), 0, 0, W, H); // oficina atrás do carro, desfocada longe dele
   gpx.strokeStyle = 'rgba(255,200,80,0.35)'; gpx.lineWidth = 3; gpx.setLineDash([22, 16]);
   gpx.beginPath(); gpx.ellipse(W / 2, H * 0.55, 250, 150, 0, 0, TAU); gpx.stroke(); gpx.setLineDash([]);
   const sel = carById(Garage.sel);
@@ -580,7 +576,7 @@ function pausaMapa() {
   const r = c.getBoundingClientRect(), z = clamp(r.width / 9000, 0.07, 0.14), dir = r.width > 760 ? 0.22 : 0; // carro a 72% da largura (no celular em pé, no meio)
   PauseMapSt.z = z; PauseMapSt.cx = player.x - r.width * dir / z; PauseMapSt.cy = player.y; PauseMapSt.follow = false;
   pauseMap.draw();
-  const pc = $('pause-carro'); pc.style.left = (50 + dir * 100) + '%';
+  const pc = $('pause-carro'); pc.style.left = (50 + dir * 100) + '%'; $('pause-foco').style.setProperty('--fx', (50 + dir * 100) + '%');
   $('pause-carro-nome').textContent = carFullName(player.car);
   const reg = REGIONS[regionKeyAt(player.x, player.y)]; $('pause-carro-onde').textContent = (reg && reg.name ? reg.name + ' · ' : '') + clockStr();
 }
