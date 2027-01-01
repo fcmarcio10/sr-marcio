@@ -243,6 +243,15 @@ const AJUSTE = {
   formas: { ligado: true, casas: 0.36, sobrados: 0.26 }, // parte das casas em L com puxadinho e parte com andar de cima recuado
   /* 23) ROLAGEM das listas: tempo da entrada (ms), quantos pontos desliza e espera entre um item e outro */
   rolagem: { ligado: true, tempo: 380, desliza: 14, fila: 45 },
+  /* 24) SOM gravado de motor, pneu e batida. ligado: false volta aos sons feitos no computador.
+     Os volumes daqui são o equilíbrio entre eles; o volume geral é o "Motor" das Configurações */
+  som: {
+    ligado: true,
+    motor: 0.8, abafado: 500, aberto: 3200, // volume; quanto o som fica fechado sem acelerar e quanto abre com o pé no fundo
+    tomCarro: 0.6,                          // quanto cada carro muda o tom (0 = todos iguais, 1 = diferença máxima)
+    canta: 0.17, terra: 0.2, raspa: 0.13,   // pneu cantando, pneu na terra, lataria raspando na parede
+    batida: 0.33, quebra: 0.45, estalo: 0.14, // pancada, coisa quebrando (madeira e ferro), estalo do escapamento
+  },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

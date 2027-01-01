@@ -301,6 +301,9 @@ const AudioSys = {
     const on = p.active ? 1 : 0;
     const load = p.thr, rr = Math.min(p.rpm / 7000, 1);
     const rate = Math.max(0.5, p.rpm / 1000) * p.pitch;
+    const sk = (p.paved === false ? 0 : 1) * clamp((p.slip - 0.38) / 0.55, 0, 1) * clamp((p.speed - 60) / 220, 0, 1); // só canta no asfalto, escorregando de verdade e com velocidade (curva normal não chia)
+    const terra = p.surfaceRough * clamp(p.speed / 300, 0, 1);
+    const G = Motor.update(p, on, sk, terra); // gravações prontas: os sons de computador daquela parte se calam
     for (const cyl of [4, 6]) {
       const sel = (p.cyl || 4) === cyl ? 1 : 0;
       this.eSrc[cyl].playbackRate.setTargetAtTime(rate, t, 0.03);
@@ -309,14 +312,12 @@ const AudioSys = {
     }
     this.eLP.frequency.setTargetAtTime(380 + load * 1700 + p.rpm * 0.2, t, 0.06);
     this.eBody.frequency.setTargetAtTime(80 + p.rpm * 0.012, t, 0.1);
-    this.eOut.gain.setTargetAtTime(on * (0.09 + load * 0.1 + rr * 0.05), t, 0.06);
+    this.eOut.gain.setTargetAtTime(on * (1 - G.motor) * (0.09 + load * 0.1 + rr * 0.05), t, 0.06);
     this.eRumble.gain.setTargetAtTime(on * (0.08 + load * 0.16), t, k);
-    // só canta no asfalto, escorregando de verdade e com velocidade (curva normal não chia)
-    const sk = (p.paved === false ? 0 : 1) * clamp((p.slip - 0.38) / 0.55, 0, 1) * clamp((p.speed - 60) / 220, 0, 1);
-    this.sGain.gain.setTargetAtTime(on * sk * 0.12, t, sk > 0 ? 0.03 : 0.07);
+    this.sGain.gain.setTargetAtTime(G.canta ? 0 : on * sk * 0.12, t, sk > 0 ? 0.03 : 0.07);
     this.sFilter.frequency.setTargetAtTime(1300 + clamp(p.speed / 600, 0, 1) * 600, t, 0.1);
     this.wGain.gain.setTargetAtTime(on * clamp(p.speed / 650, 0, 1) * 0.11, t, 0.1);
-    this.gGain.gain.setTargetAtTime(on * p.surfaceRough * clamp(p.speed / 300, 0, 1) * 0.12, t, 0.1);
+    this.gGain.gain.setTargetAtTime(G.terra ? 0 : on * terra * 0.12, t, 0.1);
     this.hornGain.gain.setTargetAtTime(on && this.hornOn ? 0.16 : 0, t, 0.015);
     // ambiente
     for (const cr of this.crickets) cr.out.gain.setTargetAtTime(cr.vol * (0.25 + p.rural * 1.1) * (typeof Dia !== 'undefined' ? 0.15 + 0.85 * Dia.noite : 1), t, 0.6); // grilo é de noite
@@ -427,6 +428,7 @@ const AudioSys = {
   beep(hi) { this.tone(hi ? 1320 : 660, hi ? 0.5 : 0.2, 'square', 0.07, 'ui'); },
   crash(i) {
     i = clamp(i, 0.1, 1);
+    if (Motor.batida(i)) return;
     if (i < 0.38) { this.noise(0.09, 900, 1, 0.45 * i, 'engine', 'bandpass'); this.tone(130, 0.09, 'triangle', 0.3 * i, 'engine', 80); return; } // esbarrão: um "toc" seco de lata
     this.noise(0.3, 500, 0.8, 0.5 * i, 'engine');
     this.tone(70, 0.3, 'sine', 0.5 * i, 'engine', 40);
@@ -443,6 +445,7 @@ const AudioSys = {
   },
   breakSnd(mat, k) {
     k = clamp(k || 0.5, 0.2, 1);
+    if (Motor.quebra(mat, k)) return;
     if (mat === 'wood') { this.noise(0.18, 900, 1.5, 0.35 * k, 'engine', 'bandpass'); this.tone(160, 0.12, 'triangle', 0.2 * k, 'engine', 90); }
     else if (mat === 'plastic' || mat === 'rubber') { this.noise(0.12, 2200, 1, 0.25 * k, 'engine', 'highpass'); this.tone(240, 0.08, 'square', 0.06 * k, 'engine', 150); }
     else if (mat === 'clay') { this.noise(0.22, 3000, 2, 0.3 * k, 'engine', 'bandpass'); }

@@ -336,11 +336,11 @@ class Player {
       if (this.estaloT <= 0) {
         this.estalos--; this.estaloT = rnd(0.06, 0.15);
         Particles.emit('flame', this.x - c * this.m.L * 0.55, this.y - s * this.m.L * 0.55, -c * 60 + rnd(-15, 15), -s * 60 + rnd(-15, 15), rnd(0.1, 0.2), 5);
-        if (AudioSys.ok) { AudioSys.noise(0.05, rnd(700, 1300), 1, 0.2 * (carKit(this.car.id).exhaust ? 1.6 : 1), 'engine', 'lowpass'); AudioSys.tone(rnd(60, 90), 0.06, 'square', 0.09, 'engine'); }
+        if (AudioSys.ok && !Motor.solta('mot_estalo', AJUSTE.som.estalo * (carKit(this.car.id).exhaust ? 1.6 : 1) * rnd(0.7, 1))) { AudioSys.noise(0.05, rnd(700, 1300), 1, 0.2 * (carKit(this.car.id).exhaust ? 1.6 : 1), 'engine', 'lowpass'); AudioSys.tone(rnd(60, 90), 0.06, 'square', 0.09, 'engine'); }
       }
     } else if (inp.thr) this.estalos = 0;
     this.prevThr = inp.thr ? 1 : 0;
-    if (this.scrapeT > 0) { this.scrapeT -= dt; if (chance(0.25)) AudioSys.noise(0.08, 3400, 3, 0.05, 'engine', 'bandpass'); }
+    if (this.scrapeT > 0) { this.scrapeT -= dt; if (!(Motor.ligado() && Ambiente.buf.bat_raspa) && chance(0.25)) AudioSys.noise(0.08, 3400, 3, 0.05, 'engine', 'bandpass'); }
     if (Profile.damage > 84 && chance(0.15)) Particles.emit('smoke', this.x + c * this.m.L * 0.35, this.y + s * this.m.L * 0.35, rnd(-8, 8), rnd(-8, 8), rnd(0.8, 1.5), 5);
   }
   circleOffsets() {

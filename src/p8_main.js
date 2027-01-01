@@ -267,7 +267,7 @@ function frame(now) {
     const p = player;
     AudioSys.update({
       active: Game.state === 'playing' && !jogoTravado() && !!p, rpm: p ? p.rpm : 900, thr: p ? p.thr : 0, speed: p ? p.speed : 0, slip: p ? p.slip : 0,
-      surfaceRough: p ? SURF[p.surface].rough : 0, paved: p ? (p.surface === SF.ROAD || p.surface === SF.PAVED || p.surface === SF.BRIDGE || p.surface === SF.SIDEWALK) : true, rural: R.rural, city: R.city, river, pitch: p ? p.car.pitch * (carKit(p.car.id).exhaust ? 0.9 : 1) : 1, cyl: p ? Math.min(6, p.car.cyl || 4) : 4, // V8 usa o ronco de 6 (mais grave pelo pitch); escapamento esportivo engrossa
+      surfaceRough: p ? SURF[p.surface].rough : 0, paved: p ? (p.surface === SF.ROAD || p.surface === SF.PAVED || p.surface === SF.BRIDGE || p.surface === SF.SIDEWALK) : true, rural: R.rural, city: R.city, river, pitch: p ? p.car.pitch * (carKit(p.car.id).exhaust ? 0.9 : 1) : 1, cyl: p ? Math.min(6, p.car.cyl || 4) : 4, fam: p ? Motor.familia(p.car) : 'c4', raspa: !!p && p.scrapeT > 0, // V8 usa o ronco de 6 (mais grave pelo pitch); escapamento esportivo engrossa
     });
     let md = Infinity;
     for (const s of World.shops) if (s.kind === 'bar' || s.kind === 'lanchonete' || s.kind === 'churrascaria' || s.kind === 'fazenda') md = Math.min(md, Math.hypot(s.x - Cam.x, s.y - Cam.y));
