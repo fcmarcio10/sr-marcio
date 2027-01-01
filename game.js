@@ -197,6 +197,7 @@ const AJUSTE = {
   // 19) placa de vídeo: o que ela faz por cima do desenho (cada parte pode ser desligada: false)
   gpu: {
     ligado: true,
+    ondas: true,                 // ondas do mar, do porto e do rio ponto a ponto
     carros: true,                // tinta, verniz e ambiente refletido nos carros
     chao: true,                  // mapa de normais, material e luz do céu no chão
     sombras: true,               // mapa de sombras do sol, com a luz passando pelos buracos das folhas
@@ -252,6 +253,26 @@ const AJUSTE = {
     canta: 0.17, terra: 0.2, raspa: 0.13,   // pneu cantando, pneu na terra, lataria raspando na parede
     batida: 0.33, quebra: 0.45, estalo: 0.14, // pancada, coisa quebrando (madeira e ferro), estalo do escapamento
   },
+  /* 25) SOMBRA DAS NUVENS: manchas de sombra passando devagar na cidade, de dia (as mesmas nuvens do reflexo). ligado: false = céu limpo */
+  nuvens: {
+    ligado: true,
+    sombra: 0.6, quantas: 1,       // força da sombra (0 a 1); mais ou menos nuvens (1 = normal)
+    tamanho: 4200, beira: 0.42,    // tamanho das nuvens (maior = nuvens maiores); maciez da beira
+    vento: [13, 5],                // para onde e com que velocidade andam (passos do mapa por segundo; o carro tem 45 de comprimento)
+    cor: [128, 142, 178],          // cor da sombra (azulada, clara: embaixo da nuvem ainda é dia)
+  },
+  /* 26) ONDAS de Gerstner (crista fina, vale largo). O ritmo da onda na praia não muda. ligado: false = água de antes */
+  ondas: {
+    ligado: true,
+    mar: 1, porto: 0.35, rio: 0.16, // altura em cada lugar (0 = liso)
+    crista: 0.62,                  // o quanto a crista afina (0 = onda redonda, 0.9 = bem pontuda)
+    espuma: 0.7, brilho: 1,        // espuma na crista; brilho do sol e dos postes na água
+  },
+  /* 27) FRESNEL: a água e as poças espelham pouco vistas de cima e mais nas beiras da tela (1 = força única de antes) */
+  fresnel: { ligado: true, meio: 0.72, beira: 1.35, angulo: 4.6 },
+  /* 28) AR (espalhamento atmosférico): cor do céu e do sol pela conta do ar. nevoa = umidade/poeira (mais = tarde mais dourada);
+     sol, ceu, sombra = o quanto essas cores seguem a conta (0 = só as cores escolhidas à mão) */
+  ar: { ligado: true, nevoa: 1, sol: 0.3, ceu: 0.4, sombra: 0.3 },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -3030,7 +3051,7 @@ function drawSea(g, x0, x1) {
   g.fillStyle = 'rgba(235,245,250,0.75)';
   g.beginPath(); g.moveTo(x0, SEA_Y); for (let x = x0; x <= x1; x += 12) g.lineTo(x, SEA_Y + 4 + Math.sin(x * 0.02) * 4 + Math.sin(x * 0.053) * 2); g.lineTo(x1, SEA_Y - 6); g.lineTo(x0, SEA_Y - 6); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(220,235,245,0.35)'; g.lineWidth = 1.4;
-  for (let y = SEA_Y + 24; y < WORLD_H; y += 22) { g.beginPath(); for (let x = x0; x <= x1; x += 10) { const yy = y + Math.sin(x * 0.015 + y) * 4; if (x === x0) g.moveTo(x, yy); else g.lineTo(x, yy); } g.globalAlpha = Math.max(0.15, 1 - (y - SEA_Y) / 260); g.stroke(); }
+  if (!AJUSTE.ondas.ligado) for (let y = SEA_Y + 24; y < WORLD_H; y += 22) { g.beginPath(); for (let x = x0; x <= x1; x += 10) { const yy = y + Math.sin(x * 0.015 + y) * 4; if (x === x0) g.moveTo(x, yy); else g.lineTo(x, yy); } g.globalAlpha = Math.max(0.15, 1 - (y - SEA_Y) / 260); g.stroke(); }
   g.globalAlpha = 1;
 }
 function drawBoat(g, x, y, a, col) {
@@ -11416,6 +11437,7 @@ function render() {
   for (const o of _talls) if (o.down === undefined) drawTall(ctx, o);
   Gpu.sombra(ctx, view); // mapa de sombras do sol (chão, paredes, telhados e copas)
   pm('talls');
+  Nuvens.desenha(ctx, view); // sombra das nuvens passando
   Events.drawTop(ctx, view);
   for (const an of Animals.list) if (an.type === 'owl' && inView(view, an.x, an.y, 30)) drawAnimal(ctx, an);
   // escuridão + luzes
@@ -14685,7 +14707,8 @@ Dia.fimDeSemana = () => { const d = Dia.semana(); return d === 0 || d === 6; };
 // cor do céu na virada (0 = começo, 1 = fim): dourado, rosa e roxo no fim de tarde; ao contrário de manhã
 Dia.corCeu = function () {
   const h = this.hora(), C = AJUSTE.dia.ceu, t = clamp(h < 12 ? 1 - (h - 5) / 1.9 : (h - 17.2) / 2, 0, 1) * 2, i = Math.min(1, Math.floor(t));
-  return [0, 1, 2].map((k) => lerp(C[i][k], C[i + 1][k], t - i));
+  const c = [0, 1, 2].map((k) => lerp(C[i][k], C[i + 1][k], t - i)), K = AJUSTE.ar.ceu;
+  return t < 1 ? Ar.puxa(Ar.puxa(c, 'sol', K * 0.35 * (1 - t)), 'beira', K * t) : Ar.puxa(c, 'beira', K * (2 - t)); // dourado do sol, rosa do horizonte e, no fim, o roxo escolhido
 };
 // hora dourada: 1 com o sol baixinho (6h30 e 17h30), 0 no meio do dia
 Dia.dourada = function () { const h = this.hora(); return h < 12 ? 1 - suave(6.4, 8.6, h) : suave(15.4, 17.6, h); };
@@ -14805,7 +14828,7 @@ Dia.saturacao = function () {
 Dia.luzSol = function (ctx, W, H) {
   if (this.sol < 0.04 || Settings.quality === 'baixa') return;
   if (AJUSTE.dia.novo) { // sol igual na tela toda: clareia e esquenta o chão sem estourar o branco
-    const Q = AJUSTE.dia, o = this.dourada(), a = Math.min(0.85, (Q.sol + Q.dourada * o) * this.sol * this.comSol() * (ultraQ() ? 1.3 : 1)), c = [0, 1, 2].map((i) => Math.round(lerp(Q.corDoSol[i], Q.corDourada[i], o)));
+    const Q = AJUSTE.dia, o = this.dourada(), a = Math.min(0.85, (Q.sol + Q.dourada * o) * this.sol * this.comSol() * (ultraQ() ? 1.3 : 1)), c = Ar.puxa([0, 1, 2].map((i) => lerp(Q.corDoSol[i], Q.corDourada[i], o)), 'sol', AJUSTE.ar.sol).map(Math.round);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(${c.join()},${a.toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); return;
   }
   const U = ultraQ(), k = this.sol * (U ? 1.7 : 1), sx = -(typeof Sol !== 'undefined' ? Sol.dx : 0), sy = -(typeof Sol !== 'undefined' ? Sol.dy : 0.5), l = Math.hypot(sx, sy) || 1;
@@ -15740,7 +15763,7 @@ const SOMBRA_COR = (a) => `rgba(16,20,40,${Math.min(0.85, a).toFixed(3)})`; // s
 // Ultra: sombra 45% mais forte e com borda macia (meia-sombra em volta, como sombra de sol de verdade)
 const SOMBRA_K = () => (ultraQ() ? 1.6 : 1);
 // sombra que multiplica as cores do chão (fica azulada e o desenho do chão continua aparecendo); beira macia só no Ultra: no Alto o traço aparecia por dentro onde duas partes se cruzam
-function sombraCorMult(a) { const D = AJUSTE.dia, k = Math.min(0.9, a / 0.36 * D.sombra); return `rgb(${D.corDaSombra.map((v) => Math.round(lerp(255, v, k))).join()})`; }
+function sombraCorMult(a) { const D = AJUSTE.dia, k = Math.min(0.9, a / 0.36 * D.sombra); return `rgb(${Ar.puxa(D.corDaSombra, 'alto', AJUSTE.ar.sombra).map((v) => Math.round(lerp(255, v, k))).join()})`; }
 function sombraFill(ctx, P, a, beira) {
   if (AJUSTE.dia.novo) {
     ctx.globalCompositeOperation = 'multiply';
@@ -16382,20 +16405,23 @@ Ceu.on = () => AJUSTE.ceu.ligado && Settings.quality !== 'baixa';
 Ceu.estado = function () {
   const h = Dia.hora(), th = clamp(Math.PI * (h - 6) / 12, 0.02, Math.PI - 0.02), comp = Dia.compSombra(th), sx = Math.cos(th) * comp, sy = -0.5 * comp, l = 1 / Math.hypot(sx, sy, 1);
   const dia = Dia.sol, chuva = clamp(Math.max(Weather.rain || 0, (Weather.wet || 0) * 0.5), 0, 1), nas = clamp(Dia.aurora + (Dia.dourada ? Dia.dourada() * 0.45 * dia : 0), 0, 1), cid = clamp(Cam.city === undefined ? 0.5 : Cam.city, 0, 1);
-  return { sx: sx * l, sy: sy * l, sz: l, dia, chuva, nas, cid, t: Game.time };
+  const E = { sx: sx * l, sy: sy * l, sz: l, dia, chuva, nas, cid, t: Game.time };
+  if (Nuvens.on()) { const V = Nuvens.vento(), k = 256 / AJUSTE.nuvens.tamanho; E.nu = [(Cam.x - sx * 850 - V[0]) * k, (Cam.y - sy * 850 - V[1]) * k, 850 * k, Nuvens.cobre()]; } // as nuvens refletidas são as que fazem sombra no chão
+  if (Ar.on()) { Ar.calc(); E.ar = [0, 0, 0]; } return E;
 };
 // cor (sem limite) do céu numa direção; F = ruído das nuvens
 Ceu.cor = function (E, x, y, z, F, out) {
   const b = Math.pow(1 - z, 2.4), d = E.dia, n = 1 - d; // b = perto do horizonte
   let r = d * lerp(0.2, 0.78, b) + n * (0.012 + b * lerp(0.018, 0.17, E.cid)), g = d * lerp(0.44, 0.9, b) + n * (0.02 + b * lerp(0.03, 0.095, E.cid)), a = d * lerp(0.98, 1.04, b) + n * (0.06 + b * lerp(0.075, 0.09, E.cid));
+  if (E.ar) { Ar.le(x, y, z, E, E.ar); r = d * E.ar[0] + n * (0.012 + b * lerp(0.018, 0.17, E.cid)); g = d * E.ar[1] + n * (0.02 + b * lerp(0.03, 0.095, E.cid)); a = d * E.ar[2] + n * (0.06 + b * lerp(0.075, 0.09, E.cid)); } // cor pela conta do ar
   const cs = Math.max(0, x * E.sx + y * E.sy + z * E.sz), lado = 0.5 + 0.5 * (x * E.sx + y * E.sy) / (Math.hypot(E.sx, E.sy) || 1);
-  const k = E.nas * b * (0.35 + 0.65 * lado); r += k * 1.7; g += k * 0.72; a += k * 0.3; // horizonte dourado no nascer e no pôr do sol
+  const k = E.nas * b * (0.35 + 0.65 * lado) * (E.ar ? 0.45 : 1); r += k * 1.7; g += k * 0.72; a += k * 0.3; // horizonte dourado no nascer e no pôr do sol
   if (z > 0.06) { // nuvens num teto plano, andando com o vento
-    const u = Math.floor((x / z * 26 + E.t * 0.5) * 2 + 4096) & 255, v = Math.floor((y / z * 26 + E.t * 0.2) * 2 + 4096) & 255, f = F[v * 256 + u], q = suave(lerp(0.05, -0.35, E.chuva), lerp(0.32, 0, E.chuva), f) * Math.min(1, z * 4);
+    const N = E.nu, u = Math.floor(N ? x / z * N[2] + N[0] : (x / z * 26 + E.t * 0.5) * 2 + 4096) & 255, v = Math.floor(N ? y / z * N[2] + N[1] : (y / z * 26 + E.t * 0.2) * 2 + 4096) & 255, f = F[v * 256 + u], c0 = N ? N[3] : 0.05, q = suave(lerp(c0, -0.35, E.chuva), lerp(c0 + 0.27, 0, E.chuva), f) * Math.min(1, z * 4);
     const L = d * lerp(1.5, 0.62, E.chuva) + n * lerp(0.05, 0.16, E.cid); r = lerp(r, L * (1 + E.nas * 0.5) * (n > 0.5 ? 1.15 : 1), q); g = lerp(g, L * (1 - E.nas * 0.1), q); a = lerp(a, L * (1 - E.nas * 0.25) * (n > 0.5 ? 0.95 : 1), q);
   }
   const s = d * (1 - E.chuva * 0.97), h2 = cs * cs, h8 = Math.pow(h2, 40), h9 = cs > 0.996 ? 1 : 0; // clarão em volta e disco do sol
-  r += s * (h8 * 1.6 + h9 * 60); g += s * (h8 * 1.35 + h9 * 54); a += s * (h8 * 0.95 + h9 * 42);
+  const S = E.ar ? Ar.sol : [1, 0.9, 0.7]; r += s * (h8 * 1.6 + h9 * 60 * S[0]); g += s * (h8 * 1.35 * (E.ar ? 0.4 + 0.6 * S[1] : 1) + h9 * 60 * S[1]); a += s * (h8 * 0.95 * (E.ar ? 0.3 + 0.7 * S[2] : 1) + h9 * 60 * S[2]);
   if (n > 0.4 && E.chuva < 0.5) { const m = x * 0.42 - y * 0.3 + z * 0.857; if (m > 0.99) { r += 5 * n; g += 5.6 * n; a += 6.5 * n; } } // lua
   out[0] = r; out[1] = g; out[2] = a;
 };
@@ -16426,7 +16452,7 @@ Ceu.pintaPlano = function () { // pedaço do céu em cima da cabeça, para as po
 // céu refletido numa poça (o caminho da poça já está no ctx); anda bem pouquinho com a câmera, como reflexo de verdade
 Ceu.poca = function (ctx, p, rx, ry, k) {
   if (!this.on() || !this.pronto || !AJUSTE.ceu.poca) return; const s = this.P, l = 44, ox = clamp((p.x - Cam.x) * 0.028 + s / 2 - l / 2, 0, s - l), oy = clamp((p.y - Cam.y) * 0.028 + s / 2 - l / 2, 0, s - l);
-  ctx.save(); ctx.clip(); ctx.globalAlpha = k * AJUSTE.ceu.poca * (p.mud ? 0.35 : lerp(0.45, 0.6, Dia.sol)); ctx.drawImage(this.plano, ox, oy, l, l, p.x - rx, p.y - ry, rx * 2, ry * 2); ctx.restore(); ctx.globalAlpha = k;
+  ctx.save(); ctx.clip(); ctx.globalAlpha = k * AJUSTE.ceu.poca * (p.mud ? 0.35 : Math.min(0.95, lerp(0.45, 0.6, Dia.sol) * Fres.k(p.x, p.y))); ctx.drawImage(this.plano, ox, oy, l, l, p.x - rx, p.y - ry, rx * 2, ry * 2); ctx.restore(); ctx.globalAlpha = k;
 };
 /* ============================ TRAÇADO DE RAIOS E LUZ DINÂMICA ============================ */
 // Aqui os raios são de verdade: saem da lâmpada (ou da lataria), andam pelo mapa e param no que encontram.
@@ -16851,7 +16877,7 @@ Gpu.quadro = function (view) {
   this.comum.uCeu = this.ceu; this.comum.uSH = this.sh; this.luzes(view); return true;
 };
 Gpu.sol = function () { const l = 1 / Math.hypot(Sol.dx, Sol.dy, 1); return Sol.a > 0.02 ? [-Sol.dx * l, -Sol.dy * l, l, Sol.a] : [0, 0, 1, 0]; };
-Gpu.corSol = () => { const o = Dia.dourada(), Q = AJUSTE.dia; return [0, 1, 2].map((i) => lerp([255, 244, 224][i], Q.corDourada[i], o) / 255); };
+Gpu.corSol = () => { const o = Dia.dourada(), Q = AJUSTE.dia; return Ar.puxa([0, 1, 2].map((i) => lerp([255, 244, 224][i], Q.corDourada[i], o) / 255), 'sol', AJUSTE.ar.sol); };
 const _gq = [];
 Gpu.luzes = function (view) { // as 32 luzes que mais importam na tela
   const A = [], n = clamp(Cam.dark / 0.5, 0, 1), T = Game.time; if (n > 0.03) {
@@ -16959,12 +16985,13 @@ const GL_GEO_V = `layout(location=0) in vec2 aP; layout(location=1) in vec3 aW; 
 void main(){ w=aW; uv=aU; gl_Position=vec4((aP.x-uV.x)/(uV.z-uV.x)*2.-1.,1.-(aP.y-uV.y)/(uV.w-uV.y)*2.,1.-aW.z/200.,1.); }`;
 const GL_GEO = `in vec3 w; in vec2 uv; out vec4 o; uniform sampler2D uAlfa; uniform int uFolha; uniform float uTipoG;` + GL_RUIDO + `
 void main(){ if(uFolha>0){ float a=texture(uAlfa,uv).a; if(a<.55) discard; if(uFolha>1&&ru(uv*17.+floor(w.z))>.74-.12*length(uv-.5)) discard; } o=vec4(w,uTipoG); }`;
-const GL_SOMBRA = GL_MAPA + `in vec2 uv; out vec4 o; uniform sampler2D uZ,uG; uniform vec4 uSm; uniform vec2 uS; uniform vec3 uCor; uniform vec2 uK; // uSm = janela do sol; uK = força, maciez
+const GL_SOMBRA = GL_MAPA + `in vec2 uv; out vec4 o; uniform sampler2D uZ,uG; uniform vec4 uSm; uniform vec2 uS; uniform vec3 uCor; uniform vec2 uK; uniform sampler2D uNu; uniform vec4 uNv; // uNv = nuvens: andou x, y, tamanho, força; uSm = janela do sol; uK = força, maciez
+vec3 nuvem(float sb){ return uNv.w<.01?vec3(1.):mix(vec3(1.),texture(uNu,(mundo(uv)-uNv.xy)/uNv.z).rgb,uNv.w*(1.-.75*sb)); } // onde já é sombra de prédio, a nuvem quase não muda
 float alto(vec2 g){ vec2 t=vec2((g.x-uSm.x)/(uSm.z-uSm.x),1.-(g.y-uSm.y)/(uSm.w-uSm.y)); return (1.-textureLod(uZ,t,0.).r)*400.; }
 void main(){ vec4 p=texelFetch(uG,ivec2(gl_FragCoord.xy),0); float forca=1.; if(p.w<.5) p=vec4(mundo(uv),0.,0.); else if(p.w>1.5&&p.w<2.5) forca=.72; else if(p.w>2.5) forca=.6; float z=p.z+(p.w>2.5?7.:2.2); vec2 g=p.xy+uS*p.z;
-  float zb=0.,n=0.; for(int i=0;i<10;i++){ float a=float(i)*2.4,r=sqrt((float(i)+.5)/10.)*7.*uK.y; float q=alto(g+vec2(cos(a),sin(a))*r); if(q>z){ zb+=q; n++; } } if(n<.5){ o=vec4(1.); return; } // ninguém tapando
+  float zb=0.,n=0.; for(int i=0;i<10;i++){ float a=float(i)*2.4,r=sqrt((float(i)+.5)/10.)*7.*uK.y; float q=alto(g+vec2(cos(a),sin(a))*r); if(q>z){ zb+=q; n++; } } if(n<.5){ o=vec4(nuvem(0.),1.); return; } // ninguém tapando
   float raio=clamp((zb/n-p.z)*.055,.45,7.)*uK.y,s=0.; for(int i=0;i<28;i++){ float a=float(i)*2.39996,r=sqrt((float(i)+.5)/28.)*raio; s+=step(z,alto(g+vec2(cos(a),sin(a))*r)); }
-  o=vec4(mix(vec3(1.),uCor,s/28.*forca*uK.x),1.); }`;
+  o=vec4(mix(vec3(1.),uCor,s/28.*forca*uK.x)*nuvem(s/28.),1.); }`;
 Gpu.lista = function () { const v = []; return { v, tri(a, b, c) { v.push(...a, ...b, ...c); }, quad(a, b, c, d) { v.push(...a, ...b, ...c, ...a, ...c, ...d); } }; };
 Gpu.solta = function (v) { // manda os triângulos para a placa e desenha
   const g = this.gl; if (!v.length) return; if (!this.geo) { this.geo = g.createVertexArray(); this.geoB = g.createBuffer(); g.bindVertexArray(this.geo); g.bindBuffer(g.ARRAY_BUFFER, this.geoB); for (const [i, n, o] of [[0, 2, 0], [1, 3, 8], [2, 2, 20]]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 28, o); } }
@@ -17014,20 +17041,21 @@ Gpu.mapaSol = function (view) { // a cena vista do sol: guarda a altura do que t
 Gpu.sombraOn = function () { return Sol.a > 0.02 && this.on('sombras'); };
 Gpu.sombra = function (ctx, view) {
   const a = 0.36 * Dia.sol * SOMBRA_K() * Dia.comSol(); if (!this.sombraOn() || !this.quadro(view)) return; const Z = this.mapaSol(view), G = this.alturas(view), D = AJUSTE.dia;
-  this.vai(); this.usa('sombra', GL_TELA, GL_SOMBRA); this.u({ ...this.comum, uZ: Z.t, uG: G.t, uSm: this.solV, uS: [Sol.dx, Sol.dy], uCor: D.corDaSombra.map((v) => v / 255), uK: [Math.min(0.9, a / 0.36 * D.sombra), AJUSTE.gpu.maciez] }); this.cheia(); this.cola(ctx, 'multiply');
+  this.vai(); this.usa('sombra', GL_TELA, GL_SOMBRA); this.u({ ...this.comum, uZ: Z.t, uG: G.t, uSm: this.solV, uS: [Sol.dx, Sol.dy], uCor: Ar.puxa(D.corDaSombra, 'alto', AJUSTE.ar.sombra).map((v) => v / 255), uK: [Math.min(0.9, a / 0.36 * D.sombra), AJUSTE.gpu.maciez], uNu: Nuvens.textura(this.gl), uNv: [...Nuvens.vento().map((v) => v % AJUSTE.nuvens.tamanho), AJUSTE.nuvens.tamanho, Nuvens.forca()] }); this.cheia(); Nuvens.feita = frameNo; this.cola(ctx, 'multiply');
 };
 
 /* ---------- 4) reflexo planar: o chão molhado, as poças, o rio e o mar espelham a cena ---------- */
 // A cena é desenhada de cabeça para baixo, como se continuasse embaixo do chão (é assim que um espelho deitado funciona), numa tela à parte.
 // A placa de vídeo cola esse desenho só onde tem água, entortando com as ondinhas e borrando conforme a aspereza do piso.
 let ESPELHO = 1; // 1 = normal; negativo = desenhando a cena espelhada (usado em offAt)
-const GL_ESPELHO = GL_MAPA + GL_RUIDO + `in vec2 uv; out vec4 o; uniform sampler2D uR,uTipo,uPo,uG; uniform vec4 uQ,uC[14]; uniform vec2 uD; uniform float uT; uniform int uNoite; // uQ = molhado, força, chuva, ondas
+const glEspelho = () => GL_MAPA + GL_RUIDO + GL_FRES + GL_ONDA + `in vec2 uv; out vec4 o; uniform sampler2D uR,uTipo,uPo,uG; uniform vec4 uQ,uC[14]; uniform vec2 uD; uniform float uT; uniform int uNoite; // uQ = molhado, força, chuva, ondas
 void main(){ vec2 w=mundo(uv); if(uNoite==1&&texelFetch(uG,ivec2(gl_FragCoord.xy),0).w>.5){ o=vec4(0.); return; } // de noite vem por último: não passa por cima de prédio, copa nem carro
   float livre=1.; if(uNoite==1) for(int i=0;i<14;i++){ if(uC[i].w<=0.) break; vec2 d=w-uC[i].xy; float c=cos(uC[i].z),s=sin(uC[i].z); d=abs(vec2(c*d.x+s*d.y,c*d.y-s*d.x))-vec2(uC[i].w,11.); livre=min(livre,smoothstep(-1.,1.5,max(d.x,d.y))); }
   float po=texture(uPo,uv).r; int t=int(texture(uTipo,w/vec2(${WORLD_W}.,${WORLD_H}.)).r*255.+.5); float k=0.,lod=1.,on=0.;
   if(t==4){ k=.62; lod=1.2; on=2.4; } else { float m=uQ.x; k=t==1||t==5?m*.42:t==2||t==6?m*.3:0.; lod=2.6-m*.7; on=.8; float fino=.75+.5*ru(w*.09); k*=fino; if(po>.02){ k=mix(k,.85,po); lod=mix(lod,.3,po); on=mix(on,1.1,po); } }
   k*=uQ.y*livre; if(k<.01){ o=vec4(0.); return; }
   vec2 q=t==4?vec2(w.x*.06+uT*.35,w.y*.13-uT*.5):po>.02?w*.22+uT*.4:w*.5; float e=.6; vec2 n=vec2(ru(q+vec2(e,0))-ru(q-vec2(e,0)),ru(q+vec2(0,e))-ru(q-vec2(0,e))); if(uQ.z>.02&&(t==4||po>.02)) n+=(vec2(ru(w*.5+uT*3.),ru(w*.5+40.-uT*3.))-.5)*uQ.z*.8;
+  if(t==4&&uOn.y+uOn.w>.001) n=-onda(w,forcaOnda(w)).xy*.9+n*.35; k=min(.97,k*espelha(uCam-w,n*.5)); // a crista entorta o reflexo; de lado espelha mais
   vec4 c=vec4(0.); for(int i=0;i<5;i++){ float f=float(i)-2.; vec2 s=uv+(n*on*3.+vec2(0.,f*lod*.9))*uD; c+=textureLod(uR,s,lod)*(3.-abs(f)); } c/=9.; o=c*k; }`;
 Gpu.temAgua = function (v) { for (let y = v.y0; y <= v.y1; y += 45) for (let x = v.x0; x <= v.x1; x += 45) if (groundAt(x, y) === SF.WATER) return true; return false; };
 Gpu.tela2 = function (id, view, r) { // tela 2D auxiliar na mesma posição da câmera
@@ -17048,7 +17076,7 @@ Gpu.reflexo = function (ctx, view, noite) {
     else if (o.kind === 'tree' || o.kind === 'lamp' || o.kind === 'tlight' || o.kind === 'busstop' || o.kind === 'canopy') { g.save(); drawTall(g, o); g.restore(); } } } finally { ESPELHO = 1; EM_BATCH.on = false; Object.assign(WS_BASE, B0); }
   if (noite && EM_BATCH.n) { g.fillStyle = 'rgba(255,186,105,0.95)'; g.fill(EM_BATCH.norm); g.fillStyle = 'rgba(255,214,150,0.9)'; g.fill(EM_BATCH.big); }
   const R = this.sobe('ref', this.refC, true), C = new Float32Array(56), G = noite ? this.alturas(view) : null; if (noite) { let i = 0; const c1 = (c) => { if (i < 14 && inView(view, c.x, c.y, 60)) C.set([c.x, c.y, c.a, c.m.L / 2], 4 * i++); }; if (player && Game.state !== 'menu') c1(player); else if (MenuCar.on) c1(MenuCar); Traffic.cars.forEach(c1); }
-  this.vai(); this.usa('espelho', GL_TELA, GL_ESPELHO); this.u({ ...this.comum, uR: R, uTipo: this.tipo, uPo: this.subidas.po, uG: G ? G.t : this.tipo, uQ: [suave(0.05, 0.7, wet), A.forcaReflexo * (noite ? 1.5 * n : 1), Weather.rain || 0, 1], uC: C, uD: [1 / (view.x1 - view.x0), 1 / (view.y1 - view.y0)], uT: T, uNoite: noite ? 1 : 0 }); this.cheia(); this.cola(ctx, noite ? 'screen' : 'source-over');
+  this.vai(); this.usa('espelho', GL_TELA, glEspelho()); this.u({ ...this.comum, ...Ondas.comum(), uR: R, uTipo: this.tipo, uPo: this.subidas.po, uG: G ? G.t : this.tipo, uQ: [suave(0.05, 0.7, wet), A.forcaReflexo * (noite ? 1.5 * n : 1), Weather.rain || 0, 1], uC: C, uD: [1 / (view.x1 - view.x0), 1 / (view.y1 - view.y0)], uT: T, uNoite: noite ? 1 : 0 }); this.cheia(); this.cola(ctx, noite ? 'screen' : 'source-over');
 };
 
 /* ---------- 5) partículas na placa de vídeo ---------- */
@@ -17147,11 +17175,11 @@ Gpu.cai = function (e) { this.erro = e; this.gl = null; console.warn('placa de v
 for (const k of ['quadro', 'chao', 'carros', 'carro', 'parados', 'sombra', 'reflexo', 'final']) { const f = Gpu[k]; Gpu[k] = function (...a) { if (!this.on()) return false; try { return f.apply(this, a); } catch (e) { this.cai(e); return false; } }; }
 for (const k of ['anda', 'pinta']) { const f = PGPU[k]; PGPU[k] = function (...a) { if (!Gpu.gl) return false; try { return f.apply(this, a); } catch (e) { Gpu.cai(e); return false; } }; }
 Gpu.aquece = function () { // monta todos os programas logo ao abrir, para não travar na primeira chuva ou na primeira batida
-  for (const [n, v, f, t] of [['normal', GL_TELA, GL_NORMAL], ['chao', GL_CHAO_V, GL_CHAO], ['carro', GL_CARRO_V, GL_CARRO], ['geo', GL_GEO_V, GL_GEO], ['sombra', GL_TELA, GL_SOMBRA], ['espelho', GL_TELA, GL_ESPELHO], ['pinta', GL_PINTA_V, GL_PINTA], ['anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']], ['luz', GL_LUZ_V, GL_LUZ], ['ar', GL_TELA, GL_AR], ['final', GL_TELA, GL_FINAL], ...this.EXTRA]) this.usa(n, v, f, t);
+  for (const [n, v, f, t] of [['normal', GL_TELA, GL_NORMAL], ['chao', GL_CHAO_V, GL_CHAO], ['carro', GL_CARRO_V, GL_CARRO], ['geo', GL_GEO_V, GL_GEO], ['sombra', GL_TELA, GL_SOMBRA], ['espelho', GL_TELA, glEspelho()], ['pinta', GL_PINTA_V, GL_PINTA], ['anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']], ['luz', GL_LUZ_V, GL_LUZ], ['ar', GL_TELA, GL_AR], ['final', GL_TELA, GL_FINAL], ...this.EXTRA]) this.usa(n, v, f, t);
 };
 { const l = Gpu.liga; Gpu.liga = function () { l.call(this); if (this.gl) try { this.aquece(); } catch (e) { this.cai(e); } }; }
 // computador que não aguenta: depois da nitidez automática chegar no mínimo, tira uma parte pesada de cada vez (trocar o gráfico traz tudo de volta)
-Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
+Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'ondas', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
 /* ============================ LENTE: borrão de velocidade e desfoque de fundo ============================ */
 // Os dois são feitos na placa de vídeo por cima da imagem pronta. Sem placa (ou no Médio e no Baixo) a imagem fica como era.
 
@@ -17507,6 +17535,128 @@ Motor.quebra = function (mat, k) {
   const clip = mat === 'wood' ? 'bat_madeira' : mat === 'lamp' || mat === 'metal' || !mat ? 'bat_metal' : null;
   return clip ? this.solta(clip, AJUSTE.som.quebra * k * (mat === 'wood' ? 0.55 : 1), mat === 'lamp' ? 0.85 : 1) : false; // plástico, borracha e barro: som de computador
 };
+/* ============================ AR, NUVENS E ÁGUA DE VERDADE ============================ */
+// Quatro coisas que o céu e a água fazem: a cor do céu pela física do ar (Ar), a sombra das nuvens passando na cidade (Nuvens),
+// o espelho da água que muda com o ângulo (Fres) e as ondas de Gerstner (Ondas). Tudo preso ao mapa; valores nos blocos 25 a 28 do p0_ajustes.js.
+
+/* ---------- espalhamento atmosférico ---------- */
+// O azul do céu e o dourado da tarde saem da conta do ar: moléculas espalham mais o azul (Rayleigh), poeira e umidade espalham para a frente (Mie).
+// Com o sol baixo a luz atravessa muito mais ar, perde o azul e chega dourada. Feito numa tabela pequena, refeita conforme a hora.
+const Ar = { NZ: 24, NA: 17, tab: null, key: null, sol: [1, 1, 1], alto: [0.2, 0.44, 1], beira: [1, 0.9, 0.8] };
+Ar.on = () => AJUSTE.ar.ligado && Settings.quality !== 'baixa';
+const AR_R = [0.0058, 0.0135, 0.0331], AR_O = [0.00065, 0.00188, 0.00008]; // por km: moléculas e ozônio
+Ar.altura = function (h) { const s = Math.sin(Math.PI * (h - 6) / 12); return s * (s > 0 ? 78 : 35) * Math.PI / 180; }; // altura do sol (18h = no horizonte)
+Ar.caminho = (sen) => { const g = clamp(90 - Math.asin(clamp(sen, -1, 1)) * 180 / Math.PI, 0, 92); return 1 / (Math.cos(g * Math.PI / 180) + 0.50572 * Math.pow(96.07995 - g, -1.6364)); }; // quantas atmosferas a luz atravessa
+Ar.passa = function (sen, alt, out) { // o que sobra da luz do sol na altura "alt" (km)
+  const m = this.caminho(sen), mie = 0.0044 * AJUSTE.ar.nevoa, a = 8 * Math.exp(-alt / 8) * m, b = 1.2 * Math.exp(-alt / 1.2) * m * mie, z = 8 * m;
+  for (let k = 0; k < 3; k++) out[k] = Math.exp(-(a * AR_R[k] + b + z * AR_O[k])); return out;
+};
+const _arT = [0, 0, 0];
+Ar.olha = function (z, cs, sen, out) { // luz espalhada numa direção: z = altura do olhar, cs = cosseno do ângulo até o sol
+  const R = 6371, topo = 60, D = Math.min(600, -R * z + Math.sqrt(R * R * z * z + 2 * R * topo + topo * topo)), n = 10, mie = 0.0044 * AJUSTE.ar.nevoa, pr = 0.0597 * (1 + cs * cs), g = 0.76, pm = 0.1194 * (1 - g * g) * (1 + cs * cs) / ((2 + g * g) * Math.pow(1 + g * g - 2 * g * cs, 1.5));
+  out[0] = out[1] = out[2] = 0; let t0 = 0, dr = 0, dm = 0;
+  for (let i = 0; i < n; i++) { const t1 = D * Math.pow((i + 1) / n, 2), dt = t1 - t0, t = (t0 + t1) / 2, h = Math.sqrt(R * R + t * t + 2 * R * t * z) - R, r = Math.exp(-h / 8) * dt, m = Math.exp(-h / 1.2) * dt; t0 = t1;
+    this.passa(sen, h, _arT); for (let k = 0; k < 3; k++) out[k] += _arT[k] * Math.exp(-(AR_R[k] * (dr + r / 2) + mie * 1.1 * (dm + m / 2))) * (AR_R[k] * pr * r + mie * pm * m); dr += r; dm += m; }
+  for (let k = 0; k < 3; k++) out[k] = out[k] + 0.045 * AR_R[k] / AR_R[2] * Math.max(0, out[2]) ; // um pouco de luz que bate duas vezes
+  return out;
+};
+Ar.calc = function () { // refaz a tabela quando a hora anda (meio minuto do jogo)
+  const k = Math.round(Dia.hora() * 120) + '|' + AJUSTE.ar.nevoa; if (k === this.key) return; this.key = k;
+  const T = this.tab || (this.tab = new Float32Array(this.NZ * this.NA * 3)), sen = Math.sin(this.altura(Dia.hora())), cS = Math.sqrt(1 - sen * sen), o = [0, 0, 0]; let soma = 0, peso = 0; const A = [0, 0, 0], B = [0, 0, 0]; let pa = 0, pb = 0;
+  for (let j = 0, q = 0; j < this.NZ; j++) { const z = Math.sin((j + 0.5) / this.NZ * Math.PI / 2), c = Math.sqrt(1 - z * z);
+    for (let i = 0; i < this.NA; i++, q += 3) { this.olha(z, clamp(z * sen + c * cS * Math.cos(i / (this.NA - 1) * Math.PI), -1, 1), sen, o); o[1] = Math.min(o[1], (o[0] + o[2]) * 0.5); for (let m = 0; m < 3; m++) { T[q + m] = o[m]; if (z > 0.5) A[m] += o[m]; else if (z < 0.35) B[m] += o[m]; } if (z > 0.5) pa++; else if (z < 0.35) pb++; soma += Math.min(1, o[0] * 0.3 + o[1] * 0.59 + o[2] * 0.11) * c; peso += c; } }
+  const gan = 0.66 / Math.max(1e-6, soma / peso); for (let i = 0; i < T.length; i++) T[i] = 1.25 * (1 - Math.exp(-T[i] * gan * 1.25)); // o olho se acostuma: a claridade continua a da hora, a cor é a da física
+  const um = (v) => { const m = Math.max(...v, 1e-9); return v.map((q) => q / m); }; this.alto = um(A.map((v) => v / pa)); this.beira = um(B.map((v) => v / pb)); this.passa(Math.max(sen, 0.02), 0, o); this.sol = um(o);
+};
+Ar.le = function (x, y, z, E, out) { // cor do céu (sem nuvem) numa direção
+  const H = Math.hypot(x, y) || 1e-6, S = Math.hypot(E.sx, E.sy) || 1e-6, az = Math.acos(clamp((x * E.sx + y * E.sy) / H / S, -1, 1)) / Math.PI * (this.NA - 1), el = clamp(Math.asin(clamp(z, 0, 1)) / (Math.PI / 2) * this.NZ - 0.5, 0, this.NZ - 1.001), i = Math.min(this.NA - 2, az | 0), j = el | 0, u = az - i, v = el - j, T = this.tab, q = (j * this.NA + i) * 3, w = this.NA * 3;
+  for (let k = 0; k < 3; k++) out[k] = lerp(lerp(T[q + k], T[q + 3 + k], u), lerp(T[q + w + k], T[q + w + 3 + k], u), v);
+};
+// cores de mão (escolhidas para o jogo) puxadas para a cor da física
+Ar.puxa = function (cor, fis, k) { if (!this.on()) return cor; this.calc(); const m = Math.max(...cor), f = this[fis]; return cor.map((v, i) => lerp(v, f[i] * m, k)); };
+
+/* ---------- sombra das nuvens ---------- */
+// As mesmas nuvens que a lataria e as poças refletem fazem sombra na cidade: manchas grandes, de beira macia, andando devagar com o vento.
+// Ficam presas ao mapa (não andam com a câmera). Nenhuma nuvem passa na frente da câmera: taparia a rua.
+const Nuvens = { N: 512, F: null, key: null, feita: -1 };
+Nuvens.on = () => AJUSTE.nuvens.ligado && Settings.quality !== 'baixa';
+Nuvens.campo = function () { return this.F || (this.F = Proc.ruido(this.N, 6, 4, 88)); };
+Nuvens.cobre = () => lerp(0.03, -0.15, hash2(Profile.dia === undefined ? 5 : Profile.dia | 0, 51)) - (AJUSTE.nuvens.quantas - 1) * 0.25; // uns dias mais abertos, outros com mais nuvem
+Nuvens.vento = function () { const V = AJUSTE.nuvens.vento; return [Game.time * V[0], Game.time * V[1]]; };
+Nuvens.forca = () => (Nuvens.on() ? AJUSTE.nuvens.sombra * Dia.sol * Dia.comSol() : 0); // chovendo, o céu inteiro já está fechado
+Nuvens.em = function (x, y) { // 0 = no sol, 1 = embaixo da nuvem
+  const F = this.campo(), N = this.N, V = this.vento(), T = AJUSTE.nuvens.tamanho, u = ((x - V[0]) / T * N | 0) & (N - 1), v = ((y - V[1]) / T * N | 0) & (N - 1), c = this.cobre(); return suave(c, c + AJUSTE.nuvens.beira, F[v * N + u]);
+};
+Nuvens.tela = function () { // o desenho das sombras (cor que multiplica), refeito só quando vira o dia
+  const A = AJUSTE.nuvens, c = this.cobre(), k = [c.toFixed(3), A.beira, A.cor].join(); if (k === this.key) return this.cv; this.key = k; this.vez = (this.vez || 0) + 1;
+  const F = this.campo(), N = this.N, cv = this.cv || (this.cv = makeCanvas(N, N)), g = cv.getContext('2d'), im = g.createImageData(N, N), d = im.data;
+  for (let i = 0, q = 0; i < F.length; i++, q += 4) { const s = suave(c, c + A.beira, F[i]); for (let m = 0; m < 3; m++) d[q + m] = lerp(255, A.cor[m], s); d[q + 3] = 255; } g.putImageData(im, 0, 0); this.pat = null; return cv;
+};
+Nuvens.desenha = function (ctx, view) { // sem placa de vídeo (com ela, a conta vai junto com a sombra dos prédios: ver Gpu.sombra)
+  const f = this.forca(); if (f < 0.01 || this.feita === frameNo) return; const cv = this.tela(), T = AJUSTE.nuvens.tamanho, s = T / this.N, V = this.vento(), p = this.pat || (this.pat = ctx.createPattern(cv, 'repeat')), ox = V[0] % T, oy = V[1] % T;
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = f; ctx.fillStyle = p; ctx.translate(ox, oy); ctx.scale(s, s); ctx.fillRect((view.x0 - ox) / s, (view.y0 - oy) / s, (view.x1 - view.x0) / s, (view.y1 - view.y0) / s); ctx.restore();
+};
+Nuvens.textura = function (g) { const c = this.tela(); if (this.texV !== this.vez || this.texG !== g) { this.texV = this.vez; this.t = Gpu.tex({ t: this.texG === g ? this.t : null, fonte: c, rep: 1 }); this.texG = g; } return this.t; };
+
+/* ---------- Fresnel: quanto mais de lado se olha, mais a água espelha ---------- */
+// De cima a água deixa ver o fundo; para as beiras da tela (e na encosta da onda virada para longe) vira espelho. A vista é de cima,
+// então o ângulo é aumentado (fresnel.angulo) para o efeito aparecer sem exagero.
+const Fres = {};
+Fres.conta = function (dx, dy) { const A = AJUSTE.fresnel; if (!A.ligado) return 1; const t = Math.min(1.45, Math.atan(Math.hypot(dx, dy) * PAR) * A.angulo); return A.meio + (A.beira - A.meio) * Math.min(1, Math.pow(1 - Math.cos(t), 5) * 2.4); };
+Fres.k = (x, y) => Fres.conta(x - Cam.x, y - Cam.y);
+const GL_FRES = `uniform vec4 uFr; float espelha(vec2 d,vec2 n){ if(uFr.w<.5) return 1.; float t=min(1.45,atan(length(d)*PAR)*uFr.z); vec3 v=vec3(d/max(length(d),1e-3)*sin(t),cos(t)); float c=clamp(dot(v,normalize(vec3(n,1.))),0.,1.); return mix(uFr.x,uFr.y,min(1.,pow(1.-c,5.)*2.4)); }`; // d = do ponto até a câmera
+
+/* ---------- ondas de Gerstner ---------- */
+// Na onda de verdade cada gota anda em círculo: a água se junta na crista (fina) e se espalha no vale (largo). A onda grande chega na praia
+// no mesmo ritmo de antes (as cristas de Agua.mar são as dela); por cima correm três menores. No porto é mais mansa e no rio quase lisa.
+const Ondas = { S: [[41, 0.35, 0.16], [23, -0.5, 0.14], [13, 0.9, 0.1]] }; // tamanho, lado para onde vira, força
+Ondas.on = () => AJUSTE.ondas.ligado && Settings.quality !== 'baixa';
+Ondas.fase = (x) => Game.time / 8 + Math.sin(x * 0.0021) * 0.35 + Math.sin(x * 0.0007 + 1.3) * 0.2; // a mesma de Agua.mar e Agua.pontaY
+Ondas.tabela = function () { // inclinação e aperto da crista ao longo de uma onda
+  const Q = AJUSTE.ondas.crista; if (this.q === Q) return this.T; this.q = Q; const T = this.T = new Float32Array(1024); for (let i = 0; i < 512; i++) { const f = i / 512 * TAU; let a = f; for (let k = 0; k < 30; k++) a = f + Q * Math.sin(a); T[i * 2] = -Math.sin(a) / (1 - Q * Math.cos(a)); T[i * 2 + 1] = Math.cos(a); } return T;
+};
+Ondas.forca = function (x, y) { // [onda grande, ondas menores] em cada água
+  const A = AJUSTE.ondas; if (y >= SEA_Y - 2) { if (x > 8180 && x < 8790 && y > 8988 && y < 9172) return [0, 0]; const p = suave(7700, 7860, x), e = suave(2, 16, y - SEA_Y), d = 1 - suave(0, 320, y - WORLD_H); return [A.mar * lerp(1, A.porto, p) * e * d * (1 - 0.35 * suave(90, 220, y - SEA_Y)), A.mar * lerp(1, A.porto * 1.3, p) * e * d]; }
+  const b = riverHW(y) - Math.abs(x - riverCX(y)); return b > 0 ? [0, A.rio * suave(0, 20, b)] : [0, A.rio * 0.5];
+};
+const GL_ONDA = `uniform vec4 uOn; uniform float uOT; uniform vec3 uOs[3]; // uOn = crista, mar, porto, rio
+vec2 ger(float f,float Q){ float a=f; for(int i=0;i<6;i++) a=f+Q*sin(a); return vec2(-sin(a)/(1.-Q*cos(a)),cos(a)); }
+vec2 forcaOnda(vec2 w){ const float SY=${SEA_Y}.; if(w.y>=SY-2.){ if(w.x>8180.&&w.x<8790.&&w.y>8988.&&w.y<9172.) return vec2(0.); float p=smoothstep(7700.,7860.,w.x),e=smoothstep(2.,16.,w.y-SY),d=1.-smoothstep(0.,320.,w.y-${WORLD_H}.); return vec2(uOn.y*mix(1.,uOn.z,p)*(1.-.35*smoothstep(90.,220.,w.y-SY)),uOn.y*mix(1.,uOn.z*1.3,p))*e*d; }
+  float cx=5450.+sin(w.y*.00105)*140.+sin(w.y*.0029+1.3)*45.,b=135.+sin(w.y*.0021+.5)*22.-abs(w.x-cx); return b>0.?vec2(0.,uOn.w*smoothstep(0.,20.,b)):vec2(0.,uOn.w*.5); }
+vec4 onda(vec2 w,vec2 F){ // inclinação (x, y), altura, aperto da crista
+  vec2 n=vec2(0.); float h=0.,j=0.; if(F.x>.001){ float fs=uOT/8.+sin(w.x*.0021)*.35+sin(w.x*.0007+1.3)*.2,u=1.-(w.y-${SEA_Y}.-4.)/120.; vec2 g=ger((fs-.55*u)*3.*6.2831853,uOn.x); n+=vec2(.07*sin(w.x*.02),1.)*g.x*.3*F.x; h+=g.y*F.x; j+=smoothstep(.75,1.,g.y)*F.x; }
+  vec2 tr=(vec2(ru(w*.021),ru(w*.021+33.))-.5)*38.; // entorta as ondas menores: sem isso formam um xadrez
+  for(int i=0;i<3;i++){ float k=6.2831853/uOs[i].x,a=uOs[i].y; vec2 d=vec2(sin(a),-cos(a)); if(w.y<${SEA_Y}.-2.) d=vec2(sin(a)*.8,cos(a)); float f=k*dot(w+tr*(1.-float(i)*.25)+vec2(sin(w.y*.021+float(i))*7.,sin(w.x*.017+float(i)*2.)*6.),d)-sqrt(98.*k)*.55*uOT; vec2 g=ger(f,uOn.x*.75); n+=d*g.x*uOs[i].z*F.y*1.4; h+=g.y*uOs[i].z*F.y; j+=smoothstep(.8,1.,g.y)*uOs[i].z*F.y; }
+  return vec4(n,h,j); }`;
+const GL_MAR = GL_MAPA + GL_RUIDO + GL_PBR + GL_LUZES + GL_FRES + GL_ONDA + `in vec2 uv; out vec4 o; uniform sampler2D uTipo; uniform vec4 uSol; uniform vec3 uCorSol; uniform vec3 uK; // espuma, brilho, noite
+void main(){ vec2 w=mundo(uv); if(int(texture(uTipo,w/vec2(${WORLD_W}.,${WORLD_H}.)).r*255.+.5)!=4){ o=vec4(0.); return; } vec2 F=forcaOnda(w); F.y*=.55+.9*ru(w*.013+vec2(uOT*.05,0.)); if(F.x+F.y<.002){ o=vec4(0.); return; }
+  vec4 W=onda(w,F); vec2 mi=vec2(ru(w*.3+uOT*.7)-ru(w*.3+7.-uOT*.6),ru(w*.34+31.+uOT*.5)-ru(w*.34+60.-uOT*.8))*.22*min(1.,F.y*.9+.12); vec3 n=normalize(vec3(-(W.xy+mi),1.)),v=normalize(vec3((uCam-w)*PAR,1.));
+  float dia=uSol.a; vec3 L=normalize(vec3(uSol.xy*1.6,uSol.z)); float lado=dot(n.xy,L.xy); // encosta virada para o sol clareia, a outra escurece
+  vec3 luz=difusa(vec3(0.,0.,1.)); vec3 cl=vec3(0.); float esc=0.; float rel=lado*(.35+.75*dia)+W.z*.05; cl+=max(rel,0.)*vec3(.34,.62,.66)*min(luz*1.1,vec3(1.)); esc+=clamp(-rel*.9,0.,.5);
+  cl+=smoothstep(.35,1.,W.z)*vec3(.03,.16,.15)*min(luz,vec3(1.))*min(1.,F.x+F.y*.5); // luz atravessando a crista: verde-água
+  vec3 d=reflect(-v,n); float e=espelha(uCam-w,-(W.xy+mi)*.6); vec3 cu=1.-exp(-ceu(vec3(d.xy*2.2,d.z),.35)*.9); float a=clamp((e-.5)*.45,0.,.3)*min(1.,F.x+F.y+.3); cl=cl*(1.-a)+cu*a*.85; esc=1.-(1.-esc)*(1.-a*.55); // o azul do fundo continua aparecendo (senão o céu dourado da tarde deixa o mar marrom)
+  vec3 es=vec3(0.); if(dia>0.) es+=uCorSol*dia*ggx(normalize(vec3(n.xy*1.5,n.z)),v,normalize(vec3(uSol.xy,uSol.z)),.2)*.02*min(1.,F.x+F.y*.5+.12);
+  for(int i=0;i<uN;i++){ vec2 q=uLp[i].xy-w; float dl=length(q),k=alcance(i,w,q,dl); if(k<=.003) continue; es+=uLc[i].rgb*k*ggx(n,v,normalize(vec3(q,uLp[i].z)),.24)*.05; }
+  cl+=(1.-exp(-es*uK.y))*(1.-esc*.5); float fo=W.w*smoothstep(.42,.75,ru(w*.16+vec2(0.,uOT*.25))*.6+ru(w*.5)*.4)*uK.x; fo=clamp(fo,0.,.6); vec3 br=min(luz*1.3,vec3(.95)); cl=cl*(1.-fo)+br*fo; esc=1.-(1.-esc)*(1.-fo); // espuma só onde a crista aperta
+  o=vec4(min(cl,vec3(1.)),clamp(esc,0.,1.)); }`;
+Ondas.comum = function () { const A = AJUSTE.ondas, F = AJUSTE.fresnel; return { uOn: [A.crista, this.on() ? A.mar : 0, A.porto, this.on() ? A.rio : 0], uOT: Game.time, uOs: this.S.flat(), uFr: [F.meio, F.beira, F.angulo, F.ligado ? 1 : 0] }; };
+Ondas.placa = function (ctx, view) { Gpu.vai(); Gpu.usa('mar', GL_TELA, GL_MAR); Gpu.u({ ...Gpu.comum, ...this.comum(), uTipo: Gpu.tipo, uSol: Gpu.sol(), uCorSol: Gpu.corSol(), uK: [AJUSTE.ondas.espuma, AJUSTE.ondas.brilho, clamp(Cam.dark / 0.5, 0, 1)] }); Gpu.cheia(); Gpu.cola(ctx); return true; };
+Ondas.temAgua = function (v) { if (v.y1 > SEA_Y - 4) return true; const y = (v.y0 + v.y1) / 2; return Math.abs(riverCX(y) - (v.x0 + v.x1) / 2) < (v.x1 - v.x0) / 2 + 210; };
+Ondas.desenha = function (ctx, view) {
+  if (!this.on() || !this.temAgua(view)) return; if (Gpu.on('ondas') && Gpu.quadro(view)) { try { return this.placa(ctx, view); } catch (e) { Gpu.cai(e); } }
+  // sem a placa: a mesma conta numa tela pequena (um ponto a cada 4 passos do mapa, sempre nos mesmos lugares)
+  const P = 4, y0 = Math.floor(view.y0 / P), y1 = Math.ceil(view.y1 / P); let x0 = Math.floor(view.x0 / P), x1 = Math.ceil(view.x1 / P); if (view.y1 < SEA_Y - 4) { const c = riverCX((view.y0 + view.y1) / 2); x0 = Math.max(x0, Math.floor((c - 240) / P)); x1 = Math.min(x1, Math.ceil((c + 240) / P)); } const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w < 2) return;
+  const cv = this.cv || (this.cv = makeCanvas(w, h)); if (cv.width < w || cv.height < h) { cv.width = Math.max(w, cv.width); cv.height = Math.max(h, cv.height); } const g = cv.getContext('2d'), im = g.createImageData(w, h), d = im.data, T = this.tabela(), t = Game.time, lx = Sol.a > 0.02 ? -Math.sign(Sol.dx || 1) * 0.5 : 0.35, ly = -0.8, A = AJUSTE.ondas, K = this.S.map(([l, a, f]) => { const k = TAU / l; return [k, Math.sin(a), -Math.cos(a), Math.sqrt(98 * k) * 0.55 * t, f]; }), M = 512 / TAU;
+  const cX = new Float32Array(w * 4); for (let i = 0; i < w; i++) { const x = (x0 + i) * P; cX[i * 4] = (this.fase(x) % 1 + 1) * 1536; for (let m = 0; m < 3; m++) cX[i * 4 + 1 + m] = Math.sin(x * 0.017 + m * 2) * 6; } // contas que só dependem da coluna
+  for (let j = 0; j < h; j++) { const y = (y0 + j) * P, mar = y >= SEA_Y - 2, yg = Math.min(y, WORLD_H - 1), fy = 0.55 * (1 - (y - SEA_Y - 4) / 120) * 1536, r0 = Math.sin(y * 0.021) * 7, r1 = Math.sin(y * 0.021 + 1) * 7, r2 = Math.sin(y * 0.021 + 2) * 7;
+    for (let i = 0, q = j * w * 4; i < w; i++, q += 4) { const x = (x0 + i) * P; if (x < 1 || x >= WORLD_W || yg < 0 || ground[(yg / GC | 0) * GW + (x / GC | 0)] !== SF.WATER) continue; const [a, b] = this.forca(x, y); if (a + b < 0.002) continue; let nx = 0, ny = 0, al = 0, es = 0;
+      if (a > 0.001) { const f = (cX[i * 4] - fy + 15360 | 0) & 511, c = T[f * 2 + 1]; ny = T[f * 2] * 0.3 * a; al = c * a; if (c > 0.75) es = (c - 0.75) * 4 * a; }
+      for (let m = 0; m < 3; m++) { const k = K[m], dx = mar ? k[1] : k[1] * 0.8, dy = mar ? k[2] : -k[2], f = ((k[0] * ((x + (m === 0 ? r0 : m === 1 ? r1 : r2)) * dx + (y + cX[i * 4 + 1 + m]) * dy) - k[3]) * M | 0) & 511, s = T[f * 2] * k[4] * b * 1.1; nx += dx * s; ny += dy * s; al += T[f * 2 + 1] * k[4] * b; }
+      const r = -(nx * lx + ny * ly) + al * 0.05; if (r > 0) { d[q] = 150; d[q + 1] = 205; d[q + 2] = 215; d[q + 3] = 255 * Math.min(0.5, r * 0.5 + (es ? es * A.espuma * 0.5 * hash2(x, y) : 0)); } else { d[q] = 4; d[q + 1] = 20; d[q + 2] = 40; d[q + 3] = 255 * Math.min(0.4, -r * 0.8); } } }
+  g.putImageData(im, 0, 0); ctx.drawImage(cv, 0, 0, w, h, x0 * P - P / 2, y0 * P - P / 2, w * P, h * P);
+};
+Gpu.EXTRA.push(['mar', GL_TELA, GL_MAR]);
+{ const f = Agua.desenhaChao; Agua.desenhaChao = function (ctx, view) { Ondas.desenha(ctx, view); f.call(this, ctx, view); }; }
 /* ============================ JOGO / LOOP PRINCIPAL ============================ */
 const Game = {
   mode: 'menu', time: 0, autosaveT: 30, fpsT: 0, fpsN: 0,

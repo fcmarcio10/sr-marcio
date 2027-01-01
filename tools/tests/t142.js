@@ -1,0 +1,37 @@
+// t142: sombra das nuvens, ondas de Gerstner, Fresnel e cor do céu pela física do ar. "a" = sem placa de vídeo, "b" = com a placa ligada à força (sem letra roda as duas)
+const { chromium } = require('playwright');
+const roda = async (gpu) => {
+  const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 640, height: 400 } }), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|willReadFrequently|software WebGL|CONTEXT_LOST/i.test(t)) errs.push(t.slice(0, 300)); });
+  if (gpu) await p.addInitScript(() => { window.__gpu = true; }); await p.goto('file://' + process.cwd() + '/wrapped.html'); await p.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 120000 });
+  await p.click('[data-act="play"]'); await p.waitForFunction(() => Game.carregando === false, null, { timeout: 120000 });
+  const r = await p.evaluate((gpu) => {
+    window.requestAnimationFrame = () => 0; Events.spawnT = 1e9; const c = {}, info = {}, A = AJUSTE, W = canvas.width, H = canvas.height;
+    const cena = (x, y, t, w) => { Traffic.cars.length = 0; Animals.list.length = 0; Particles.list.length = 0; Profile.time = t; Weather.rain = w; Weather.wet = w; Dia.update(); player.place(x, y, 0); for (let i = 0; i < 60; i++) updateCamera(0.1); Cam.dark = 0.84 * Dia.noite; forceGround = true; for (let i = 0; i < 3; i++) { Dia.nevoa = 0; render(); } };
+    const foto = () => { frameNo++; render(); return ctx.getImageData(0, 0, W, H).data; };
+    const luz = (d) => { let s = 0; for (let i = 0; i < d.length; i += 64) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 64) / 3; };
+    const dif = (k) => { const a = foto(); A[k].ligado = false; const q = foto(); A[k].ligado = true; let s = 0; for (let i = 0; i < a.length; i += 16) s += Math.abs(a[i] - q[i]) + Math.abs(a[i + 1] - q[i + 1]) + Math.abs(a[i + 2] - q[i + 2]); return +(s / (a.length / 16)).toFixed(3); };
+    c['placa como pedida'] = Gpu.on('ondas') === gpu;
+    // 1) nuvens: escurece embaixo, não mexe no sol; presa ao mapa; some de noite, na chuva forte e no Baixo
+    Profile.dia = 3; Profile.time = 720; Dia.update(); let som = null, cla = null; for (let y = 600; y < 8600 && !(som && cla); y += 90) for (let x = 400; x < 5000; x += 90) { const q = [[0, 0], [-170, -110], [170, 110], [170, -110], [-170, 110]].map(([i, j]) => Nuvens.em(x + i, y + j)); if (!som && q.every((v) => v > 0.9)) som = [x, y]; if (!cla && q.every((v) => v < 0.01)) cla = [x, y]; }
+    cena(som[0], som[1], 720, 0); const l1 = luz(foto()); A.nuvens.ligado = false; const l0 = luz(foto()); A.nuvens.ligado = true; cena(cla[0], cla[1], 720, 0); info.nuvem = { som, l0: +l0.toFixed(1), l1: +l1.toFixed(1), claro: dif('nuvens') }; c['nuvem escurece'] = l1 < l0 * 0.93 && l1 > l0 * 0.6; c['no sol não muda'] = info.nuvem.claro < 0.6;
+    const e0 = Nuvens.em(som[0], som[1]); Cam.x += 500; c['presa ao mapa'] = Nuvens.em(som[0], som[1]) === e0; const T0 = Game.time, V = A.nuvens.vento; Game.time += 10; c['anda devagar'] = Math.abs(Nuvens.em(som[0] + V[0] * 10, som[1] + V[1] * 10) - e0) < 0.05 && Math.hypot(...V) < 25; Game.time = T0;
+    Profile.time = 1380; Dia.update(); c['de noite some'] = Nuvens.forca() < 0.01; Profile.time = 720; Dia.update(); Weather.rain = 1; c['na chuva enfraquece'] = Nuvens.forca() < A.nuvens.sombra * 0.25; Weather.rain = 0;
+    // 2) ondas: mexem a água, andam, ritmo da praia igual, crista mais fina que o vale, só na água
+    cena(6200, 8880, 720, 0); info.mar = dif('ondas'); c['ondas no mar'] = info.mar > 1; const a = foto(); Game.time += 0.5; const q = foto(); let m = 0; for (let i = (H * 0.75 | 0) * W * 4; i < a.length; i += 16) m += Math.abs(a[i] - q[i]); c['a água anda'] = m > 1000;
+    const F = Ondas.tabela(); let alto = 0; for (let i = 0; i < 512; i++) if (F[i * 2 + 1] > 0) alto++; info.crista = alto; c['crista fina, vale largo'] = alto > 60 && alto < 200; { const T = Game.time, x = 6200, pf = ((Ondas.fase(x) % 1) + 1) % 1, P = Agua.pontaY(x), sobe = pf >= 0.55 && pf < 0.72; c['mesmo ritmo da praia'] = P.subindo === sobe; }
+    c['rio mais manso'] = Ondas.forca(riverCX(4000), 4000)[1] < 0.3 && Ondas.forca(6200, 9050)[0] > 0.6; c['navio fora'] = Ondas.forca(8400, 9080)[0] === 0;
+    cena(riverCX(7800), 7800, 720, 0); info.rio = dif('ondas'); c['rio mexe de leve'] = info.rio > 0.02 && info.rio < 12;
+    // 3) Fresnel: mais espelho na beira que no meio; na chuva muda a imagem
+    c['beira espelha mais'] = Fres.conta(530, 250) > Fres.conta(0, 0) * 1.1 && Fres.conta(0, 0) < 1 && Fres.conta(2000, 0) <= A.fresnel.beira; cena(2000, 1585, 1380, 1); info.fres = dif('fresnel'); c['Fresnel nas poças'] = info.fres > 0.005;
+    // 4) ar: azul ao meio-dia, sol dourado e horizonte quente à tarde, sem número ruim
+    const ar = (h) => { Profile.time = h * 60; Dia.update(); Ar.calc(); return { s: Ar.sol, a: Ar.alto, b: Ar.beira, ruim: Ar.tab.some((v) => !(v >= 0 && v < 2)) }; }, d = ar(12), t = ar(17.6), n = ar(18.3), z = ar(3); info.ar = [d, t, n].map((v) => [v.s, v.a, v.b].map((k) => k.map((w) => +w.toFixed(2)))); c['céu azul'] = d.a[2] === 1 && d.a[0] < 0.5; c['sol da tarde dourado'] = t.s[2] < d.s[2] * 0.6 && t.s[0] === 1; c['horizonte quente no pôr do sol'] = n.b[0] === 1 && n.b[2] < 0.6; c['ar sem erro'] = !(d.ruim || t.ruim || n.ruim || z.ruim);
+    let pulo = 0, ant = null; for (let h = 300; h < 1200; h += 2) { Profile.time = h; Dia.update(); const v = [...Dia.corCeu(), ...Ar.puxa(A.dia.corDaSombra, 'alto', A.ar.sombra)]; if (ant && Dia.sol > 0) v.forEach((k, i) => { if (i > 2 || Dia.aurora > 0.02) pulo = Math.max(pulo, Math.abs(k - ant[i])); }); ant = v; } info.pulo = +pulo.toFixed(1); c['cores mudam devagar'] = pulo < 16;
+    for (const g of ['media', 'ultra', 'baixa', 'alta']) { Settings.quality = g; resize(); clearChunks(); for (const [h, w] of [[385, 0], [720, 1], [1380, 0.4]]) { cena(6200, 8880, h, w); } if (g === 'baixa') c['Baixo sem nada'] = !Nuvens.on() && !Ondas.on() && !Ar.on(); }
+    for (const k of ['nuvens', 'ondas', 'fresnel', 'ar']) A[k].ligado = false; cena(6200, 8880, 1040, 0); c['desligado funciona'] = luz(foto()) > 10; for (const k of ['nuvens', 'ondas', 'fresnel', 'ar']) A[k].ligado = true;
+    if (gpu) { c['sem erro da placa'] = Gpu.gl.getError() === 0 && !Gpu.erro; } else { cena(6200, 8880, 720, 0); const mede = () => { const q = performance.now(); for (let i = 0; i < 10; i++) { frameNo++; render(); } ctx.getImageData(0, 0, 1, 1); return (performance.now() - q) / 10; }; mede(); const on = mede(); A.ondas.ligado = A.nuvens.ligado = false; const off = mede(); info.ms = [on, off].map((v) => +v.toFixed(1)); c['peso'] = on < off + 15; }
+    return { c, info };
+  }, gpu);
+  await b.close(); console.log(JSON.stringify(r.info)); const ruim = Object.keys(r.c).filter((k) => !r.c[k]); const ok = !ruim.length && !errs.length; console.log(ok ? 'OK: nuvens, ondas, Fresnel e ar' + (gpu ? ' (placa)' : '') : 'FALHOU ' + ruim.join(', ') + ' ' + [...new Set(errs)].join('\n')); return ok;
+};
+(async () => { const so = process.argv[2] || 'ab'; let ok = true; if (so.includes('a')) ok = await roda(false) && ok; if (so.includes('b')) ok = await roda(true) && ok; console.log(ok ? 'no errors' : ''); process.exit(ok ? 0 : 1); })().catch((e) => { console.log('FALHOU', e.message); process.exit(1); });

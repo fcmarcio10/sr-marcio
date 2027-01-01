@@ -17,7 +17,8 @@ Dia.fimDeSemana = () => { const d = Dia.semana(); return d === 0 || d === 6; };
 // cor do céu na virada (0 = começo, 1 = fim): dourado, rosa e roxo no fim de tarde; ao contrário de manhã
 Dia.corCeu = function () {
   const h = this.hora(), C = AJUSTE.dia.ceu, t = clamp(h < 12 ? 1 - (h - 5) / 1.9 : (h - 17.2) / 2, 0, 1) * 2, i = Math.min(1, Math.floor(t));
-  return [0, 1, 2].map((k) => lerp(C[i][k], C[i + 1][k], t - i));
+  const c = [0, 1, 2].map((k) => lerp(C[i][k], C[i + 1][k], t - i)), K = AJUSTE.ar.ceu;
+  return t < 1 ? Ar.puxa(Ar.puxa(c, 'sol', K * 0.35 * (1 - t)), 'beira', K * t) : Ar.puxa(c, 'beira', K * (2 - t)); // dourado do sol, rosa do horizonte e, no fim, o roxo escolhido
 };
 // hora dourada: 1 com o sol baixinho (6h30 e 17h30), 0 no meio do dia
 Dia.dourada = function () { const h = this.hora(); return h < 12 ? 1 - suave(6.4, 8.6, h) : suave(15.4, 17.6, h); };
@@ -137,7 +138,7 @@ Dia.saturacao = function () {
 Dia.luzSol = function (ctx, W, H) {
   if (this.sol < 0.04 || Settings.quality === 'baixa') return;
   if (AJUSTE.dia.novo) { // sol igual na tela toda: clareia e esquenta o chão sem estourar o branco
-    const Q = AJUSTE.dia, o = this.dourada(), a = Math.min(0.85, (Q.sol + Q.dourada * o) * this.sol * this.comSol() * (ultraQ() ? 1.3 : 1)), c = [0, 1, 2].map((i) => Math.round(lerp(Q.corDoSol[i], Q.corDourada[i], o)));
+    const Q = AJUSTE.dia, o = this.dourada(), a = Math.min(0.85, (Q.sol + Q.dourada * o) * this.sol * this.comSol() * (ultraQ() ? 1.3 : 1)), c = Ar.puxa([0, 1, 2].map((i) => lerp(Q.corDoSol[i], Q.corDourada[i], o)), 'sol', AJUSTE.ar.sol).map(Math.round);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(${c.join()},${a.toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); return;
   }
   const U = ultraQ(), k = this.sol * (U ? 1.7 : 1), sx = -(typeof Sol !== 'undefined' ? Sol.dx : 0), sy = -(typeof Sol !== 'undefined' ? Sol.dy : 0.5), l = Math.hypot(sx, sy) || 1;

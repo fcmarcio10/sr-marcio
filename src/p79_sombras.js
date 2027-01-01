@@ -11,7 +11,7 @@ const SOMBRA_COR = (a) => `rgba(16,20,40,${Math.min(0.85, a).toFixed(3)})`; // s
 // Ultra: sombra 45% mais forte e com borda macia (meia-sombra em volta, como sombra de sol de verdade)
 const SOMBRA_K = () => (ultraQ() ? 1.6 : 1);
 // sombra que multiplica as cores do chão (fica azulada e o desenho do chão continua aparecendo); beira macia só no Ultra: no Alto o traço aparecia por dentro onde duas partes se cruzam
-function sombraCorMult(a) { const D = AJUSTE.dia, k = Math.min(0.9, a / 0.36 * D.sombra); return `rgb(${D.corDaSombra.map((v) => Math.round(lerp(255, v, k))).join()})`; }
+function sombraCorMult(a) { const D = AJUSTE.dia, k = Math.min(0.9, a / 0.36 * D.sombra); return `rgb(${Ar.puxa(D.corDaSombra, 'alto', AJUSTE.ar.sombra).map((v) => Math.round(lerp(255, v, k))).join()})`; }
 function sombraFill(ctx, P, a, beira) {
   if (AJUSTE.dia.novo) {
     ctx.globalCompositeOperation = 'multiply';

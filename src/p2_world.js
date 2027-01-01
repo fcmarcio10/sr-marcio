@@ -2025,7 +2025,7 @@ function drawSea(g, x0, x1) {
   g.fillStyle = 'rgba(235,245,250,0.75)';
   g.beginPath(); g.moveTo(x0, SEA_Y); for (let x = x0; x <= x1; x += 12) g.lineTo(x, SEA_Y + 4 + Math.sin(x * 0.02) * 4 + Math.sin(x * 0.053) * 2); g.lineTo(x1, SEA_Y - 6); g.lineTo(x0, SEA_Y - 6); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(220,235,245,0.35)'; g.lineWidth = 1.4;
-  for (let y = SEA_Y + 24; y < WORLD_H; y += 22) { g.beginPath(); for (let x = x0; x <= x1; x += 10) { const yy = y + Math.sin(x * 0.015 + y) * 4; if (x === x0) g.moveTo(x, yy); else g.lineTo(x, yy); } g.globalAlpha = Math.max(0.15, 1 - (y - SEA_Y) / 260); g.stroke(); }
+  if (!AJUSTE.ondas.ligado) for (let y = SEA_Y + 24; y < WORLD_H; y += 22) { g.beginPath(); for (let x = x0; x <= x1; x += 10) { const yy = y + Math.sin(x * 0.015 + y) * 4; if (x === x0) g.moveTo(x, yy); else g.lineTo(x, yy); } g.globalAlpha = Math.max(0.15, 1 - (y - SEA_Y) / 260); g.stroke(); }
   g.globalAlpha = 1;
 }
 function drawBoat(g, x, y, a, col) {

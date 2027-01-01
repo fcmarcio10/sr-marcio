@@ -7,20 +7,23 @@ Ceu.on = () => AJUSTE.ceu.ligado && Settings.quality !== 'baixa';
 Ceu.estado = function () {
   const h = Dia.hora(), th = clamp(Math.PI * (h - 6) / 12, 0.02, Math.PI - 0.02), comp = Dia.compSombra(th), sx = Math.cos(th) * comp, sy = -0.5 * comp, l = 1 / Math.hypot(sx, sy, 1);
   const dia = Dia.sol, chuva = clamp(Math.max(Weather.rain || 0, (Weather.wet || 0) * 0.5), 0, 1), nas = clamp(Dia.aurora + (Dia.dourada ? Dia.dourada() * 0.45 * dia : 0), 0, 1), cid = clamp(Cam.city === undefined ? 0.5 : Cam.city, 0, 1);
-  return { sx: sx * l, sy: sy * l, sz: l, dia, chuva, nas, cid, t: Game.time };
+  const E = { sx: sx * l, sy: sy * l, sz: l, dia, chuva, nas, cid, t: Game.time };
+  if (Nuvens.on()) { const V = Nuvens.vento(), k = 256 / AJUSTE.nuvens.tamanho; E.nu = [(Cam.x - sx * 850 - V[0]) * k, (Cam.y - sy * 850 - V[1]) * k, 850 * k, Nuvens.cobre()]; } // as nuvens refletidas são as que fazem sombra no chão
+  if (Ar.on()) { Ar.calc(); E.ar = [0, 0, 0]; } return E;
 };
 // cor (sem limite) do céu numa direção; F = ruído das nuvens
 Ceu.cor = function (E, x, y, z, F, out) {
   const b = Math.pow(1 - z, 2.4), d = E.dia, n = 1 - d; // b = perto do horizonte
   let r = d * lerp(0.2, 0.78, b) + n * (0.012 + b * lerp(0.018, 0.17, E.cid)), g = d * lerp(0.44, 0.9, b) + n * (0.02 + b * lerp(0.03, 0.095, E.cid)), a = d * lerp(0.98, 1.04, b) + n * (0.06 + b * lerp(0.075, 0.09, E.cid));
+  if (E.ar) { Ar.le(x, y, z, E, E.ar); r = d * E.ar[0] + n * (0.012 + b * lerp(0.018, 0.17, E.cid)); g = d * E.ar[1] + n * (0.02 + b * lerp(0.03, 0.095, E.cid)); a = d * E.ar[2] + n * (0.06 + b * lerp(0.075, 0.09, E.cid)); } // cor pela conta do ar
   const cs = Math.max(0, x * E.sx + y * E.sy + z * E.sz), lado = 0.5 + 0.5 * (x * E.sx + y * E.sy) / (Math.hypot(E.sx, E.sy) || 1);
-  const k = E.nas * b * (0.35 + 0.65 * lado); r += k * 1.7; g += k * 0.72; a += k * 0.3; // horizonte dourado no nascer e no pôr do sol
+  const k = E.nas * b * (0.35 + 0.65 * lado) * (E.ar ? 0.45 : 1); r += k * 1.7; g += k * 0.72; a += k * 0.3; // horizonte dourado no nascer e no pôr do sol
   if (z > 0.06) { // nuvens num teto plano, andando com o vento
-    const u = Math.floor((x / z * 26 + E.t * 0.5) * 2 + 4096) & 255, v = Math.floor((y / z * 26 + E.t * 0.2) * 2 + 4096) & 255, f = F[v * 256 + u], q = suave(lerp(0.05, -0.35, E.chuva), lerp(0.32, 0, E.chuva), f) * Math.min(1, z * 4);
+    const N = E.nu, u = Math.floor(N ? x / z * N[2] + N[0] : (x / z * 26 + E.t * 0.5) * 2 + 4096) & 255, v = Math.floor(N ? y / z * N[2] + N[1] : (y / z * 26 + E.t * 0.2) * 2 + 4096) & 255, f = F[v * 256 + u], c0 = N ? N[3] : 0.05, q = suave(lerp(c0, -0.35, E.chuva), lerp(c0 + 0.27, 0, E.chuva), f) * Math.min(1, z * 4);
     const L = d * lerp(1.5, 0.62, E.chuva) + n * lerp(0.05, 0.16, E.cid); r = lerp(r, L * (1 + E.nas * 0.5) * (n > 0.5 ? 1.15 : 1), q); g = lerp(g, L * (1 - E.nas * 0.1), q); a = lerp(a, L * (1 - E.nas * 0.25) * (n > 0.5 ? 0.95 : 1), q);
   }
   const s = d * (1 - E.chuva * 0.97), h2 = cs * cs, h8 = Math.pow(h2, 40), h9 = cs > 0.996 ? 1 : 0; // clarão em volta e disco do sol
-  r += s * (h8 * 1.6 + h9 * 60); g += s * (h8 * 1.35 + h9 * 54); a += s * (h8 * 0.95 + h9 * 42);
+  const S = E.ar ? Ar.sol : [1, 0.9, 0.7]; r += s * (h8 * 1.6 + h9 * 60 * S[0]); g += s * (h8 * 1.35 * (E.ar ? 0.4 + 0.6 * S[1] : 1) + h9 * 60 * S[1]); a += s * (h8 * 0.95 * (E.ar ? 0.3 + 0.7 * S[2] : 1) + h9 * 60 * S[2]);
   if (n > 0.4 && E.chuva < 0.5) { const m = x * 0.42 - y * 0.3 + z * 0.857; if (m > 0.99) { r += 5 * n; g += 5.6 * n; a += 6.5 * n; } } // lua
   out[0] = r; out[1] = g; out[2] = a;
 };
@@ -51,5 +54,5 @@ Ceu.pintaPlano = function () { // pedaço do céu em cima da cabeça, para as po
 // céu refletido numa poça (o caminho da poça já está no ctx); anda bem pouquinho com a câmera, como reflexo de verdade
 Ceu.poca = function (ctx, p, rx, ry, k) {
   if (!this.on() || !this.pronto || !AJUSTE.ceu.poca) return; const s = this.P, l = 44, ox = clamp((p.x - Cam.x) * 0.028 + s / 2 - l / 2, 0, s - l), oy = clamp((p.y - Cam.y) * 0.028 + s / 2 - l / 2, 0, s - l);
-  ctx.save(); ctx.clip(); ctx.globalAlpha = k * AJUSTE.ceu.poca * (p.mud ? 0.35 : lerp(0.45, 0.6, Dia.sol)); ctx.drawImage(this.plano, ox, oy, l, l, p.x - rx, p.y - ry, rx * 2, ry * 2); ctx.restore(); ctx.globalAlpha = k;
+  ctx.save(); ctx.clip(); ctx.globalAlpha = k * AJUSTE.ceu.poca * (p.mud ? 0.35 : Math.min(0.95, lerp(0.45, 0.6, Dia.sol) * Fres.k(p.x, p.y))); ctx.drawImage(this.plano, ox, oy, l, l, p.x - rx, p.y - ry, rx * 2, ry * 2); ctx.restore(); ctx.globalAlpha = k;
 };

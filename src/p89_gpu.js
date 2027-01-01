@@ -65,7 +65,7 @@ Gpu.quadro = function (view) {
   this.comum.uCeu = this.ceu; this.comum.uSH = this.sh; this.luzes(view); return true;
 };
 Gpu.sol = function () { const l = 1 / Math.hypot(Sol.dx, Sol.dy, 1); return Sol.a > 0.02 ? [-Sol.dx * l, -Sol.dy * l, l, Sol.a] : [0, 0, 1, 0]; };
-Gpu.corSol = () => { const o = Dia.dourada(), Q = AJUSTE.dia; return [0, 1, 2].map((i) => lerp([255, 244, 224][i], Q.corDourada[i], o) / 255); };
+Gpu.corSol = () => { const o = Dia.dourada(), Q = AJUSTE.dia; return Ar.puxa([0, 1, 2].map((i) => lerp([255, 244, 224][i], Q.corDourada[i], o) / 255), 'sol', AJUSTE.ar.sol); };
 const _gq = [];
 Gpu.luzes = function (view) { // as 32 luzes que mais importam na tela
   const A = [], n = clamp(Cam.dark / 0.5, 0, 1), T = Game.time; if (n > 0.03) {
@@ -173,12 +173,13 @@ const GL_GEO_V = `layout(location=0) in vec2 aP; layout(location=1) in vec3 aW; 
 void main(){ w=aW; uv=aU; gl_Position=vec4((aP.x-uV.x)/(uV.z-uV.x)*2.-1.,1.-(aP.y-uV.y)/(uV.w-uV.y)*2.,1.-aW.z/200.,1.); }`;
 const GL_GEO = `in vec3 w; in vec2 uv; out vec4 o; uniform sampler2D uAlfa; uniform int uFolha; uniform float uTipoG;` + GL_RUIDO + `
 void main(){ if(uFolha>0){ float a=texture(uAlfa,uv).a; if(a<.55) discard; if(uFolha>1&&ru(uv*17.+floor(w.z))>.74-.12*length(uv-.5)) discard; } o=vec4(w,uTipoG); }`;
-const GL_SOMBRA = GL_MAPA + `in vec2 uv; out vec4 o; uniform sampler2D uZ,uG; uniform vec4 uSm; uniform vec2 uS; uniform vec3 uCor; uniform vec2 uK; // uSm = janela do sol; uK = força, maciez
+const GL_SOMBRA = GL_MAPA + `in vec2 uv; out vec4 o; uniform sampler2D uZ,uG; uniform vec4 uSm; uniform vec2 uS; uniform vec3 uCor; uniform vec2 uK; uniform sampler2D uNu; uniform vec4 uNv; // uNv = nuvens: andou x, y, tamanho, força; uSm = janela do sol; uK = força, maciez
+vec3 nuvem(float sb){ return uNv.w<.01?vec3(1.):mix(vec3(1.),texture(uNu,(mundo(uv)-uNv.xy)/uNv.z).rgb,uNv.w*(1.-.75*sb)); } // onde já é sombra de prédio, a nuvem quase não muda
 float alto(vec2 g){ vec2 t=vec2((g.x-uSm.x)/(uSm.z-uSm.x),1.-(g.y-uSm.y)/(uSm.w-uSm.y)); return (1.-textureLod(uZ,t,0.).r)*400.; }
 void main(){ vec4 p=texelFetch(uG,ivec2(gl_FragCoord.xy),0); float forca=1.; if(p.w<.5) p=vec4(mundo(uv),0.,0.); else if(p.w>1.5&&p.w<2.5) forca=.72; else if(p.w>2.5) forca=.6; float z=p.z+(p.w>2.5?7.:2.2); vec2 g=p.xy+uS*p.z;
-  float zb=0.,n=0.; for(int i=0;i<10;i++){ float a=float(i)*2.4,r=sqrt((float(i)+.5)/10.)*7.*uK.y; float q=alto(g+vec2(cos(a),sin(a))*r); if(q>z){ zb+=q; n++; } } if(n<.5){ o=vec4(1.); return; } // ninguém tapando
+  float zb=0.,n=0.; for(int i=0;i<10;i++){ float a=float(i)*2.4,r=sqrt((float(i)+.5)/10.)*7.*uK.y; float q=alto(g+vec2(cos(a),sin(a))*r); if(q>z){ zb+=q; n++; } } if(n<.5){ o=vec4(nuvem(0.),1.); return; } // ninguém tapando
   float raio=clamp((zb/n-p.z)*.055,.45,7.)*uK.y,s=0.; for(int i=0;i<28;i++){ float a=float(i)*2.39996,r=sqrt((float(i)+.5)/28.)*raio; s+=step(z,alto(g+vec2(cos(a),sin(a))*r)); }
-  o=vec4(mix(vec3(1.),uCor,s/28.*forca*uK.x),1.); }`;
+  o=vec4(mix(vec3(1.),uCor,s/28.*forca*uK.x)*nuvem(s/28.),1.); }`;
 Gpu.lista = function () { const v = []; return { v, tri(a, b, c) { v.push(...a, ...b, ...c); }, quad(a, b, c, d) { v.push(...a, ...b, ...c, ...a, ...c, ...d); } }; };
 Gpu.solta = function (v) { // manda os triângulos para a placa e desenha
   const g = this.gl; if (!v.length) return; if (!this.geo) { this.geo = g.createVertexArray(); this.geoB = g.createBuffer(); g.bindVertexArray(this.geo); g.bindBuffer(g.ARRAY_BUFFER, this.geoB); for (const [i, n, o] of [[0, 2, 0], [1, 3, 8], [2, 2, 20]]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 28, o); } }
@@ -228,20 +229,21 @@ Gpu.mapaSol = function (view) { // a cena vista do sol: guarda a altura do que t
 Gpu.sombraOn = function () { return Sol.a > 0.02 && this.on('sombras'); };
 Gpu.sombra = function (ctx, view) {
   const a = 0.36 * Dia.sol * SOMBRA_K() * Dia.comSol(); if (!this.sombraOn() || !this.quadro(view)) return; const Z = this.mapaSol(view), G = this.alturas(view), D = AJUSTE.dia;
-  this.vai(); this.usa('sombra', GL_TELA, GL_SOMBRA); this.u({ ...this.comum, uZ: Z.t, uG: G.t, uSm: this.solV, uS: [Sol.dx, Sol.dy], uCor: D.corDaSombra.map((v) => v / 255), uK: [Math.min(0.9, a / 0.36 * D.sombra), AJUSTE.gpu.maciez] }); this.cheia(); this.cola(ctx, 'multiply');
+  this.vai(); this.usa('sombra', GL_TELA, GL_SOMBRA); this.u({ ...this.comum, uZ: Z.t, uG: G.t, uSm: this.solV, uS: [Sol.dx, Sol.dy], uCor: Ar.puxa(D.corDaSombra, 'alto', AJUSTE.ar.sombra).map((v) => v / 255), uK: [Math.min(0.9, a / 0.36 * D.sombra), AJUSTE.gpu.maciez], uNu: Nuvens.textura(this.gl), uNv: [...Nuvens.vento().map((v) => v % AJUSTE.nuvens.tamanho), AJUSTE.nuvens.tamanho, Nuvens.forca()] }); this.cheia(); Nuvens.feita = frameNo; this.cola(ctx, 'multiply');
 };
 
 /* ---------- 4) reflexo planar: o chão molhado, as poças, o rio e o mar espelham a cena ---------- */
 // A cena é desenhada de cabeça para baixo, como se continuasse embaixo do chão (é assim que um espelho deitado funciona), numa tela à parte.
 // A placa de vídeo cola esse desenho só onde tem água, entortando com as ondinhas e borrando conforme a aspereza do piso.
 let ESPELHO = 1; // 1 = normal; negativo = desenhando a cena espelhada (usado em offAt)
-const GL_ESPELHO = GL_MAPA + GL_RUIDO + `in vec2 uv; out vec4 o; uniform sampler2D uR,uTipo,uPo,uG; uniform vec4 uQ,uC[14]; uniform vec2 uD; uniform float uT; uniform int uNoite; // uQ = molhado, força, chuva, ondas
+const glEspelho = () => GL_MAPA + GL_RUIDO + GL_FRES + GL_ONDA + `in vec2 uv; out vec4 o; uniform sampler2D uR,uTipo,uPo,uG; uniform vec4 uQ,uC[14]; uniform vec2 uD; uniform float uT; uniform int uNoite; // uQ = molhado, força, chuva, ondas
 void main(){ vec2 w=mundo(uv); if(uNoite==1&&texelFetch(uG,ivec2(gl_FragCoord.xy),0).w>.5){ o=vec4(0.); return; } // de noite vem por último: não passa por cima de prédio, copa nem carro
   float livre=1.; if(uNoite==1) for(int i=0;i<14;i++){ if(uC[i].w<=0.) break; vec2 d=w-uC[i].xy; float c=cos(uC[i].z),s=sin(uC[i].z); d=abs(vec2(c*d.x+s*d.y,c*d.y-s*d.x))-vec2(uC[i].w,11.); livre=min(livre,smoothstep(-1.,1.5,max(d.x,d.y))); }
   float po=texture(uPo,uv).r; int t=int(texture(uTipo,w/vec2(${WORLD_W}.,${WORLD_H}.)).r*255.+.5); float k=0.,lod=1.,on=0.;
   if(t==4){ k=.62; lod=1.2; on=2.4; } else { float m=uQ.x; k=t==1||t==5?m*.42:t==2||t==6?m*.3:0.; lod=2.6-m*.7; on=.8; float fino=.75+.5*ru(w*.09); k*=fino; if(po>.02){ k=mix(k,.85,po); lod=mix(lod,.3,po); on=mix(on,1.1,po); } }
   k*=uQ.y*livre; if(k<.01){ o=vec4(0.); return; }
   vec2 q=t==4?vec2(w.x*.06+uT*.35,w.y*.13-uT*.5):po>.02?w*.22+uT*.4:w*.5; float e=.6; vec2 n=vec2(ru(q+vec2(e,0))-ru(q-vec2(e,0)),ru(q+vec2(0,e))-ru(q-vec2(0,e))); if(uQ.z>.02&&(t==4||po>.02)) n+=(vec2(ru(w*.5+uT*3.),ru(w*.5+40.-uT*3.))-.5)*uQ.z*.8;
+  if(t==4&&uOn.y+uOn.w>.001) n=-onda(w,forcaOnda(w)).xy*.9+n*.35; k=min(.97,k*espelha(uCam-w,n*.5)); // a crista entorta o reflexo; de lado espelha mais
   vec4 c=vec4(0.); for(int i=0;i<5;i++){ float f=float(i)-2.; vec2 s=uv+(n*on*3.+vec2(0.,f*lod*.9))*uD; c+=textureLod(uR,s,lod)*(3.-abs(f)); } c/=9.; o=c*k; }`;
 Gpu.temAgua = function (v) { for (let y = v.y0; y <= v.y1; y += 45) for (let x = v.x0; x <= v.x1; x += 45) if (groundAt(x, y) === SF.WATER) return true; return false; };
 Gpu.tela2 = function (id, view, r) { // tela 2D auxiliar na mesma posição da câmera
@@ -262,7 +264,7 @@ Gpu.reflexo = function (ctx, view, noite) {
     else if (o.kind === 'tree' || o.kind === 'lamp' || o.kind === 'tlight' || o.kind === 'busstop' || o.kind === 'canopy') { g.save(); drawTall(g, o); g.restore(); } } } finally { ESPELHO = 1; EM_BATCH.on = false; Object.assign(WS_BASE, B0); }
   if (noite && EM_BATCH.n) { g.fillStyle = 'rgba(255,186,105,0.95)'; g.fill(EM_BATCH.norm); g.fillStyle = 'rgba(255,214,150,0.9)'; g.fill(EM_BATCH.big); }
   const R = this.sobe('ref', this.refC, true), C = new Float32Array(56), G = noite ? this.alturas(view) : null; if (noite) { let i = 0; const c1 = (c) => { if (i < 14 && inView(view, c.x, c.y, 60)) C.set([c.x, c.y, c.a, c.m.L / 2], 4 * i++); }; if (player && Game.state !== 'menu') c1(player); else if (MenuCar.on) c1(MenuCar); Traffic.cars.forEach(c1); }
-  this.vai(); this.usa('espelho', GL_TELA, GL_ESPELHO); this.u({ ...this.comum, uR: R, uTipo: this.tipo, uPo: this.subidas.po, uG: G ? G.t : this.tipo, uQ: [suave(0.05, 0.7, wet), A.forcaReflexo * (noite ? 1.5 * n : 1), Weather.rain || 0, 1], uC: C, uD: [1 / (view.x1 - view.x0), 1 / (view.y1 - view.y0)], uT: T, uNoite: noite ? 1 : 0 }); this.cheia(); this.cola(ctx, noite ? 'screen' : 'source-over');
+  this.vai(); this.usa('espelho', GL_TELA, glEspelho()); this.u({ ...this.comum, ...Ondas.comum(), uR: R, uTipo: this.tipo, uPo: this.subidas.po, uG: G ? G.t : this.tipo, uQ: [suave(0.05, 0.7, wet), A.forcaReflexo * (noite ? 1.5 * n : 1), Weather.rain || 0, 1], uC: C, uD: [1 / (view.x1 - view.x0), 1 / (view.y1 - view.y0)], uT: T, uNoite: noite ? 1 : 0 }); this.cheia(); this.cola(ctx, noite ? 'screen' : 'source-over');
 };
 
 /* ---------- 5) partículas na placa de vídeo ---------- */
@@ -361,8 +363,8 @@ Gpu.cai = function (e) { this.erro = e; this.gl = null; console.warn('placa de v
 for (const k of ['quadro', 'chao', 'carros', 'carro', 'parados', 'sombra', 'reflexo', 'final']) { const f = Gpu[k]; Gpu[k] = function (...a) { if (!this.on()) return false; try { return f.apply(this, a); } catch (e) { this.cai(e); return false; } }; }
 for (const k of ['anda', 'pinta']) { const f = PGPU[k]; PGPU[k] = function (...a) { if (!Gpu.gl) return false; try { return f.apply(this, a); } catch (e) { Gpu.cai(e); return false; } }; }
 Gpu.aquece = function () { // monta todos os programas logo ao abrir, para não travar na primeira chuva ou na primeira batida
-  for (const [n, v, f, t] of [['normal', GL_TELA, GL_NORMAL], ['chao', GL_CHAO_V, GL_CHAO], ['carro', GL_CARRO_V, GL_CARRO], ['geo', GL_GEO_V, GL_GEO], ['sombra', GL_TELA, GL_SOMBRA], ['espelho', GL_TELA, GL_ESPELHO], ['pinta', GL_PINTA_V, GL_PINTA], ['anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']], ['luz', GL_LUZ_V, GL_LUZ], ['ar', GL_TELA, GL_AR], ['final', GL_TELA, GL_FINAL], ...this.EXTRA]) this.usa(n, v, f, t);
+  for (const [n, v, f, t] of [['normal', GL_TELA, GL_NORMAL], ['chao', GL_CHAO_V, GL_CHAO], ['carro', GL_CARRO_V, GL_CARRO], ['geo', GL_GEO_V, GL_GEO], ['sombra', GL_TELA, GL_SOMBRA], ['espelho', GL_TELA, glEspelho()], ['pinta', GL_PINTA_V, GL_PINTA], ['anda', GL_ANDA, 'out vec4 o; void main(){ o=vec4(0.); }', ['b0', 'b1', 'b2', 'b3']], ['luz', GL_LUZ_V, GL_LUZ], ['ar', GL_TELA, GL_AR], ['final', GL_TELA, GL_FINAL], ...this.EXTRA]) this.usa(n, v, f, t);
 };
 { const l = Gpu.liga; Gpu.liga = function () { l.call(this); if (this.gl) try { this.aquece(); } catch (e) { this.cai(e); } }; }
 // computador que não aguenta: depois da nitidez automática chegar no mínimo, tira uma parte pesada de cada vez (trocar o gráfico traz tudo de volta)
-Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
+Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'ondas', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };

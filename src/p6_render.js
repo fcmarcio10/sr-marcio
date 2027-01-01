@@ -1769,6 +1769,7 @@ function render() {
   for (const o of _talls) if (o.down === undefined) drawTall(ctx, o);
   Gpu.sombra(ctx, view); // mapa de sombras do sol (chão, paredes, telhados e copas)
   pm('talls');
+  Nuvens.desenha(ctx, view); // sombra das nuvens passando
   Events.drawTop(ctx, view);
   for (const an of Animals.list) if (an.type === 'owl' && inView(view, an.x, an.y, 30)) drawAnimal(ctx, an);
   // escuridão + luzes

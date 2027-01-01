@@ -197,6 +197,7 @@ const AJUSTE = {
   // 19) placa de vídeo: o que ela faz por cima do desenho (cada parte pode ser desligada: false)
   gpu: {
     ligado: true,
+    ondas: true,                 // ondas do mar, do porto e do rio ponto a ponto
     carros: true,                // tinta, verniz e ambiente refletido nos carros
     chao: true,                  // mapa de normais, material e luz do céu no chão
     sombras: true,               // mapa de sombras do sol, com a luz passando pelos buracos das folhas
@@ -252,6 +253,26 @@ const AJUSTE = {
     canta: 0.17, terra: 0.2, raspa: 0.13,   // pneu cantando, pneu na terra, lataria raspando na parede
     batida: 0.33, quebra: 0.45, estalo: 0.14, // pancada, coisa quebrando (madeira e ferro), estalo do escapamento
   },
+  /* 25) SOMBRA DAS NUVENS: manchas de sombra passando devagar na cidade, de dia (as mesmas nuvens do reflexo). ligado: false = céu limpo */
+  nuvens: {
+    ligado: true,
+    sombra: 0.6, quantas: 1,       // força da sombra (0 a 1); mais ou menos nuvens (1 = normal)
+    tamanho: 4200, beira: 0.42,    // tamanho das nuvens (maior = nuvens maiores); maciez da beira
+    vento: [13, 5],                // para onde e com que velocidade andam (passos do mapa por segundo; o carro tem 45 de comprimento)
+    cor: [128, 142, 178],          // cor da sombra (azulada, clara: embaixo da nuvem ainda é dia)
+  },
+  /* 26) ONDAS de Gerstner (crista fina, vale largo). O ritmo da onda na praia não muda. ligado: false = água de antes */
+  ondas: {
+    ligado: true,
+    mar: 1, porto: 0.35, rio: 0.16, // altura em cada lugar (0 = liso)
+    crista: 0.62,                  // o quanto a crista afina (0 = onda redonda, 0.9 = bem pontuda)
+    espuma: 0.7, brilho: 1,        // espuma na crista; brilho do sol e dos postes na água
+  },
+  /* 27) FRESNEL: a água e as poças espelham pouco vistas de cima e mais nas beiras da tela (1 = força única de antes) */
+  fresnel: { ligado: true, meio: 0.72, beira: 1.35, angulo: 4.6 },
+  /* 28) AR (espalhamento atmosférico): cor do céu e do sol pela conta do ar. nevoa = umidade/poeira (mais = tarde mais dourada);
+     sol, ceu, sombra = o quanto essas cores seguem a conta (0 = só as cores escolhidas à mão) */
+  ar: { ligado: true, nevoa: 1, sol: 0.3, ceu: 0.4, sombra: 0.3 },
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
