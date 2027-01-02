@@ -50,17 +50,17 @@ Proc.textura = function (nome) {
     H[i] = h;
   }
   const SB = RL ? Relevo.sombra(H, s, Math.min(1.2, M.relevo) * AJUSTE.relevo.sombra) : null;
-  // a figura final tem o dobro de pontos: a altura grande é suavizada e entra um relevo miúdo próprio (grão, folha, areia) na escala da tela
-  const c0 = hexToRgb(M.baixo), c1 = hexToRgb(M.alto), Z = s * 2, NZ = Z * Z, sm = s - 1, zm = Z - 1, mi = AJUSTE.nitidez.miudo * (M.liso ? 0.35 : 1);
+  // a figura final tem mais pontos (nitidez.figura por passo): a altura grande é suavizada e entra um relevo miúdo próprio (grão, folha, areia) na escala da tela
+  const c0 = hexToRgb(M.baixo), c1 = hexToRgb(M.alto), E = AJUSTE.nitidez.figura, Z = s * E, NZ = Z * Z, sm = s - 1, IE = E / 2, mi = AJUSTE.nitidez.miudo * (M.liso ? 0.35 : 1);
   const cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, m = this.media(PSRC[nome]), soma = [0, 0, 0], HZ = new Float32Array(NZ), SZ = SB && new Float32Array(NZ), V = new Float32Array(NZ);
   for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
-    const X0 = x >> 1, Y0 = (y >> 1) * s, X1 = (X0 + (x & 1)) & sm, Y1 = (((y >> 1) + (y & 1)) & sm) * s, t = (y & sm) * s + (x & sm);
-    HZ[i] = (H[Y0 + X0] + H[Y0 + X1] + H[Y1 + X0] + H[Y1 + X1]) / 4 + (F.fino[t] * 0.14 + (M.fio ? F.fio[t] * 0.34 : tor ? tor[t] * M.torrao * 0.5 : 0)) * mi;
-    if (SZ) SZ[i] = (SB[Y0 + X0] + SB[Y0 + X1] + SB[Y1 + X0] + SB[Y1 + X1]) / 4;
+    const u = x / E, v = y / E, X0 = u | 0, fx = u - X0, y0 = v | 0, fy = v - y0, Y0 = y0 * s, X1 = (X0 + 1) & sm, Y1 = ((y0 + 1) & sm) * s, t = (y & sm) * s + (x & sm), p0 = (1 - fx) * (1 - fy), p1 = fx * (1 - fy), p2 = (1 - fx) * fy, p3 = fx * fy;
+    HZ[i] = H[Y0 + X0] * p0 + H[Y0 + X1] * p1 + H[Y1 + X0] * p2 + H[Y1 + X1] * p3 + (F.fino[t] * 0.14 + (M.fio ? F.fio[t] * 0.34 : tor ? tor[t] * M.torrao * 0.5 : 0)) * mi;
+    if (SZ) SZ[i] = SB[Y0 + X0] * p0 + SB[Y0 + X1] * p1 + SB[Y1 + X0] * p2 + SB[Y1 + X1] * p3;
   }
   for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
-    const a = HZ[((y - 1) & zm) * Z + ((x - 1) & zm)], b = HZ[((y + 1) & zm) * Z + ((x + 1) & zm)], k = clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1), t = (y & sm) * s + (x & sm);
-    const l = (b - a) * -58 * M.relevo * A.relevo + (F.grao[t] * 5 * mi + F.grao[(y >> 1) * s + (x >> 1)] * 5) * M.grao + (M.faixa ? ((y >> 6) & 1 ? 5 : -5) : 0) - (SZ ? SZ[i] : 0);
+    const a = HZ[(y ? y - 1 : Z - 1) * Z + (x ? x - 1 : Z - 1)], b = HZ[(y < Z - 1 ? y + 1 : 0) * Z + (x < Z - 1 ? x + 1 : 0)], k = clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1), t = (y & sm) * s + (x & sm);
+    const l = (b - a) * -58 * (0.5 + IE * 0.5) * M.relevo * A.relevo + (F.grao[t] * 5 * mi + F.grao[((y / E) | 0) * s + ((x / E) | 0)] * 5) * M.grao + (M.faixa ? ((y / E / 32) & 1 ? 5 : -5) : 0) - (SZ ? SZ[i] : 0);
     V[i] = l; for (let c = 0; c < 3; c++) { const v = c0[c] + (c1[c] - c0[c]) * k + l; soma[c] += v; }
   }
   for (let c = 0; c < 3; c++) { const dif = m[c] - soma[c] / NZ, q = c1[c] - c0[c]; for (let i = 0; i < NZ; i++) d[i * 4 + c] = c0[c] + q * clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1) + V[i] + dif; }
@@ -71,16 +71,17 @@ Proc.textura = function (nome) {
 };
 // fios de capim (gramados) ou pedrinhas e grãos (terra, areia, cascalho) desenhados um a um; metade claro, metade escuro, emendando nas bordas
 Proc.miudo = function (g, Z, M, c0, c1, m, mi) {
-  const R = mulberry32(M.baixo.length + c0[0] * 31 + c1[1]), n = M.fio ? 15000 : M.onda ? 9000 : 6500, cor = (c, k, a) => `rgba(${c.map((v) => Math.round(clamp(v * k, 0, 255))).join()},${(a * mi).toFixed(3)})`;
+  const R = mulberry32(M.baixo.length + c0[0] * 31 + c1[1]), q0 = Z / 1024, n = Math.round((M.fio ? 15000 : M.onda ? 9000 : 6500) * q0 ** 1.5), tm = q0 ** 0.6, // mais pontos: mais fios e pedrinhas, e menores no mapa
+     cor = (c, k, a) => `rgba(${c.map((v) => Math.round(clamp(v * k, 0, 255))).join()},${(a * mi).toFixed(3)})`;
   const cl = [new Path2D(), new Path2D()], es = [new Path2D(), new Path2D()];
   for (let i = 0; i < n; i++) {
     const x = R() * Z, y = R() * Z, D = (i & 1 ? cl : es)[(i >> 1) & 1], t = R();
     for (const X of x > Z - 10 ? [x, x - Z] : x < 10 ? [x, x + Z] : [x]) for (const Y of y > Z - 10 ? [y, y - Z] : y < 10 ? [y, y + Z] : [y]) {
-      if (M.fio) { const l = 4 + t * 5, w = (R() - 0.5) * 5; D.moveTo(X, Y); D.quadraticCurveTo(X + w * 0.3, Y - l * 0.6, X + w, Y - l); }
-      else { const r = M.onda ? 0.5 + t * 0.5 : 0.6 + t * t * 1.9; D.moveTo(X + r, Y); D.ellipse(X + (i & 1 ? 0 : 0.8), Y + (i & 1 ? 0 : 0.9), r, r * 0.75, 0, 0, TAU); }
+      if (M.fio) { const l = (4 + t * 5) * tm, w = (R() - 0.5) * 5 * tm; D.moveTo(X, Y); D.quadraticCurveTo(X + w * 0.3, Y - l * 0.6, X + w, Y - l); }
+      else { const r = (M.onda ? 0.5 + t * 0.5 : 0.6 + t * t * 1.9) * tm; D.moveTo(X + r, Y); D.ellipse(X + (i & 1 ? 0 : 0.8), Y + (i & 1 ? 0 : 0.9), r, r * 0.75, 0, 0, TAU); }
     }
   }
-  if (M.fio) { g.lineWidth = 1.1; g.strokeStyle = cor(c0, 0.62, 0.5); g.stroke(es[0]); g.strokeStyle = cor(c0, 0.8, 0.5); g.stroke(es[1]); g.strokeStyle = cor(c1, 1.12, 0.5); g.stroke(cl[0]); g.strokeStyle = cor(c1, 1.32, 0.42); g.stroke(cl[1]); }
+  if (M.fio) { g.lineWidth = 1.1 * tm; g.strokeStyle = cor(c0, 0.62, 0.5); g.stroke(es[0]); g.strokeStyle = cor(c0, 0.8, 0.5); g.stroke(es[1]); g.strokeStyle = cor(c1, 1.12, 0.5); g.stroke(cl[0]); g.strokeStyle = cor(c1, 1.32, 0.42); g.stroke(cl[1]); }
   else { g.fillStyle = cor(c0, 0.6, 0.5); g.fill(es[0]); g.fillStyle = cor(c0, 0.8, 0.45); g.fill(es[1]); g.fillStyle = cor(c1, 1.1, 0.5); g.fill(cl[0]); g.fillStyle = cor(c1, 1.25, 0.42); g.fill(cl[1]); }
   const q = this.media(g.canvas), dif = q.map((v, i) => m[i] - v); // devolve a cor média
   for (const s of [1, -1]) { const k = dif.map((v) => Math.max(0, Math.round(v * s))); if (k[0] + k[1] + k[2]) { g.globalCompositeOperation = s > 0 ? 'lighter' : 'difference'; g.fillStyle = `rgb(${k.join()})`; g.fillRect(0, 0, Z, Z); } }
@@ -139,16 +140,16 @@ Proc.pat = function (g, nome) {
 // sujeira e desgaste por cima de piso, calçada e telhado (manchas escuras e claras, relevo fino)
 Proc.sujeira = function () {
   if (this.suj) return this.suj;
-  const s = 512, Z = 1024, F = this.campos(), F2 = this.ruido(s, 5, 5, 9), cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, mi = AJUSTE.nitidez.miudo, m = s - 1;
+  const s = 512, E = AJUSTE.nitidez.figura, Z = s * E, F = this.campos(), F2 = this.ruido(s, 5, 5, 9), cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, mi = AJUSTE.nitidez.miudo, m = s - 1;
   for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
-    const X0 = x >> 1, Y0 = (y >> 1) * s, X1 = (X0 + (x & 1)) & m, Y1 = (((y >> 1) + (y & 1)) & m) * s, t = (y & m) * s + (x & m), v = (F2[Y0 + X0] + F2[Y0 + X1] + F2[Y1 + X0] + F2[Y1 + X1]) * 0.2 + F.fino[Y0 + X0] * 0.12 + (F.fino[t] * 0.14 + F.grao[t] * 0.12) * mi, e = clamp(-v, 0, 1), l = clamp(v, 0, 1), q = i * 4;
+    const ux = x / E, uy = y / E, X0 = ux | 0, fx = ux - X0, y0 = uy | 0, fy = uy - y0, Y0 = y0 * s, X1 = (X0 + 1) & m, Y1 = ((y0 + 1) & m) * s, t = (y & m) * s + (x & m), v = ((F2[Y0 + X0] * (1 - fx) + F2[Y0 + X1] * fx) * (1 - fy) + (F2[Y1 + X0] * (1 - fx) + F2[Y1 + X1] * fx) * fy) * 0.8 + F.fino[Y0 + X0] * 0.12 + (F.fino[t] * 0.14 + F.grao[t] * 0.12) * mi, e = clamp(-v, 0, 1), l = clamp(v, 0, 1), q = i * 4;
     d[q] = e ? 34 : 246; d[q + 1] = e ? 30 : 238; d[q + 2] = e ? 26 : 220; d[q + 3] = (e ? e * 0.62 : l * 0.34) * 255;
   }
   g.putImageData(im, 0, 0); return (this.suj = cv);
 };
 Proc.suja = function (g, x, y, w, h, k) {
   if (!this.on() || !g._proc) return; let p = g._pats['#suj']; if (!p) p = g._pats['#suj'] = g.createPattern(this.sujeira(), 'repeat');
-  p.setTransform(g.getTransform().invertSelf().scale(g._proc.K).translate(-g._proc.X, -g._proc.Y).scale(0.5));
+  p.setTransform(g.getTransform().invertSelf().scale(g._proc.K).translate(-g._proc.X, -g._proc.Y).scale(1 / AJUSTE.nitidez.figura));
   const a = g.globalAlpha; g.globalAlpha = a * (k || 1) * AJUSTE.procedural.sujeira; g.fillStyle = p; g.fillRect(x, y, w, h); g.globalAlpha = a;
 };
 // telhado: cada construção pega um pedaço diferente da sujeira e um tom um pouco diferente
@@ -156,7 +157,7 @@ Proc.telhado = function (g, b, w, h) {
   if (!this.on()) return; const s = b.seed | 0, ox = hash2(s, 3) * 512 | 0, oy = hash2(s, 9) * 512 | 0, t = hash2(s, 21) - 0.5, K = AJUSTE.procedural.sujeira, p = g.createPattern(this.sujeira(), 'repeat');
   g.save(); g.globalCompositeOperation = 'source-atop';
   g.fillStyle = t < 0 ? `rgba(40,34,44,${(-t * 0.3 * K).toFixed(3)})` : `rgba(255,232,196,${(t * 0.26 * K).toFixed(3)})`; g.fillRect(0, 0, w, h);
-  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(0.4)); g.globalAlpha = 0.65 * K; g.fillStyle = p; g.fillRect(0, 0, w, h);
+  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(0.8 / AJUSTE.nitidez.figura)); g.globalAlpha = 0.65 * K; g.fillStyle = p; g.fillRect(0, 0, w, h);
   const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, `rgba(255,248,226,${0.1 * K})`); gr.addColorStop(0.5, 'rgba(255,248,226,0)'); gr.addColorStop(1, `rgba(16,16,34,${0.14 * K})`); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.restore();
 };

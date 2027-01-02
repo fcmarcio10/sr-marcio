@@ -140,11 +140,16 @@ const AJUSTE = {
   },
   // 11) nitidez das texturas: quantos pontos de desenho cabem em cada passo do mapa (1 = como era antes, borrado)
   nitidez: {
-    chao: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // chão, ruas, calçadas e copa da plantação
-    telhado: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // telhados, lajes e letreiros
+    chao: { baixa: 1, media: 2.25, alta: 3, ultra: 3 }, // chão, ruas, calçadas e copa da plantação
+    telhado: { baixa: 1, media: 2.25, alta: 3, ultra: 3 }, // telhados, lajes e letreiros
+    figura: 3,                   // pontos por passo das figuras de grama, asfalto, terra, areia, sujeira
+    arvore: 6,                   // pontos por passo das copas
+    tela: { baixa: 1, media: 1, alta: 1.5, ultra: 1.5 }, // a tela é desenhada com mais pontos do que o monitor tem e depois reduzida: risco fino e beirada ficam limpos
+    definicao: { baixa: 0, media: 0.6, alta: 1, ultra: 1 }, // realce das beiradas na imagem pronta (0 = nenhum; muito alto cria contorno claro)
+    telaMax: 6e6,                // teto de pontos da tela (monitor 4K já é nítido: não aumenta além disto)
     parede: 1.75,                // paredes com janelas, em relação a antes
-    miudo: 1,                    // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
-    minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (era 0.75)
+    miudo: 1.5,                  // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
+    minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (em relação aos pontos do monitor)
   },
   // 12) materiais PBR: metal (0 = tinta ou vidro, 1 = metal puro), aspero (0 = espelho, 1 = fosco), verniz (aspereza da camada transparente por cima)
   pbr: {
@@ -201,6 +206,7 @@ const AJUSTE = {
   // 19) placa de vídeo: o que ela faz por cima do desenho (cada parte pode ser desligada: false)
   gpu: {
     ligado: true,
+    definicao: true,             // realce das beiradas na imagem pronta (força em nitidez.definicao)
     ondas: true,                 // ondas do mar, do porto e do rio ponto a ponto
     carros: true,                // tinta, verniz e ambiente refletido nos carros
     chao: true,                  // mapa de normais, material e luz do céu no chão
@@ -2753,7 +2759,7 @@ function pracaBagunca(R) {
   addFlags(R.x0 + 20, R.y0 + 90, R.x1 - 20, R.y1 - 90, true); addFlags(R.x0 + 20, R.y1 - 90, R.x1 - 20, R.y0 + 90, true);
   addFlags(R.x0 + 20, cy, R.x1 - 20, cy, true);
   World.animalsDef.push({ type: 'person', n: 16, rect: [R.x0 + 16, R.y0 + 16, R.x1 - 16, R.y1 - 16], look: { dance: true } });
-  addShop({ kind: 'bar', name: 'Bar da Bagunça', x: cx, y: R.y0 - 22 - (RT.street.w / 2 - RT.street.lanes[0]), color: '#ffd24a', region: 'feurosa' });
+  addShop({ kind: 'bar', name: 'Bar da Bagunça', x: R.x0 + 70, y: R.y0 - 50, color: '#ffd24a', region: 'feurosa' });
   World.pracaBagunca = { x: cx, y: cy };
 }
 function quadraBloco(R) {
@@ -3294,12 +3300,12 @@ function pistaPorCima() {
 /* ============================ TEXTURAS ============================ */
 const PSRC = {};
 function tex(size, base, fn) {
-  const c = makeCanvas(size * 2, size * 2), g = c.getContext('2d'); g.scale(2, 2); // o dobro de pontos (pat() encolhe de volta)
+  const E = AJUSTE.nitidez.figura, c = makeCanvas(size * E, size * E), g = c.getContext('2d'); g.scale(E, E); // mais pontos por passo (pat() encolhe de volta)
   const R = mulberry32((size * 7919 + base.length * 131 + base.charCodeAt(1) * 17) | 0);
   g.fillStyle = base; g.fillRect(0, 0, size, size);
   fn(g, size, R);
   const mi = AJUSTE.nitidez.miudo; // grão miúdo: metade claro, metade escuro (a cor média não muda)
-  if (mi) { g.setTransform(1, 0, 0, 1, 0, 0); const Q = mulberry32(size + 77), S = size * 2, n = S * S * 0.16; for (let i = 0; i < n; i++) { g.fillStyle = i & 1 ? `rgba(255,255,255,${0.1 * mi})` : `rgba(0,0,0,${0.13 * mi})`; g.fillRect((Q() * S) | 0, (Q() * S) | 0, 1 + (i % 7 === 0), 1); } }
+  if (mi) { g.setTransform(1, 0, 0, 1, 0, 0); const Q = mulberry32(size + 77), S = size * E, n = S * S * 0.16; for (let i = 0; i < n; i++) { g.fillStyle = i & 1 ? `rgba(255,255,255,${0.1 * mi})` : `rgba(0,0,0,${0.13 * mi})`; g.fillRect((Q() * S) | 0, (Q() * S) | 0, 1 + (i % 7 === 0), 1); } }
   return c;
 }
 function speck(g, s, R, n, cols, rmin, rmax) {
@@ -3412,7 +3418,7 @@ function pat(g, name) {
   if (!g._pats) g._pats = {};
   if (g._proc && Proc.MAT[name]) return Proc.pat(g, name); // blocos do chão: textura procedural (p35_procedural.js)
   let p = g._pats[name];
-  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); p.setTransform(new DOMMatrix().scale(0.5)); g._pats[name] = p; }
+  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); p.setTransform(new DOMMatrix().scale(1 / AJUSTE.nitidez.figura)); g._pats[name] = p; }
   return p;
 }
 let CHUNK_BOX = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -4716,7 +4722,7 @@ function drawTractor(ctx, m, color, o) {
 
 /* ============================ ÁRVORES ============================ */
 const _treeSprites = new Map();
-const TREE_RES = 4;
+const TREE_RES = AJUSTE.nitidez.arvore;
 // silhueta preta da árvore (para a sombra ficar com o mesmo contorno da copa)
 const _sombraArv = new Map();
 function sombraArvore(type, v) {
@@ -4814,7 +4820,7 @@ function treeSprite(type, v) {
   if (AJUSTE.nitidez.miudo) { // folhinhas miúdas claras e escuras só por cima da copa
     g.globalCompositeOperation = 'source-atop'; const Q = mulberry32(v * 91 + type.length), cla = new Path2D(), esc = new Path2D(), rr = type === 'bush' ? 13 : 27;
     for (let i = 0; i < (type === 'bush' ? 260 : 900); i++) { const a = Q() * TAU, d = Math.sqrt(Q()) * rr, x = Math.cos(a) * d, y = Math.sin(a) * d, t = Q() * TAU, l = 0.6 + Q() * 0.6, D = Q() < 0.5 - (x + y) * 0.008 ? cla : esc; D.moveTo(x + Math.cos(t) * l, y + Math.sin(t) * l); D.ellipse(x, y, l, l * 0.45, t, 0, TAU); }
-    g.fillStyle = `rgba(16,34,10,${0.26 * AJUSTE.nitidez.miudo})`; g.fill(esc); g.fillStyle = `rgba(236,248,176,${0.24 * AJUSTE.nitidez.miudo})`; g.fill(cla); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = `rgba(16,34,10,${0.26 * Math.min(0.9, AJUSTE.nitidez.miudo)})`; g.fill(esc); g.fillStyle = `rgba(236,248,176,${0.24 * Math.min(0.9, AJUSTE.nitidez.miudo)})`; g.fill(cla); g.globalCompositeOperation = 'source-over';
   }
   _treeSprites.set(k, c);
   return c;
@@ -4923,17 +4929,17 @@ Proc.textura = function (nome) {
     H[i] = h;
   }
   const SB = RL ? Relevo.sombra(H, s, Math.min(1.2, M.relevo) * AJUSTE.relevo.sombra) : null;
-  // a figura final tem o dobro de pontos: a altura grande é suavizada e entra um relevo miúdo próprio (grão, folha, areia) na escala da tela
-  const c0 = hexToRgb(M.baixo), c1 = hexToRgb(M.alto), Z = s * 2, NZ = Z * Z, sm = s - 1, zm = Z - 1, mi = AJUSTE.nitidez.miudo * (M.liso ? 0.35 : 1);
+  // a figura final tem mais pontos (nitidez.figura por passo): a altura grande é suavizada e entra um relevo miúdo próprio (grão, folha, areia) na escala da tela
+  const c0 = hexToRgb(M.baixo), c1 = hexToRgb(M.alto), E = AJUSTE.nitidez.figura, Z = s * E, NZ = Z * Z, sm = s - 1, IE = E / 2, mi = AJUSTE.nitidez.miudo * (M.liso ? 0.35 : 1);
   const cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, m = this.media(PSRC[nome]), soma = [0, 0, 0], HZ = new Float32Array(NZ), SZ = SB && new Float32Array(NZ), V = new Float32Array(NZ);
   for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
-    const X0 = x >> 1, Y0 = (y >> 1) * s, X1 = (X0 + (x & 1)) & sm, Y1 = (((y >> 1) + (y & 1)) & sm) * s, t = (y & sm) * s + (x & sm);
-    HZ[i] = (H[Y0 + X0] + H[Y0 + X1] + H[Y1 + X0] + H[Y1 + X1]) / 4 + (F.fino[t] * 0.14 + (M.fio ? F.fio[t] * 0.34 : tor ? tor[t] * M.torrao * 0.5 : 0)) * mi;
-    if (SZ) SZ[i] = (SB[Y0 + X0] + SB[Y0 + X1] + SB[Y1 + X0] + SB[Y1 + X1]) / 4;
+    const u = x / E, v = y / E, X0 = u | 0, fx = u - X0, y0 = v | 0, fy = v - y0, Y0 = y0 * s, X1 = (X0 + 1) & sm, Y1 = ((y0 + 1) & sm) * s, t = (y & sm) * s + (x & sm), p0 = (1 - fx) * (1 - fy), p1 = fx * (1 - fy), p2 = (1 - fx) * fy, p3 = fx * fy;
+    HZ[i] = H[Y0 + X0] * p0 + H[Y0 + X1] * p1 + H[Y1 + X0] * p2 + H[Y1 + X1] * p3 + (F.fino[t] * 0.14 + (M.fio ? F.fio[t] * 0.34 : tor ? tor[t] * M.torrao * 0.5 : 0)) * mi;
+    if (SZ) SZ[i] = SB[Y0 + X0] * p0 + SB[Y0 + X1] * p1 + SB[Y1 + X0] * p2 + SB[Y1 + X1] * p3;
   }
   for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
-    const a = HZ[((y - 1) & zm) * Z + ((x - 1) & zm)], b = HZ[((y + 1) & zm) * Z + ((x + 1) & zm)], k = clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1), t = (y & sm) * s + (x & sm);
-    const l = (b - a) * -58 * M.relevo * A.relevo + (F.grao[t] * 5 * mi + F.grao[(y >> 1) * s + (x >> 1)] * 5) * M.grao + (M.faixa ? ((y >> 6) & 1 ? 5 : -5) : 0) - (SZ ? SZ[i] : 0);
+    const a = HZ[(y ? y - 1 : Z - 1) * Z + (x ? x - 1 : Z - 1)], b = HZ[(y < Z - 1 ? y + 1 : 0) * Z + (x < Z - 1 ? x + 1 : 0)], k = clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1), t = (y & sm) * s + (x & sm);
+    const l = (b - a) * -58 * (0.5 + IE * 0.5) * M.relevo * A.relevo + (F.grao[t] * 5 * mi + F.grao[((y / E) | 0) * s + ((x / E) | 0)] * 5) * M.grao + (M.faixa ? ((y / E / 32) & 1 ? 5 : -5) : 0) - (SZ ? SZ[i] : 0);
     V[i] = l; for (let c = 0; c < 3; c++) { const v = c0[c] + (c1[c] - c0[c]) * k + l; soma[c] += v; }
   }
   for (let c = 0; c < 3; c++) { const dif = m[c] - soma[c] / NZ, q = c1[c] - c0[c]; for (let i = 0; i < NZ; i++) d[i * 4 + c] = c0[c] + q * clamp(0.5 + HZ[i] * 0.75 * (M.liso || 1), 0, 1) + V[i] + dif; }
@@ -4944,16 +4950,17 @@ Proc.textura = function (nome) {
 };
 // fios de capim (gramados) ou pedrinhas e grãos (terra, areia, cascalho) desenhados um a um; metade claro, metade escuro, emendando nas bordas
 Proc.miudo = function (g, Z, M, c0, c1, m, mi) {
-  const R = mulberry32(M.baixo.length + c0[0] * 31 + c1[1]), n = M.fio ? 15000 : M.onda ? 9000 : 6500, cor = (c, k, a) => `rgba(${c.map((v) => Math.round(clamp(v * k, 0, 255))).join()},${(a * mi).toFixed(3)})`;
+  const R = mulberry32(M.baixo.length + c0[0] * 31 + c1[1]), q0 = Z / 1024, n = Math.round((M.fio ? 15000 : M.onda ? 9000 : 6500) * q0 ** 1.5), tm = q0 ** 0.6, // mais pontos: mais fios e pedrinhas, e menores no mapa
+     cor = (c, k, a) => `rgba(${c.map((v) => Math.round(clamp(v * k, 0, 255))).join()},${(a * mi).toFixed(3)})`;
   const cl = [new Path2D(), new Path2D()], es = [new Path2D(), new Path2D()];
   for (let i = 0; i < n; i++) {
     const x = R() * Z, y = R() * Z, D = (i & 1 ? cl : es)[(i >> 1) & 1], t = R();
     for (const X of x > Z - 10 ? [x, x - Z] : x < 10 ? [x, x + Z] : [x]) for (const Y of y > Z - 10 ? [y, y - Z] : y < 10 ? [y, y + Z] : [y]) {
-      if (M.fio) { const l = 4 + t * 5, w = (R() - 0.5) * 5; D.moveTo(X, Y); D.quadraticCurveTo(X + w * 0.3, Y - l * 0.6, X + w, Y - l); }
-      else { const r = M.onda ? 0.5 + t * 0.5 : 0.6 + t * t * 1.9; D.moveTo(X + r, Y); D.ellipse(X + (i & 1 ? 0 : 0.8), Y + (i & 1 ? 0 : 0.9), r, r * 0.75, 0, 0, TAU); }
+      if (M.fio) { const l = (4 + t * 5) * tm, w = (R() - 0.5) * 5 * tm; D.moveTo(X, Y); D.quadraticCurveTo(X + w * 0.3, Y - l * 0.6, X + w, Y - l); }
+      else { const r = (M.onda ? 0.5 + t * 0.5 : 0.6 + t * t * 1.9) * tm; D.moveTo(X + r, Y); D.ellipse(X + (i & 1 ? 0 : 0.8), Y + (i & 1 ? 0 : 0.9), r, r * 0.75, 0, 0, TAU); }
     }
   }
-  if (M.fio) { g.lineWidth = 1.1; g.strokeStyle = cor(c0, 0.62, 0.5); g.stroke(es[0]); g.strokeStyle = cor(c0, 0.8, 0.5); g.stroke(es[1]); g.strokeStyle = cor(c1, 1.12, 0.5); g.stroke(cl[0]); g.strokeStyle = cor(c1, 1.32, 0.42); g.stroke(cl[1]); }
+  if (M.fio) { g.lineWidth = 1.1 * tm; g.strokeStyle = cor(c0, 0.62, 0.5); g.stroke(es[0]); g.strokeStyle = cor(c0, 0.8, 0.5); g.stroke(es[1]); g.strokeStyle = cor(c1, 1.12, 0.5); g.stroke(cl[0]); g.strokeStyle = cor(c1, 1.32, 0.42); g.stroke(cl[1]); }
   else { g.fillStyle = cor(c0, 0.6, 0.5); g.fill(es[0]); g.fillStyle = cor(c0, 0.8, 0.45); g.fill(es[1]); g.fillStyle = cor(c1, 1.1, 0.5); g.fill(cl[0]); g.fillStyle = cor(c1, 1.25, 0.42); g.fill(cl[1]); }
   const q = this.media(g.canvas), dif = q.map((v, i) => m[i] - v); // devolve a cor média
   for (const s of [1, -1]) { const k = dif.map((v) => Math.max(0, Math.round(v * s))); if (k[0] + k[1] + k[2]) { g.globalCompositeOperation = s > 0 ? 'lighter' : 'difference'; g.fillStyle = `rgb(${k.join()})`; g.fillRect(0, 0, Z, Z); } }
@@ -5012,16 +5019,16 @@ Proc.pat = function (g, nome) {
 // sujeira e desgaste por cima de piso, calçada e telhado (manchas escuras e claras, relevo fino)
 Proc.sujeira = function () {
   if (this.suj) return this.suj;
-  const s = 512, Z = 1024, F = this.campos(), F2 = this.ruido(s, 5, 5, 9), cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, mi = AJUSTE.nitidez.miudo, m = s - 1;
+  const s = 512, E = AJUSTE.nitidez.figura, Z = s * E, F = this.campos(), F2 = this.ruido(s, 5, 5, 9), cv = makeCanvas(Z, Z), g = cv.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, mi = AJUSTE.nitidez.miudo, m = s - 1;
   for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) {
-    const X0 = x >> 1, Y0 = (y >> 1) * s, X1 = (X0 + (x & 1)) & m, Y1 = (((y >> 1) + (y & 1)) & m) * s, t = (y & m) * s + (x & m), v = (F2[Y0 + X0] + F2[Y0 + X1] + F2[Y1 + X0] + F2[Y1 + X1]) * 0.2 + F.fino[Y0 + X0] * 0.12 + (F.fino[t] * 0.14 + F.grao[t] * 0.12) * mi, e = clamp(-v, 0, 1), l = clamp(v, 0, 1), q = i * 4;
+    const ux = x / E, uy = y / E, X0 = ux | 0, fx = ux - X0, y0 = uy | 0, fy = uy - y0, Y0 = y0 * s, X1 = (X0 + 1) & m, Y1 = ((y0 + 1) & m) * s, t = (y & m) * s + (x & m), v = ((F2[Y0 + X0] * (1 - fx) + F2[Y0 + X1] * fx) * (1 - fy) + (F2[Y1 + X0] * (1 - fx) + F2[Y1 + X1] * fx) * fy) * 0.8 + F.fino[Y0 + X0] * 0.12 + (F.fino[t] * 0.14 + F.grao[t] * 0.12) * mi, e = clamp(-v, 0, 1), l = clamp(v, 0, 1), q = i * 4;
     d[q] = e ? 34 : 246; d[q + 1] = e ? 30 : 238; d[q + 2] = e ? 26 : 220; d[q + 3] = (e ? e * 0.62 : l * 0.34) * 255;
   }
   g.putImageData(im, 0, 0); return (this.suj = cv);
 };
 Proc.suja = function (g, x, y, w, h, k) {
   if (!this.on() || !g._proc) return; let p = g._pats['#suj']; if (!p) p = g._pats['#suj'] = g.createPattern(this.sujeira(), 'repeat');
-  p.setTransform(g.getTransform().invertSelf().scale(g._proc.K).translate(-g._proc.X, -g._proc.Y).scale(0.5));
+  p.setTransform(g.getTransform().invertSelf().scale(g._proc.K).translate(-g._proc.X, -g._proc.Y).scale(1 / AJUSTE.nitidez.figura));
   const a = g.globalAlpha; g.globalAlpha = a * (k || 1) * AJUSTE.procedural.sujeira; g.fillStyle = p; g.fillRect(x, y, w, h); g.globalAlpha = a;
 };
 // telhado: cada construção pega um pedaço diferente da sujeira e um tom um pouco diferente
@@ -5029,7 +5036,7 @@ Proc.telhado = function (g, b, w, h) {
   if (!this.on()) return; const s = b.seed | 0, ox = hash2(s, 3) * 512 | 0, oy = hash2(s, 9) * 512 | 0, t = hash2(s, 21) - 0.5, K = AJUSTE.procedural.sujeira, p = g.createPattern(this.sujeira(), 'repeat');
   g.save(); g.globalCompositeOperation = 'source-atop';
   g.fillStyle = t < 0 ? `rgba(40,34,44,${(-t * 0.3 * K).toFixed(3)})` : `rgba(255,232,196,${(t * 0.26 * K).toFixed(3)})`; g.fillRect(0, 0, w, h);
-  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(0.4)); g.globalAlpha = 0.65 * K; g.fillStyle = p; g.fillRect(0, 0, w, h);
+  p.setTransform(new DOMMatrix().translate(-ox, -oy).scale(0.8 / AJUSTE.nitidez.figura)); g.globalAlpha = 0.65 * K; g.fillStyle = p; g.fillRect(0, 0, w, h);
   const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, `rgba(255,248,226,${0.1 * K})`); gr.addColorStop(0.5, 'rgba(255,248,226,0)'); gr.addColorStop(1, `rgba(16,16,34,${0.14 * K})`); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.restore();
 };
@@ -8362,7 +8369,7 @@ const Phone = {
         '<div class="aj-group">' + row(null, 'Atualizações automáticas', 'Ativadas') + '</div>';
       if (chk) setTimeout(() => { if (this.app === 'aj-update' && Screens.current === 'screen-phone') { this.render(); phoneTone(1320, 0.12, 0.05); } }, 1700);
     } else if (this.app === 'mapa') {
-      html = `<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Mapa<button class="ph-expand" data-act2="map-full" title="Expandir o mapa em tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>` +
+      html = `<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Mapa</div>` +
         '<div class="ph-mapbox"><canvas id="phonemap"></canvas>' + MAP_CTRLS + '</div><div id="ph-map-dests" class="ph-dests"></div>';
     } else if (this.app === 'msgs') {
       const M = Profile.msgs || [];
@@ -9731,7 +9738,7 @@ let RS_MAX = 1;
 /* Nitidez automática: se os quadros começam a atrasar (abaixo de ~57 FPS), a tela desenha com um pouco menos de pontos
    (quase não se nota) até voltar aos 60; quando sobra folga, volta a nitidez aos poucos. Nunca mexe no jogo em si. */
 // desligada nos testes e nos gravadores de vídeo (navegador controlado), que precisam da imagem sempre igual
-const AutoRes = { k: 1, n: 0, lentos: 0, trab: 0, t: 0, espera: 3, teto: 1, off: !!navigator.webdriver };
+const AutoRes = { k: 1, n: 0, lentos: 0, trab: 0, t: 0, espera: 3, teto: 1, off: !!navigator.webdriver, min: AJUSTE.nitidez.minimo };
 AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   if (this.off || document.hidden || dtReal > 0.25) return; // aba escondida ou volta de pausa: não conta
   this.n++; this.t += dtReal; this.trab += trabalhoMs; if (dtReal > Math.max(1 / 50, cap ? 1.25 / cap : 0)) this.lentos++;
@@ -9739,7 +9746,7 @@ AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   if (this.t < 2) return;
   const fracLento = this.lentos / this.n, trabMedio = this.trab / this.n;
   let nk = this.k;
-  if (this.espera <= 0 && fracLento > 0.25 && this.k > AJUSTE.nitidez.minimo) { nk = Math.max(AJUSTE.nitidez.minimo, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
+  if (this.espera <= 0 && fracLento > 0.25 && this.k > this.min) { nk = Math.max(this.min, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
   else if (this.espera <= 0 && fracLento > 0.25 && Game.state === 'playing' && Gpu.alivia()) this.espera = 4; // já no mínimo e ainda atrasando: tira um efeito da placa de vídeo
   else if (this.espera <= 0 && fracLento < 0.03 && trabMedio < 7 && this.k < 1) { nk = Math.min(1, this.k + 0.05); if (nk >= this.teto) nk = this.k; this.espera = 8; } // folga: sobe devagar (sem passar do degrau que já travou)
   this.n = this.lentos = this.trab = this.t = 0;
@@ -9754,6 +9761,9 @@ function resize() {
   SCREEN_W = window.innerWidth; SCREEN_H = window.innerHeight;
   const dpr = window.devicePixelRatio || 1;
   RS = altaQ() ? Math.min(dpr, 2) : Settings.quality === 'baixa' ? Math.min(dpr, 1) * 0.7 : Math.min(dpr, 1.25);
+  // tela com mais pontos do que o monitor (reduzida na hora de mostrar); se pesar, a nitidez automática volta aos pontos do monitor
+  const base = RS, mais = navigator.webdriver && !window.__tela ? 1 : AJUSTE.nitidez.tela[Settings.quality] || 1;
+  RS = Math.max(base, Math.min(base * mais, 2, Math.sqrt(AJUSTE.nitidez.telaMax / Math.max(1, SCREEN_W * SCREEN_H)))); AutoRes.min = AJUSTE.nitidez.minimo * base / RS;
   if (AutoRes.q !== Settings.quality) { AutoRes.q = Settings.quality; AutoRes.k = 1; AutoRes.teto = 1; if (typeof Gpu !== 'undefined') Gpu.leve = {}; } // trocou o gráfico: começa do zero
   RS_MAX = RS; RS = Math.max(Math.min(RS, 0.75), RS * AutoRes.k); // nitidez automática para segurar 60 FPS
   canvas.width = Math.round(SCREEN_W * RS); canvas.height = Math.round(SCREEN_H * RS);
@@ -9838,7 +9848,7 @@ const _bq = [];
 // guarda pelo menos os blocos da tela + um anel em volta (senão fica refazendo chão o tempo todo)
 function maxChunks() {
   const v = Cam.view, need = v && v.x1 > v.x0 ? (Math.ceil((v.x1 - v.x0) / CHUNK) + 3) * (Math.ceil((v.y1 - v.y0) / CHUNK) + 3) + 6 : 30;
-  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 44 : 46);
+  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 30 : 46);
 }
 // um bloco pode ser pintado de uma vez (renderChunk) ou aos poucos, alguns milésimos por quadro (blocoAnda), para não travar
 function blocoComeca(cx, cy) {
@@ -9905,7 +9915,7 @@ function roofSprite(b) {
   b.roofU = frameNo; if (b.roof) return b.roof;
   const w = Math.ceil(b.x1 - b.x0), h = Math.ceil(b.y1 - b.y0), K = pontos('telhado');
   const c = makeCanvas(w * K, h * K), g = c.getContext('2d'); g.scale(K, K); telhados.push(b);
-  if (telhados.length > 420) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
+  if (telhados.length > (altaQ() ? 300 : 420)) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
   const R = mulberry32(b.seed);
   const rc = b.roofColor, occ = []; // occ: cantos já ocupados (nada fica por cima de nada)
   b.caixas = []; // caixas d'água: desenhadas com altura a cada quadro (caixasDoTelhado)
@@ -10177,7 +10187,7 @@ function bldOffset(b) {
    Paredes iguais (mesma cor, tamanho, lado e janelas acesas) usam a mesma imagem, então quase
    não se pinta nada novo enquanto você anda. O desenho é o mesmo de antes. */
 let WS_BAKE = 1, WS_LEN = 0, WS_K = 1.6, WS_CHECK = 0;
-const WS_H = 64, WS_MAX = 260, WS_CACHE = new Map();
+const WS_H = 96, WS_MAX = 260, WS_CACHE = new Map();
 const WS_BASE = { ctx: null, z: 1, zs: 1, tx: 0, ty: 0 };
 function wallFlickT(b) { return Math.floor(Game.time * 0.5 + ((b.seed * 0.618) % 1)); }
 function wsUse(ctx, b) { return ctx === WS_BASE.ctx && b.x1 - b.x0 <= WS_MAX && b.y1 - b.y0 <= WS_MAX; }
@@ -11802,7 +11812,10 @@ function buildMapLegend() {
   }
   box.dataset.ok = '1';
 }
-const MAP_CTRLS = '<div class="map-ctrls"><button data-mz="in" title="Aproximar">+</button><button data-mz="out" title="Afastar">−</button><button data-mz="me" title="Centralizar em você"><svg viewBox="0 0 24 24"><path d="M20 4L4 11l7 2 2 7z" fill="currentColor"/></svg></button></div>';
+const MC_ICO = (d) => `<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
+const MAP_CTRLS = '<button class="mc-b mc-exp" data-act2="map-full" title="Abrir o mapa em tela cheia">' + MC_ICO('<path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/>') + '</button>' +
+  '<button class="mc-b mc-eu" data-mz="me" title="Centralizar em você">' + MC_ICO('<circle cx="12" cy="12" r="6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>') + '</button>' +
+  '<div class="mc-z"><button data-mz="in" title="Aproximar">' + MC_ICO('<path d="M12 5.5v13M5.5 12h13"/>') + '</button><button data-mz="out" title="Afastar">' + MC_ICO('<path d="M5.5 12h13"/>') + '</button></div>';
 function mapCtrl(v, k) { if (k === 'in') v.zoomBy(1.5); else if (k === 'out') v.zoomBy(1 / 1.5); else v.center(); AudioSys.tone(1100, 0.03, 'sine', 0.04, 'ui'); }
 const MapState = { full: { cx: 0, cy: 0, z: 0, follow: true }, phone: { cx: 0, cy: 0, z: 0.055, follow: true } };
 const bigCanvas = document.getElementById('bigmap');
@@ -13580,26 +13593,40 @@ function drawSeuZe(cv) {
   g.strokeStyle = 'rgba(120,70,40,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-24, -40 + 6); g.quadraticCurveTo(-18, -44, -10, -42); g.moveTo(10, -42); g.quadraticCurveTo(18, -44, 24, -34); g.stroke();
   g.fillStyle = '#1a1a1a'; g.globalAlpha = 0.35; g.beginPath(); g.ellipse(24, 30, 10, 4, 0.3, 0, TAU); g.fill(); g.globalAlpha = 1;
 }
+// botões de destino: nome comprido (mapa grande), nome curto, cor e desenho (celular)
+const DEST_ICO = {
+  garagem: ['#2fa866', '<path d="M4 20V10l8-5 8 5v10"/><path d="M8 20v-6h8v6M8 17h8"/>'],
+  posto: ['#f08a24', '<path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20M3.5 20h12M7.5 8h4"/><path d="M14 11h1.5a1.5 1.5 0 0 1 1.5 1.5v3.7a1.6 1.6 0 0 0 3.2 0V9L17.5 6.3"/>'],
+  oficina: ['#2f8bd8', '<path d="M14.5 6.5a4.2 4.2 0 0 1 5.3-1l-2.7 2.7 1.7 1.7 2.7-2.7a4.2 4.2 0 0 1-5.7 5L9 19a2.1 2.1 0 0 1-3-3l6.8-6.8a4.2 4.2 0 0 1 1.7-2.7z"/>'],
+  moquecaria: ['#c2553a', '<path d="M4.5 12h15c0 4.6-3.2 7.5-7.5 7.5S4.5 16.6 4.5 12zM2.8 12h18.4"/><path d="M9 8.5c-1-1.2 1-2 0-3.5M13.5 8.5c-1-1.2 1-2 0-3.5"/>'],
+  novo: ['#8a5cf0', '<circle cx="12" cy="12" r="8.5"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/>'],
+  percurso: ['#e0353b', '<path d="M6 21V4"/><path d="M6 4.5h11.5l-2.5 4 2.5 4H6"/>'],
+};
+function distTexto(p) { const m = p * 0.09; return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; }
 function renderMapDests() {
-  for (const id of ['map-dests', 'ph-map-dests']) { const box = $(id); if (box) box.innerHTML = ''; }
+  const grande = $('map-dests'), cel = $('ph-map-dests'); for (const box of [grande, cel]) if (box) box.innerHTML = '';
   if (Game.mode !== 'play' || !player) return;
-  const near = (kind) => { let b = null, bd = Infinity; for (const s of World.shops) if (s.kind === kind) { const d = Math.hypot(s.x - player.x, s.y - player.y); if (d < bd) { bd = d; b = s; } } return b; };
-  const opts = [];
-  if (World.home) opts.push(['Minha garagem', World.home.x, World.home.y]);
-  const posto = near('posto'); if (posto) opts.push(['Posto mais próximo', posto.x, posto.y]);
-  const of = near('oficina'); if (of) opts.push(['Oficina do Seu Zé', of.x, of.y]);
-  const mq = near('moquecaria'); if (mq) opts.push(['Moquecaria', mq.x, mq.y]);
-  let poi = null, pd = Infinity; for (const p of World.pois) if (!Profile.discovered.includes(p.id)) { const d = Math.hypot(p.x - player.x, p.y - player.y); if (d < pd) { pd = d; poi = p; } }
-  if (poi) opts.push(['Lugar novo mais perto', poi.x, poi.y]);
-  let rc = null, rd = Infinity; for (const r of World.races) { const d = Math.hypot(r.start[0] - player.x, r.start[1] - player.y); if (d < rd) { rd = d; rc = r; } }
-  if (rc) opts.push(['Percurso: ' + rc.name, rc.start[0], rc.start[1]]);
-  for (const id of ['map-dests', 'ph-map-dests']) {
-    const box = $(id); if (!box) continue;
-    const now = document.createElement('div'); now.className = 'dest-now';
-    now.textContent = Act.waypoint ? 'Destino: ' + (Act.waypoint.label || 'ponto marcado no mapa') + (Act.gps ? ' · ' + (Act.gps.len * 0.09 / 1000).toFixed(2).replace('.', ',') + ' km' : '') : 'Toque no mapa ou escolha um destino:';
-    box.appendChild(now);
-    for (const [label, x, y] of opts) { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', () => mapSetWaypoint(x, y, label)); box.appendChild(b); }
-    if (Act.waypoint) { const b = document.createElement('button'); b.className = 'off'; b.textContent = 'Remover destino'; b.addEventListener('click', () => { Act.waypoint = null; Act.gps = null; AudioSys.back(); renderMapDests(); drawBigMap(); }); box.appendChild(b); }
+  const near = (L, ok) => { let b = null, bd = Infinity; for (const s of L) if (ok(s)) { const q = s.start || [s.x, s.y], d = Math.hypot(q[0] - player.x, q[1] - player.y); if (d < bd) { bd = d; b = s; } } return b; }, loja = (k) => near(World.shops, (s) => s.kind === k);
+  const opts = [], poe = (ico, curto, label, x, y) => opts.push({ ico, curto, label, x, y });
+  if (World.home) poe('garagem', 'Garagem', 'Minha garagem', World.home.x, World.home.y);
+  const posto = loja('posto'); if (posto) poe('posto', 'Posto', 'Posto mais próximo', posto.x, posto.y);
+  const of = loja('oficina'); if (of) poe('oficina', 'Oficina', 'Oficina do Seu Zé', of.x, of.y);
+  const mq = loja('moquecaria'); if (mq) poe('moquecaria', 'Moquecaria', 'Moquecaria', mq.x, mq.y);
+  const poi = near(World.pois, (p) => !Profile.discovered.includes(p.id)); if (poi) poe('novo', 'Lugar novo', 'Lugar novo mais perto', poi.x, poi.y);
+  const rc = near(World.races, () => true); if (rc) poe('percurso', 'Percurso', 'Percurso: ' + rc.name, rc.start[0], rc.start[1]);
+  const W = Act.waypoint, dist = W && Act.gps ? distTexto(Act.gps.len) : '', tira = () => { Act.waypoint = null; Act.gps = null; AudioSys.back(); renderMapDests(); drawBigMap(); };
+  const cria = (pai, tag, cls, html) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; pai.appendChild(e); return e; };
+  if (grande) {
+    cria(grande, 'div', 'dest-now', '').textContent = W ? 'Destino: ' + (W.label || 'ponto marcado no mapa') + (dist ? ' · ' + dist : '') : 'Toque no mapa ou escolha um destino:';
+    for (const o of opts) { const b = cria(grande, 'button', '', ''); b.textContent = o.label; b.addEventListener('click', () => mapSetWaypoint(o.x, o.y, o.label)); }
+    if (W) { const b = cria(grande, 'button', 'off', 'Remover destino'); b.addEventListener('click', tira); }
+  }
+  if (cel) {
+    const L = cria(cel, 'div', 'pd-linha' + (W ? ' on' : ''), W ? `<span data-cabe>${escapeHtml((W.label || 'Ponto no mapa').replace(/^Percurso: /, ''))}</span>${dist ? `<b>${dist}</b>` : ''}` : '<span>Para onde vamos?</span>');
+    if (W) { const b = cria(L, 'button', 'pd-x', MC_ICO('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>')); b.title = 'Remover destino'; b.addEventListener('click', tira); }
+    const G = cria(cel, 'div', 'pd-grade', '');
+    for (const o of opts) { const [cor, d] = DEST_ICO[o.ico], b = cria(G, 'button', 'pd-b' + (W && W.label === o.label ? ' sel' : ''), `<i style="background:${cor}">${MC_ICO(d)}</i><span data-cabe>${o.curto}</span>`); b.title = o.label; b.addEventListener('click', () => mapSetWaypoint(o.x, o.y, o.label)); }
+    cabeTexto(cel);
   }
 }
 /* ---------- quadro de teclas do começo (0.2.0, no lugar do passo a passo do Seu Zé) ----------
@@ -16973,6 +17000,12 @@ Cor.aplica = function () {
   if (!this.el) { const d = document.createElement('div'); d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cor-filme" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="1"/><feComponentTransfer><feFuncR type="table"/><feFuncG type="table"/><feFuncB type="table"/></feComponentTransfer></filter></svg>'; document.body.appendChild(d.firstChild); this.el = document.getElementById('cor-filme'); }
   const f = AJUSTE.cores.forca, L = this.look().map((v, i) => (i === 7 ? 1 + (v - 1) * f : v * f)), k = L.map((v) => v.toFixed(3)).join();
   if (k !== this.k) { this.k = k; this.el.children[0].setAttribute('values', L[7].toFixed(3)); [...this.el.children[1].children].forEach((e, i) => e.setAttribute('tableValues', this.curva(L, i).map((v) => v.toFixed(4)).join(' '))); }
+  // definição: realça a beirada de cada risco na tela pronta (a cor média não muda). Só com placa de vídeo: no processador esta conta derruba os quadros
+  const d = window.__tela || (Gpu.on('definicao') && !/firefox/i.test(navigator.userAgent)) ? AJUSTE.nitidez.definicao[Settings.quality] || 0 : 0;
+  if (d !== (this.d || 0)) {
+    this.d = d; if (this.el.children[2]) this.el.children[2].remove();
+    if (d) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'feConvolveMatrix'), q = (-d / 6).toFixed(4), r = (-d / 12).toFixed(4); for (const [k, v] of [['order', '3'], ['preserveAlpha', 'true'], ['edgeMode', 'duplicate'], ['divisor', '1'], ['kernelMatrix', [r, q, r, q, (1 + d).toFixed(4), q, r, q, r].join(' ')]]) e.setAttribute(k, v); this.el.appendChild(e); }
+  }
   if (Dia._sat !== 'filme') { Dia._sat = 'filme'; canvas.style.filter = 'url(#cor-filme)'; }
 };
 { const antes = Dia.saturacao; Dia.saturacao = function () { if (Game.mode === 'play' && Cor.on()) { if (this._sat !== 'filme' || frameNo % 15 === 0) Cor.aplica(); } else antes.call(this); }; }
@@ -17072,7 +17105,7 @@ void main(){ vec2 w=uO+uv*uB; int t=int(texture(uTipo,(w+(vec2(ru(w*.35),ru(w*.3
   g+=vec2(alt(w+vec2(e,0),t)-alt(w-vec2(e,0),t),alt(w+vec2(0,e),t)-alt(w-vec2(0,e),t))/(2.*e);
   float r=t==1||t==5?.72:t==2||t==6?.66:t==9?.86:t==4?.1:.95; o=vec4(clamp(-g*.5,-1.,1.)*.5+.5,lu(uv),clamp(r+(ru(w*.8)-.5)*.12,0.,1.)); }`;
 Gpu.normal = function (ch, cx, cy) { // mapa de normais do bloco (feito uma vez, quando o bloco aparece)
-  if (ch.nm && ch.nmDe === ch.cv) return ch.nm; const g = this.gl, s = ch.cv.width, f = this.fonte = this.tex({ t: this.fonte, fonte: ch.cv, mip: true });
+  if (ch.nm && ch.nmDe === ch.cv) return ch.nm; const g = this.gl, s = Math.min(1024, ch.cv.width), f = this.fonte = this.tex({ t: this.fonte, fonte: ch.cv, mip: true });
   const t = this.tex({ w: s, h: s, mip: true }), fb = this.fbN || (this.fbN = g.createFramebuffer()); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.viewport(0, 0, s, s); g.disable(g.BLEND); g.disable(g.DEPTH_TEST); g.bindVertexArray(this.vao);
   this.usa('normal', GL_TELA, GL_NORMAL); this.u({ uTex: f, uTipo: this.tipo, uO: [cx * CHUNK, cy * CHUNK], uB: CHUNK }); this.cheia(); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.generateMipmap(g.TEXTURE_2D);
   ch.nm = t; ch.nmDe = ch.cv; (this.nms || (this.nms = new Set())).add(ch); if (this.nms.size > maxChunks() + 8) for (const c of this.nms) if (frameNo - c.used > 60) { g.deleteTexture(c.nm); c.nm = null; this.nms.delete(c); } return t;
@@ -17345,7 +17378,7 @@ Gpu.aquece = function () { // monta todos os programas logo ao abrir, para não 
 };
 { const l = Gpu.liga; Gpu.liga = function () { l.call(this); if (this.gl) try { this.aquece(); } catch (e) { this.cai(e); } }; }
 // computador que não aguenta: depois da nitidez automática chegar no mínimo, tira uma parte pesada de cada vez (trocar o gráfico traz tudo de volta)
-Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'fundo', 'ondas', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
+Gpu.leve = {}; Gpu.alivia = function () { const k = ['definicao', 'reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'fundo', 'ondas', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
 /* ============================ LENTE: borrão de velocidade e desfoque de fundo ============================ */
 // Os dois são feitos na placa de vídeo por cima da imagem pronta. Sem placa (ou no Médio e no Baixo) a imagem fica como era.
 

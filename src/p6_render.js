@@ -10,7 +10,7 @@ let RS_MAX = 1;
 /* Nitidez automática: se os quadros começam a atrasar (abaixo de ~57 FPS), a tela desenha com um pouco menos de pontos
    (quase não se nota) até voltar aos 60; quando sobra folga, volta a nitidez aos poucos. Nunca mexe no jogo em si. */
 // desligada nos testes e nos gravadores de vídeo (navegador controlado), que precisam da imagem sempre igual
-const AutoRes = { k: 1, n: 0, lentos: 0, trab: 0, t: 0, espera: 3, teto: 1, off: !!navigator.webdriver };
+const AutoRes = { k: 1, n: 0, lentos: 0, trab: 0, t: 0, espera: 3, teto: 1, off: !!navigator.webdriver, min: AJUSTE.nitidez.minimo };
 AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   if (this.off || document.hidden || dtReal > 0.25) return; // aba escondida ou volta de pausa: não conta
   this.n++; this.t += dtReal; this.trab += trabalhoMs; if (dtReal > Math.max(1 / 50, cap ? 1.25 / cap : 0)) this.lentos++;
@@ -18,7 +18,7 @@ AutoRes.quadro = function (dtReal, trabalhoMs, cap) {
   if (this.t < 2) return;
   const fracLento = this.lentos / this.n, trabMedio = this.trab / this.n;
   let nk = this.k;
-  if (this.espera <= 0 && fracLento > 0.25 && this.k > AJUSTE.nitidez.minimo) { nk = Math.max(AJUSTE.nitidez.minimo, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
+  if (this.espera <= 0 && fracLento > 0.25 && this.k > this.min) { nk = Math.max(this.min, this.k - 0.1); this.teto = Math.min(this.teto, this.k); this.espera = 3; } // atrasando: baixa um degrau
   else if (this.espera <= 0 && fracLento > 0.25 && Game.state === 'playing' && Gpu.alivia()) this.espera = 4; // já no mínimo e ainda atrasando: tira um efeito da placa de vídeo
   else if (this.espera <= 0 && fracLento < 0.03 && trabMedio < 7 && this.k < 1) { nk = Math.min(1, this.k + 0.05); if (nk >= this.teto) nk = this.k; this.espera = 8; } // folga: sobe devagar (sem passar do degrau que já travou)
   this.n = this.lentos = this.trab = this.t = 0;
@@ -33,6 +33,9 @@ function resize() {
   SCREEN_W = window.innerWidth; SCREEN_H = window.innerHeight;
   const dpr = window.devicePixelRatio || 1;
   RS = altaQ() ? Math.min(dpr, 2) : Settings.quality === 'baixa' ? Math.min(dpr, 1) * 0.7 : Math.min(dpr, 1.25);
+  // tela com mais pontos do que o monitor (reduzida na hora de mostrar); se pesar, a nitidez automática volta aos pontos do monitor
+  const base = RS, mais = navigator.webdriver && !window.__tela ? 1 : AJUSTE.nitidez.tela[Settings.quality] || 1;
+  RS = Math.max(base, Math.min(base * mais, 2, Math.sqrt(AJUSTE.nitidez.telaMax / Math.max(1, SCREEN_W * SCREEN_H)))); AutoRes.min = AJUSTE.nitidez.minimo * base / RS;
   if (AutoRes.q !== Settings.quality) { AutoRes.q = Settings.quality; AutoRes.k = 1; AutoRes.teto = 1; if (typeof Gpu !== 'undefined') Gpu.leve = {}; } // trocou o gráfico: começa do zero
   RS_MAX = RS; RS = Math.max(Math.min(RS, 0.75), RS * AutoRes.k); // nitidez automática para segurar 60 FPS
   canvas.width = Math.round(SCREEN_W * RS); canvas.height = Math.round(SCREEN_H * RS);
@@ -117,7 +120,7 @@ const _bq = [];
 // guarda pelo menos os blocos da tela + um anel em volta (senão fica refazendo chão o tempo todo)
 function maxChunks() {
   const v = Cam.view, need = v && v.x1 > v.x0 ? (Math.ceil((v.x1 - v.x0) / CHUNK) + 3) * (Math.ceil((v.y1 - v.y0) / CHUNK) + 3) + 6 : 30;
-  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 44 : 46);
+  return Math.max(need, Settings.quality === 'baixa' ? 24 : altaQ() ? 30 : 46);
 }
 // um bloco pode ser pintado de uma vez (renderChunk) ou aos poucos, alguns milésimos por quadro (blocoAnda), para não travar
 function blocoComeca(cx, cy) {
@@ -184,7 +187,7 @@ function roofSprite(b) {
   b.roofU = frameNo; if (b.roof) return b.roof;
   const w = Math.ceil(b.x1 - b.x0), h = Math.ceil(b.y1 - b.y0), K = pontos('telhado');
   const c = makeCanvas(w * K, h * K), g = c.getContext('2d'); g.scale(K, K); telhados.push(b);
-  if (telhados.length > 420) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
+  if (telhados.length > (altaQ() ? 300 : 420)) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
   const R = mulberry32(b.seed);
   const rc = b.roofColor, occ = []; // occ: cantos já ocupados (nada fica por cima de nada)
   b.caixas = []; // caixas d'água: desenhadas com altura a cada quadro (caixasDoTelhado)
@@ -456,7 +459,7 @@ function bldOffset(b) {
    Paredes iguais (mesma cor, tamanho, lado e janelas acesas) usam a mesma imagem, então quase
    não se pinta nada novo enquanto você anda. O desenho é o mesmo de antes. */
 let WS_BAKE = 1, WS_LEN = 0, WS_K = 1.6, WS_CHECK = 0;
-const WS_H = 64, WS_MAX = 260, WS_CACHE = new Map();
+const WS_H = 96, WS_MAX = 260, WS_CACHE = new Map();
 const WS_BASE = { ctx: null, z: 1, zs: 1, tx: 0, ty: 0 };
 function wallFlickT(b) { return Math.floor(Game.time * 0.5 + ((b.seed * 0.618) % 1)); }
 function wsUse(ctx, b) { return ctx === WS_BASE.ctx && b.x1 - b.x0 <= WS_MAX && b.y1 - b.y0 <= WS_MAX; }
@@ -2081,7 +2084,10 @@ function buildMapLegend() {
   }
   box.dataset.ok = '1';
 }
-const MAP_CTRLS = '<div class="map-ctrls"><button data-mz="in" title="Aproximar">+</button><button data-mz="out" title="Afastar">−</button><button data-mz="me" title="Centralizar em você"><svg viewBox="0 0 24 24"><path d="M20 4L4 11l7 2 2 7z" fill="currentColor"/></svg></button></div>';
+const MC_ICO = (d) => `<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
+const MAP_CTRLS = '<button class="mc-b mc-exp" data-act2="map-full" title="Abrir o mapa em tela cheia">' + MC_ICO('<path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/>') + '</button>' +
+  '<button class="mc-b mc-eu" data-mz="me" title="Centralizar em você">' + MC_ICO('<circle cx="12" cy="12" r="6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>') + '</button>' +
+  '<div class="mc-z"><button data-mz="in" title="Aproximar">' + MC_ICO('<path d="M12 5.5v13M5.5 12h13"/>') + '</button><button data-mz="out" title="Afastar">' + MC_ICO('<path d="M5.5 12h13"/>') + '</button></div>';
 function mapCtrl(v, k) { if (k === 'in') v.zoomBy(1.5); else if (k === 'out') v.zoomBy(1 / 1.5); else v.center(); AudioSys.tone(1100, 0.03, 'sine', 0.04, 'ui'); }
 const MapState = { full: { cx: 0, cy: 0, z: 0, follow: true }, phone: { cx: 0, cy: 0, z: 0.055, follow: true } };
 const bigCanvas = document.getElementById('bigmap');

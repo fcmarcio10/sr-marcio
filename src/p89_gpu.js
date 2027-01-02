@@ -94,7 +94,7 @@ void main(){ vec2 w=uO+uv*uB; int t=int(texture(uTipo,(w+(vec2(ru(w*.35),ru(w*.3
   g+=vec2(alt(w+vec2(e,0),t)-alt(w-vec2(e,0),t),alt(w+vec2(0,e),t)-alt(w-vec2(0,e),t))/(2.*e);
   float r=t==1||t==5?.72:t==2||t==6?.66:t==9?.86:t==4?.1:.95; o=vec4(clamp(-g*.5,-1.,1.)*.5+.5,lu(uv),clamp(r+(ru(w*.8)-.5)*.12,0.,1.)); }`;
 Gpu.normal = function (ch, cx, cy) { // mapa de normais do bloco (feito uma vez, quando o bloco aparece)
-  if (ch.nm && ch.nmDe === ch.cv) return ch.nm; const g = this.gl, s = ch.cv.width, f = this.fonte = this.tex({ t: this.fonte, fonte: ch.cv, mip: true });
+  if (ch.nm && ch.nmDe === ch.cv) return ch.nm; const g = this.gl, s = Math.min(1024, ch.cv.width), f = this.fonte = this.tex({ t: this.fonte, fonte: ch.cv, mip: true });
   const t = this.tex({ w: s, h: s, mip: true }), fb = this.fbN || (this.fbN = g.createFramebuffer()); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.viewport(0, 0, s, s); g.disable(g.BLEND); g.disable(g.DEPTH_TEST); g.bindVertexArray(this.vao);
   this.usa('normal', GL_TELA, GL_NORMAL); this.u({ uTex: f, uTipo: this.tipo, uO: [cx * CHUNK, cy * CHUNK], uB: CHUNK }); this.cheia(); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.generateMipmap(g.TEXTURE_2D);
   ch.nm = t; ch.nmDe = ch.cv; (this.nms || (this.nms = new Set())).add(ch); if (this.nms.size > maxChunks() + 8) for (const c of this.nms) if (frameNo - c.used > 60) { g.deleteTexture(c.nm); c.nm = null; this.nms.delete(c); } return t;
@@ -367,4 +367,4 @@ Gpu.aquece = function () { // monta todos os programas logo ao abrir, para não 
 };
 { const l = Gpu.liga; Gpu.liga = function () { l.call(this); if (this.gl) try { this.aquece(); } catch (e) { this.cai(e); } }; }
 // computador que não aguenta: depois da nitidez automática chegar no mínimo, tira uma parte pesada de cada vez (trocar o gráfico traz tudo de volta)
-Gpu.leve = {}; Gpu.alivia = function () { const k = ['reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'fundo', 'ondas', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };
+Gpu.leve = {}; Gpu.alivia = function () { const k = ['definicao', 'reflexo', 'sombras', 'borrao', 'brilho', 'mato', 'fundo', 'ondas', 'chao', 'particulas', 'carros', 'foco'].find((q) => this.on(q)); if (!k) return false; this.leve[k] = 1; return true; };

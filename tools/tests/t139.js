@@ -27,7 +27,7 @@ const { chromium } = require('playwright');
       for (const q of ['media', 'ultra', 'baixa', 'alta']) { Settings.quality = q; resize(); clearChunks(); for (const [t, w, n] of [[385, 0, 0.6], [720, 1, 0], [1380, 0.4, 0.8]]) { cena(2000, 1585, 0.3, t, w, n); Particles.batida(2000, 1585, 1); render(); } if (q === 'media') c['Médio: só o leve'] = Gpu.on('chao') && !Gpu.on('brilho'); if (q === 'baixa') c['Baixo sem placa'] = !Gpu.on('chao'); }
       const er = g.getError(); info.gl = er; c['sem erro da placa'] = er === 0 && !Gpu.erro;
       // alívio automático e queda da placa no meio do jogo
-      Gpu.alivia(); c['alivia um por vez'] = !Gpu.on('reflexo') && Gpu.on('sombras') && Gpu.on('brilho'); Settings.quality = 'ultra'; resize(); c['volta tudo'] = Gpu.on('reflexo'); Settings.quality = 'alta'; resize();
+      Gpu.alivia(); const semDef = !Gpu.on('definicao') && Gpu.on('reflexo'); Gpu.alivia(); c['alivia um por vez'] = semDef && !Gpu.on('reflexo') && Gpu.on('sombras') && Gpu.on('brilho'); Settings.quality = 'ultra'; resize(); c['volta tudo'] = Gpu.on('reflexo'); Settings.quality = 'alta'; resize();
       const chao = Gpu.normal; Gpu.normal = () => { throw new Error('teste'); }; const w0 = console.warn; console.warn = () => 0; render(); console.warn = w0; Gpu.normal = chao; c['erro: segue sem a placa'] = !Gpu.gl && !Gpu.on('chao'); for (const t of [720, 1380]) cena(2000, 1585, 0.3, t, 1); const f = foto(); let s = 0; for (let i = 0; i < N; i += 64) s += f[i]; c['imagem continua'] = s > 1000;
     }
     return { c, info };

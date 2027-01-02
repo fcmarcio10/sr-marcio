@@ -514,26 +514,40 @@ function drawSeuZe(cv) {
   g.strokeStyle = 'rgba(120,70,40,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-24, -40 + 6); g.quadraticCurveTo(-18, -44, -10, -42); g.moveTo(10, -42); g.quadraticCurveTo(18, -44, 24, -34); g.stroke();
   g.fillStyle = '#1a1a1a'; g.globalAlpha = 0.35; g.beginPath(); g.ellipse(24, 30, 10, 4, 0.3, 0, TAU); g.fill(); g.globalAlpha = 1;
 }
+// botões de destino: nome comprido (mapa grande), nome curto, cor e desenho (celular)
+const DEST_ICO = {
+  garagem: ['#2fa866', '<path d="M4 20V10l8-5 8 5v10"/><path d="M8 20v-6h8v6M8 17h8"/>'],
+  posto: ['#f08a24', '<path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20M3.5 20h12M7.5 8h4"/><path d="M14 11h1.5a1.5 1.5 0 0 1 1.5 1.5v3.7a1.6 1.6 0 0 0 3.2 0V9L17.5 6.3"/>'],
+  oficina: ['#2f8bd8', '<path d="M14.5 6.5a4.2 4.2 0 0 1 5.3-1l-2.7 2.7 1.7 1.7 2.7-2.7a4.2 4.2 0 0 1-5.7 5L9 19a2.1 2.1 0 0 1-3-3l6.8-6.8a4.2 4.2 0 0 1 1.7-2.7z"/>'],
+  moquecaria: ['#c2553a', '<path d="M4.5 12h15c0 4.6-3.2 7.5-7.5 7.5S4.5 16.6 4.5 12zM2.8 12h18.4"/><path d="M9 8.5c-1-1.2 1-2 0-3.5M13.5 8.5c-1-1.2 1-2 0-3.5"/>'],
+  novo: ['#8a5cf0', '<circle cx="12" cy="12" r="8.5"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/>'],
+  percurso: ['#e0353b', '<path d="M6 21V4"/><path d="M6 4.5h11.5l-2.5 4 2.5 4H6"/>'],
+};
+function distTexto(p) { const m = p * 0.09; return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; }
 function renderMapDests() {
-  for (const id of ['map-dests', 'ph-map-dests']) { const box = $(id); if (box) box.innerHTML = ''; }
+  const grande = $('map-dests'), cel = $('ph-map-dests'); for (const box of [grande, cel]) if (box) box.innerHTML = '';
   if (Game.mode !== 'play' || !player) return;
-  const near = (kind) => { let b = null, bd = Infinity; for (const s of World.shops) if (s.kind === kind) { const d = Math.hypot(s.x - player.x, s.y - player.y); if (d < bd) { bd = d; b = s; } } return b; };
-  const opts = [];
-  if (World.home) opts.push(['Minha garagem', World.home.x, World.home.y]);
-  const posto = near('posto'); if (posto) opts.push(['Posto mais próximo', posto.x, posto.y]);
-  const of = near('oficina'); if (of) opts.push(['Oficina do Seu Zé', of.x, of.y]);
-  const mq = near('moquecaria'); if (mq) opts.push(['Moquecaria', mq.x, mq.y]);
-  let poi = null, pd = Infinity; for (const p of World.pois) if (!Profile.discovered.includes(p.id)) { const d = Math.hypot(p.x - player.x, p.y - player.y); if (d < pd) { pd = d; poi = p; } }
-  if (poi) opts.push(['Lugar novo mais perto', poi.x, poi.y]);
-  let rc = null, rd = Infinity; for (const r of World.races) { const d = Math.hypot(r.start[0] - player.x, r.start[1] - player.y); if (d < rd) { rd = d; rc = r; } }
-  if (rc) opts.push(['Percurso: ' + rc.name, rc.start[0], rc.start[1]]);
-  for (const id of ['map-dests', 'ph-map-dests']) {
-    const box = $(id); if (!box) continue;
-    const now = document.createElement('div'); now.className = 'dest-now';
-    now.textContent = Act.waypoint ? 'Destino: ' + (Act.waypoint.label || 'ponto marcado no mapa') + (Act.gps ? ' · ' + (Act.gps.len * 0.09 / 1000).toFixed(2).replace('.', ',') + ' km' : '') : 'Toque no mapa ou escolha um destino:';
-    box.appendChild(now);
-    for (const [label, x, y] of opts) { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', () => mapSetWaypoint(x, y, label)); box.appendChild(b); }
-    if (Act.waypoint) { const b = document.createElement('button'); b.className = 'off'; b.textContent = 'Remover destino'; b.addEventListener('click', () => { Act.waypoint = null; Act.gps = null; AudioSys.back(); renderMapDests(); drawBigMap(); }); box.appendChild(b); }
+  const near = (L, ok) => { let b = null, bd = Infinity; for (const s of L) if (ok(s)) { const q = s.start || [s.x, s.y], d = Math.hypot(q[0] - player.x, q[1] - player.y); if (d < bd) { bd = d; b = s; } } return b; }, loja = (k) => near(World.shops, (s) => s.kind === k);
+  const opts = [], poe = (ico, curto, label, x, y) => opts.push({ ico, curto, label, x, y });
+  if (World.home) poe('garagem', 'Garagem', 'Minha garagem', World.home.x, World.home.y);
+  const posto = loja('posto'); if (posto) poe('posto', 'Posto', 'Posto mais próximo', posto.x, posto.y);
+  const of = loja('oficina'); if (of) poe('oficina', 'Oficina', 'Oficina do Seu Zé', of.x, of.y);
+  const mq = loja('moquecaria'); if (mq) poe('moquecaria', 'Moquecaria', 'Moquecaria', mq.x, mq.y);
+  const poi = near(World.pois, (p) => !Profile.discovered.includes(p.id)); if (poi) poe('novo', 'Lugar novo', 'Lugar novo mais perto', poi.x, poi.y);
+  const rc = near(World.races, () => true); if (rc) poe('percurso', 'Percurso', 'Percurso: ' + rc.name, rc.start[0], rc.start[1]);
+  const W = Act.waypoint, dist = W && Act.gps ? distTexto(Act.gps.len) : '', tira = () => { Act.waypoint = null; Act.gps = null; AudioSys.back(); renderMapDests(); drawBigMap(); };
+  const cria = (pai, tag, cls, html) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; pai.appendChild(e); return e; };
+  if (grande) {
+    cria(grande, 'div', 'dest-now', '').textContent = W ? 'Destino: ' + (W.label || 'ponto marcado no mapa') + (dist ? ' · ' + dist : '') : 'Toque no mapa ou escolha um destino:';
+    for (const o of opts) { const b = cria(grande, 'button', '', ''); b.textContent = o.label; b.addEventListener('click', () => mapSetWaypoint(o.x, o.y, o.label)); }
+    if (W) { const b = cria(grande, 'button', 'off', 'Remover destino'); b.addEventListener('click', tira); }
+  }
+  if (cel) {
+    const L = cria(cel, 'div', 'pd-linha' + (W ? ' on' : ''), W ? `<span data-cabe>${escapeHtml((W.label || 'Ponto no mapa').replace(/^Percurso: /, ''))}</span>${dist ? `<b>${dist}</b>` : ''}` : '<span>Para onde vamos?</span>');
+    if (W) { const b = cria(L, 'button', 'pd-x', MC_ICO('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>')); b.title = 'Remover destino'; b.addEventListener('click', tira); }
+    const G = cria(cel, 'div', 'pd-grade', '');
+    for (const o of opts) { const [cor, d] = DEST_ICO[o.ico], b = cria(G, 'button', 'pd-b' + (W && W.label === o.label ? ' sel' : ''), `<i style="background:${cor}">${MC_ICO(d)}</i><span data-cabe>${o.curto}</span>`); b.title = o.label; b.addEventListener('click', () => mapSetWaypoint(o.x, o.y, o.label)); }
+    cabeTexto(cel);
   }
 }
 /* ---------- quadro de teclas do começo (0.2.0, no lugar do passo a passo do Seu Zé) ----------

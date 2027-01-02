@@ -140,11 +140,16 @@ const AJUSTE = {
   },
   // 11) nitidez das texturas: quantos pontos de desenho cabem em cada passo do mapa (1 = como era antes, borrado)
   nitidez: {
-    chao: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // chão, ruas, calçadas e copa da plantação
-    telhado: { baixa: 1, media: 1.5, alta: 2, ultra: 2 }, // telhados, lajes e letreiros
+    chao: { baixa: 1, media: 2.25, alta: 3, ultra: 3 }, // chão, ruas, calçadas e copa da plantação
+    telhado: { baixa: 1, media: 2.25, alta: 3, ultra: 3 }, // telhados, lajes e letreiros
+    figura: 3,                   // pontos por passo das figuras de grama, asfalto, terra, areia, sujeira
+    arvore: 6,                   // pontos por passo das copas
+    tela: { baixa: 1, media: 1, alta: 1.5, ultra: 1.5 }, // a tela é desenhada com mais pontos do que o monitor tem e depois reduzida: risco fino e beirada ficam limpos
+    definicao: { baixa: 0, media: 0.6, alta: 1, ultra: 1 }, // realce das beiradas na imagem pronta (0 = nenhum; muito alto cria contorno claro)
+    telaMax: 6e6,                // teto de pontos da tela (monitor 4K já é nítido: não aumenta além disto)
     parede: 1.75,                // paredes com janelas, em relação a antes
-    miudo: 1,                    // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
-    minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (era 0.75)
+    miudo: 1.5,                  // detalhe miúdo novo nas texturas: grão, folha, pedrinha (0 = nenhum)
+    minimo: 0.85,                // o quanto a nitidez automática pode baixar se o jogo pesar (em relação aos pontos do monitor)
   },
   // 12) materiais PBR: metal (0 = tinta ou vidro, 1 = metal puro), aspero (0 = espelho, 1 = fosco), verniz (aspereza da camada transparente por cima)
   pbr: {
@@ -201,6 +206,7 @@ const AJUSTE = {
   // 19) placa de vídeo: o que ela faz por cima do desenho (cada parte pode ser desligada: false)
   gpu: {
     ligado: true,
+    definicao: true,             // realce das beiradas na imagem pronta (força em nitidez.definicao)
     ondas: true,                 // ondas do mar, do porto e do rio ponto a ponto
     carros: true,                // tinta, verniz e ambiente refletido nos carros
     chao: true,                  // mapa de normais, material e luz do céu no chão

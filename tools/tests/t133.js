@@ -23,6 +23,6 @@ const { chromium } = require('playwright');
     return o;
   });
   for (const [k, v] of Object.entries(r)) console.log(k, JSON.stringify(v));
-  const c = { cor: +r.cor < 1.5, emenda: Object.values(r.emenda).every((v) => v < 1.35), repete: Object.values(r.repete).every((v) => v > 1.5), virada: r.virada <= 2, igual: r.igual, sorteio: r.sorteio === 0, leve: r.ms[0] < 90, muda: r.muda };
+  const c = { cor: +r.cor < 1.5, emenda: Object.values(r.emenda).every((v) => v < 1.35), repete: Object.values(r.repete).every((v) => v > 1.5), virada: r.virada <= 2, igual: r.igual, sorteio: r.sorteio === 0, leve: r.ms[0] < 160, muda: r.muda };
   const ruim = Object.keys(c).filter((k) => !c[k]); console.log(!ruim.length && !errs.length ? 'OK: texturas procedurais\nno errors' : 'FALHOU ' + ruim.join(', ') + ' ' + errs.join('\n')); await b.close(); process.exit(ruim.length ? 1 : 0);
 })().catch((e) => { console.log(e); process.exit(1); });

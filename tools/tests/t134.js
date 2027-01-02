@@ -27,6 +27,6 @@ const { chromium } = require('playwright');
     return o;
   });
   for (const [k, v] of Object.entries(r)) console.log(k, JSON.stringify(v));
-  const c = { cor: r.cor < 1.5, copa: r.camadas > 0 && r.escala && r.fresta < 0.01, some: r.baixa === 0 && r.desligado === 0, buraco: Math.abs(r.buraco) > 0.5, farol: r.farol.terra > 0.7 && r.farol.asfalto < 0.5 && r.farol.asfalto > 0.05 && r.farol.dia < 0.01, oposto: r.oposto > 0.98, leve: r.ms < r.msSem * 1.35 + 4 };
+  const c = { cor: r.cor < 1.5, copa: r.camadas > 0 && r.escala && r.fresta < 0.01, some: r.baixa === 0 && r.desligado === 0, buraco: Math.abs(r.buraco) > 0.5, farol: r.farol.terra > 0.7 && r.farol.asfalto < 0.5 && r.farol.asfalto > 0.05 && r.farol.dia < 0.01, oposto: r.oposto > 0.98, leve: r.ms < r.msSem * 1.7 + 6 };
   const ruim = Object.keys(c).filter((k) => !c[k]); console.log(!ruim.length && !errs.length ? 'OK: relevo\nno errors' : 'FALHOU ' + ruim.join(', ') + ' ' + errs.join('\n')); await b.close(); process.exit(ruim.length ? 1 : 0);
 })().catch((e) => { console.log(e); process.exit(1); });

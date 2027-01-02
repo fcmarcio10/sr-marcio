@@ -1,12 +1,12 @@
 /* ============================ TEXTURAS ============================ */
 const PSRC = {};
 function tex(size, base, fn) {
-  const c = makeCanvas(size * 2, size * 2), g = c.getContext('2d'); g.scale(2, 2); // o dobro de pontos (pat() encolhe de volta)
+  const E = AJUSTE.nitidez.figura, c = makeCanvas(size * E, size * E), g = c.getContext('2d'); g.scale(E, E); // mais pontos por passo (pat() encolhe de volta)
   const R = mulberry32((size * 7919 + base.length * 131 + base.charCodeAt(1) * 17) | 0);
   g.fillStyle = base; g.fillRect(0, 0, size, size);
   fn(g, size, R);
   const mi = AJUSTE.nitidez.miudo; // grão miúdo: metade claro, metade escuro (a cor média não muda)
-  if (mi) { g.setTransform(1, 0, 0, 1, 0, 0); const Q = mulberry32(size + 77), S = size * 2, n = S * S * 0.16; for (let i = 0; i < n; i++) { g.fillStyle = i & 1 ? `rgba(255,255,255,${0.1 * mi})` : `rgba(0,0,0,${0.13 * mi})`; g.fillRect((Q() * S) | 0, (Q() * S) | 0, 1 + (i % 7 === 0), 1); } }
+  if (mi) { g.setTransform(1, 0, 0, 1, 0, 0); const Q = mulberry32(size + 77), S = size * E, n = S * S * 0.16; for (let i = 0; i < n; i++) { g.fillStyle = i & 1 ? `rgba(255,255,255,${0.1 * mi})` : `rgba(0,0,0,${0.13 * mi})`; g.fillRect((Q() * S) | 0, (Q() * S) | 0, 1 + (i % 7 === 0), 1); } }
   return c;
 }
 function speck(g, s, R, n, cols, rmin, rmax) {
@@ -119,7 +119,7 @@ function pat(g, name) {
   if (!g._pats) g._pats = {};
   if (g._proc && Proc.MAT[name]) return Proc.pat(g, name); // blocos do chão: textura procedural (p35_procedural.js)
   let p = g._pats[name];
-  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); p.setTransform(new DOMMatrix().scale(0.5)); g._pats[name] = p; }
+  if (!p) { p = g.createPattern(PSRC[name], 'repeat'); p.setTransform(new DOMMatrix().scale(1 / AJUSTE.nitidez.figura)); g._pats[name] = p; }
   return p;
 }
 let CHUNK_BOX = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -1423,7 +1423,7 @@ function drawTractor(ctx, m, color, o) {
 
 /* ============================ ÁRVORES ============================ */
 const _treeSprites = new Map();
-const TREE_RES = 4;
+const TREE_RES = AJUSTE.nitidez.arvore;
 // silhueta preta da árvore (para a sombra ficar com o mesmo contorno da copa)
 const _sombraArv = new Map();
 function sombraArvore(type, v) {
@@ -1521,7 +1521,7 @@ function treeSprite(type, v) {
   if (AJUSTE.nitidez.miudo) { // folhinhas miúdas claras e escuras só por cima da copa
     g.globalCompositeOperation = 'source-atop'; const Q = mulberry32(v * 91 + type.length), cla = new Path2D(), esc = new Path2D(), rr = type === 'bush' ? 13 : 27;
     for (let i = 0; i < (type === 'bush' ? 260 : 900); i++) { const a = Q() * TAU, d = Math.sqrt(Q()) * rr, x = Math.cos(a) * d, y = Math.sin(a) * d, t = Q() * TAU, l = 0.6 + Q() * 0.6, D = Q() < 0.5 - (x + y) * 0.008 ? cla : esc; D.moveTo(x + Math.cos(t) * l, y + Math.sin(t) * l); D.ellipse(x, y, l, l * 0.45, t, 0, TAU); }
-    g.fillStyle = `rgba(16,34,10,${0.26 * AJUSTE.nitidez.miudo})`; g.fill(esc); g.fillStyle = `rgba(236,248,176,${0.24 * AJUSTE.nitidez.miudo})`; g.fill(cla); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = `rgba(16,34,10,${0.26 * Math.min(0.9, AJUSTE.nitidez.miudo)})`; g.fill(esc); g.fillStyle = `rgba(236,248,176,${0.24 * Math.min(0.9, AJUSTE.nitidez.miudo)})`; g.fill(cla); g.globalCompositeOperation = 'source-over';
   }
   _treeSprites.set(k, c);
   return c;

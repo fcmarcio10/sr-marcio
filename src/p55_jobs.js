@@ -610,7 +610,7 @@ const Phone = {
         '<div class="aj-group">' + row(null, 'Atualizações automáticas', 'Ativadas') + '</div>';
       if (chk) setTimeout(() => { if (this.app === 'aj-update' && Screens.current === 'screen-phone') { this.render(); phoneTone(1320, 0.12, 0.05); } }, 1700);
     } else if (this.app === 'mapa') {
-      html = `<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Mapa<button class="ph-expand" data-act2="map-full" title="Expandir o mapa em tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>` +
+      html = `<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Mapa</div>` +
         '<div class="ph-mapbox"><canvas id="phonemap"></canvas>' + MAP_CTRLS + '</div><div id="ph-map-dests" class="ph-dests"></div>';
     } else if (this.app === 'msgs') {
       const M = Profile.msgs || [];

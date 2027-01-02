@@ -1680,7 +1680,7 @@ function pracaBagunca(R) {
   addFlags(R.x0 + 20, R.y0 + 90, R.x1 - 20, R.y1 - 90, true); addFlags(R.x0 + 20, R.y1 - 90, R.x1 - 20, R.y0 + 90, true);
   addFlags(R.x0 + 20, cy, R.x1 - 20, cy, true);
   World.animalsDef.push({ type: 'person', n: 16, rect: [R.x0 + 16, R.y0 + 16, R.x1 - 16, R.y1 - 16], look: { dance: true } });
-  addShop({ kind: 'bar', name: 'Bar da Bagunça', x: cx, y: R.y0 - 22 - (RT.street.w / 2 - RT.street.lanes[0]), color: '#ffd24a', region: 'feurosa' });
+  addShop({ kind: 'bar', name: 'Bar da Bagunça', x: R.x0 + 70, y: R.y0 - 50, color: '#ffd24a', region: 'feurosa' });
   World.pracaBagunca = { x: cx, y: cy };
 }
 function quadraBloco(R) {

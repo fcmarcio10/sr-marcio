@@ -92,6 +92,12 @@ Cor.aplica = function () {
   if (!this.el) { const d = document.createElement('div'); d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cor-filme" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="1"/><feComponentTransfer><feFuncR type="table"/><feFuncG type="table"/><feFuncB type="table"/></feComponentTransfer></filter></svg>'; document.body.appendChild(d.firstChild); this.el = document.getElementById('cor-filme'); }
   const f = AJUSTE.cores.forca, L = this.look().map((v, i) => (i === 7 ? 1 + (v - 1) * f : v * f)), k = L.map((v) => v.toFixed(3)).join();
   if (k !== this.k) { this.k = k; this.el.children[0].setAttribute('values', L[7].toFixed(3)); [...this.el.children[1].children].forEach((e, i) => e.setAttribute('tableValues', this.curva(L, i).map((v) => v.toFixed(4)).join(' '))); }
+  // definição: realça a beirada de cada risco na tela pronta (a cor média não muda). Só com placa de vídeo: no processador esta conta derruba os quadros
+  const d = window.__tela || (Gpu.on('definicao') && !/firefox/i.test(navigator.userAgent)) ? AJUSTE.nitidez.definicao[Settings.quality] || 0 : 0;
+  if (d !== (this.d || 0)) {
+    this.d = d; if (this.el.children[2]) this.el.children[2].remove();
+    if (d) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'feConvolveMatrix'), q = (-d / 6).toFixed(4), r = (-d / 12).toFixed(4); for (const [k, v] of [['order', '3'], ['preserveAlpha', 'true'], ['edgeMode', 'duplicate'], ['divisor', '1'], ['kernelMatrix', [r, q, r, q, (1 + d).toFixed(4), q, r, q, r].join(' ')]]) e.setAttribute(k, v); this.el.appendChild(e); }
+  }
   if (Dia._sat !== 'filme') { Dia._sat = 'filme'; canvas.style.filter = 'url(#cor-filme)'; }
 };
 { const antes = Dia.saturacao; Dia.saturacao = function () { if (Game.mode === 'play' && Cor.on()) { if (this._sat !== 'filme' || frameNo % 15 === 0) Cor.aplica(); } else antes.call(this); }; }
