@@ -1,7 +1,6 @@
 /* ============================ COLECIONÁVEIS ============================
-   30 panelas de barro escondidas, 15 placas de zoeira na beira das estradas e 12 pontos turísticos para
-   fotografar com o app Câmera do celular. Cada coleção completa dá um prêmio. Tudo montado com sorteio próprio
-   (não mexe no sorteio do mapa) e salvo em Profile.col = { p: {}, s: {}, f: {} }. */
+   30 panelas de barro escondidas e 15 placas de zoeira na beira das estradas. Cada coleção completa dá um prêmio.
+   Tudo montado com sorteio próprio (não mexe no sorteio do mapa) e salvo em Profile.col = { p: {}, s: {} }. */
 const COL_PLACAS = [
   'PROIBIDO PROIBIR', 'CUIDADO: LOMBADA INVISÍVEL', 'ATENÇÃO: SOGRA NA PISTA', 'FIADO SÓ AMANHÃ',
   'BURACO TOMBADO PELO PATRIMÔNIO', 'SINAL DE CELULAR SÓ NA PONTA DO PÉ', 'CACHORRO MANSO. O DONO NÃO',
@@ -9,14 +8,12 @@ const COL_PLACAS = [
   'SORRIA, VOCÊ ESTÁ SENDO FILMADO (MENTIRA)', 'RETORNO A 50 KM (OU MAIS)', 'PROIBIDO JOGAR LIXO. SUJEITO A FOFOCA',
   'DEVAGAR: CRIANÇA, IDOSO E GALINHA', 'BEM-VINDO A SÃO GAMBIARRA. AQUI TUDO DÁ UM JEITO',
 ];
-const COL_FOTOS = ['praca', 'ponte', 'mirante', 'convento', 'ponte3', 'caixa', 'orlacamburi', 'barra', 'pedra', 'porto', 'campao', 'fazenda'];
 const COL_INFO = {
   p: { nome: 'Panelas de barro', premio: 5000, cor: '#b8643a' },
   s: { nome: 'Placas de zoeira', premio: 3000, cor: '#f2c43a' },
-  f: { nome: 'Fotos turísticas', premio: 4000, cor: '#3a9be0' },
 };
-const Colecao = { panelas: [], placas: [], fotos: [], t: 0, flashT: 0 };
-function colSave() { if (!Profile.col) Profile.col = { p: {}, s: {}, f: {} }; return Profile.col; }
+const Colecao = { panelas: [], placas: [], t: 0 };
+function colSave() { if (!Profile.col) Profile.col = { p: {}, s: {} }; return Profile.col; }
 
 // monta onde fica cada coisa (depois do mapa pronto; sorteio próprio, sempre igual)
 Colecao.monta = function () {
@@ -43,15 +40,11 @@ Colecao.monta = function () {
   lugar(this.panelas, 30, 420, 3, 4);
   lugar(this.placas, 15, 700, 2, 10);
   this.placas.forEach((q, i) => { q.txt = COL_PLACAS[i % COL_PLACAS.length]; });
-  this.fotos = COL_FOTOS.map((id) => World.pois.find((p) => p.id === id)).filter(Boolean);
 };
 
 // pega a panela e lê a placa passando perto; confere os prêmios
 Colecao.update = function (dt) {
   if (!player || Game.mode !== 'play' || Game.state !== 'playing') return;
-  this.flashT = Math.max(0, this.flashT - dt);
-  this.camT = (this.camT || 0) - dt;
-  if (this.camT <= 0 && Screens.current === 'screen-phone' && Phone.app === 'camera') { this.camT = 1; Phone.render(); } // câmera acompanha o caminho
   this.t -= dt; if (this.t > 0) return; this.t = 0.15;
   const C = colSave(), px = player.x, py = player.y;
   for (const q of this.panelas) if (!C.p[q.id] && Math.abs(q.x - px) < 24 && Math.abs(q.y - py) < 24) {
@@ -65,28 +58,13 @@ Colecao.update = function (dt) {
     this.premio('s');
   }
 };
-Colecao.total = function (k) { return k === 'p' ? this.panelas.length : k === 's' ? this.placas.length : this.fotos.length; };
+Colecao.total = function (k) { return k === 'p' ? this.panelas.length : this.placas.length; };
 Colecao.premio = function (k) {
   const C = colSave(); C.ok = C.ok || {};
   if (C.ok[k] || Object.keys(C[k]).length < this.total(k)) return;
   C.ok[k] = true; const I = COL_INFO[k];
   setTimeout(() => { AudioSys.chime(); pay(I.premio, 'Coleção completa: ' + I.nome + '!'); toast('Coleção completa!', I.nome + ' — prêmio de R$ ' + fmtMoney(I.premio), 'good'); }, 900);
 };
-// ponto turístico mais perto ainda sem foto
-Colecao.pontoPerto = function () {
-  const C = colSave(); let best = null, bd = 1e9;
-  for (const q of this.fotos) { if (C.f[q.id]) continue; const d = Math.hypot(q.x - player.x, q.y - player.y); if (d < bd) { bd = d; best = q; } }
-  return best ? { q: best, d: bd } : null;
-};
-Colecao.FOTO_R = 260;
-Colecao.fotografa = function () {
-  const P = this.pontoPerto(); if (!P || P.d > this.FOTO_R) { phoneTone(300, 0.08, 0.05); return; }
-  const C = colSave(); C.f[P.q.id] = clockStr(); this.flashT = 0.35;
-  AudioSys.noise(0.08, 3000, 1, 0.12, 'ui', 'highpass'); phoneTone(1500, 0.04, 0.05, 0.08); pay(100);
-  toast('Foto: ' + P.q.name, 'Foto ' + Object.keys(C.f).length + '/' + this.fotos.length + ' do álbum turístico.', 'good');
-  this.premio('f'); Phone.render(); setTimeout(() => { if (Phone.app === 'camera') Phone.render(); }, 380);
-};
-
 // desenho no chão (só o que está perto da tela)
 Colecao.desenha = function (ctx, view) {
   const C = colSave();
@@ -113,38 +91,21 @@ Colecao.desenha = function (ctx, view) {
   }
 };
 
-/* ---------- apps do celular ---------- */
-function cameraHTML() {
-  const C = colSave(), P = Colecao.pontoPerto(), n = Object.keys(C.f).length, tot = Colecao.fotos.length;
-  const dirTxt = (q) => { const a = Math.atan2(q.y - player.y, q.x - player.x), d = ['leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste', 'norte', 'nordeste']; return d[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; };
-  let h = '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Câmera</div>';
-  h += '<p class="ph-desc">Chegue perto de um ponto turístico e tire a foto. Álbum completo vale R$ ' + fmtMoney(COL_INFO.f.premio) + '.</p>';
-  const perto = P && P.d <= Colecao.FOTO_R;
-  h += `<div class="cam-view${perto ? ' ok' : ''}${Colecao.flashT > 0 ? ' flash' : ''}"><i class="cam-c tl"></i><i class="cam-c tr"></i><i class="cam-c bl"></i><i class="cam-c br"></i>` +
-    (perto ? `<b>${escapeHtml(P.q.name)}</b><span>No enquadramento</span>` : n >= tot ? '<b>Álbum completo!</b><span>Você fotografou todos os pontos</span>' :
-      `<b>Nada para fotografar aqui</b><span>${P ? 'Mais perto: ' + escapeHtml(P.q.name) + ' — ' + (P.d * 0.09 >= 1000 ? (P.d * 0.09 / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(P.d * 0.09 / 10) * 10 + ' m') + ' ao ' + dirTxt(P.q) : ''}</span>`) + '</div>';
-  h += `<button class="cam-shot" data-foto="1" ${perto ? '' : 'disabled'} title="Fotografar"><i></i></button>`;
-  h += `<div class="col-sub">Álbum turístico · ${n}/${tot}</div><div class="cam-album">` +
-    Colecao.fotos.map((q) => `<div class="cam-ph${C.f[q.id] ? ' ok' : ''}"><span>${C.f[q.id] ? escapeHtml(q.name) : '?'}</span></div>`).join('') + '</div>';
-  return h;
+/* ---------- app Coleção: uma aba para cada coleção, contagem grande e uma linha por item ---------- */
+function colecaoHTML(aba) {
+  const C = colSave(), k = aba === 's' ? 's' : 'p', I = COL_INFO[k], tot = Colecao.total(k), n = Object.keys(C[k]).length, done = n >= tot;
+  let h = '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Coleção</div>' +
+    `<div class="ph-tabs gr"><button class="${k === 'p' ? 'on' : ''}" data-coltab="p">Panelas</button><button class="${k === 's' ? 'on' : ''}" data-coltab="s">Placas</button></div>` +
+    `<div class="col-topo" style="--cor:${I.cor}"><b>${n}<small>de ${tot}</small></b><div class="col-bar"><i style="width:${(n / Math.max(1, tot) * 100).toFixed(0)}%"></i></div><span>${done ? 'Prêmio recebido' : 'Prêmio'} <em>R$ ${fmtMoney(I.premio)}</em></span></div>`;
+  if (k === 'p') { // quantas já achou em cada bairro (os completos ficam no fim)
+    const reg = {}; for (const q of Colecao.panelas) { const r = reg[q.reg] || (reg[q.reg] = [0, 0]); r[1]++; if (C.p[q.id]) r[0]++; }
+    const L = Object.entries(reg).sort((a, b) => (a[1][0] === a[1][1]) - (b[1][0] === b[1][1]) || REGIONS[a[0]].name.localeCompare(REGIONS[b[0]].name));
+    return h + '<div class="lista-gr">' + L.map(([r, v]) => `<div class="li-gr${v[0] === v[1] ? ' ok' : ''}"><span data-cabe>${escapeHtml(REGIONS[r].name)}</span><em>${v[0]}/${v[1]}</em></div>`).join('') + '</div>';
+  }
+  const lidas = Colecao.placas.filter((q) => C.s[q.id]), faltam = tot - lidas.length;
+  return h + lidas.map((q) => `<div class="placa-gr"><span>${escapeHtml(q.txt)}</span></div>`).join('') + (faltam ? `<div class="placa-gr falta"><span>${faltam === 1 ? 'Falta 1 placa' : `Faltam ${faltam} placas`}</span></div>` : '');
 }
-function colecaoHTML() {
-  const C = colSave();
-  let h = '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Coleção</div>';
-  h += '<p class="ph-desc">Coisas escondidas por São Gambiarra inteira. Cada coleção completa dá um prêmio.</p>';
-  const card = (k, extra) => {
-    const I = COL_INFO[k], n = Object.keys(C[k]).length, tot = Colecao.total(k), done = C.ok && C.ok[k];
-    return `<div class="col-card"><div class="col-top"><i style="background:${I.cor}"></i><b>${I.nome}</b><em>${n}/${tot}</em></div>` +
-      `<div class="col-bar"><i style="width:${(n / Math.max(1, tot) * 100).toFixed(0)}%;background:${I.cor}"></i></div>` +
-      `<small>${done ? 'Completa! Prêmio de R$ ' + fmtMoney(I.premio) + ' recebido.' : 'Prêmio ao completar: R$ ' + fmtMoney(I.premio)}</small>${extra}</div>`;
-  };
-  // panelas: quantas faltam em cada bairro (a dica para explorar)
-  const reg = {}; for (const q of Colecao.panelas) { const r = reg[q.reg] || (reg[q.reg] = [0, 0]); r[1]++; if (C.p[q.id]) r[0]++; }
-  const pz = Object.entries(reg).sort((a, b) => (a[1][0] === a[1][1]) - (b[1][0] === b[1][1]) || REGIONS[a[0]].name.localeCompare(REGIONS[b[0]].name))
-    .map(([k, v]) => `<span class="col-chip${v[0] === v[1] ? ' ok' : ''}">${escapeHtml(REGIONS[k].name)} ${v[0]}/${v[1]}</span>`).join('');
-  h += card('p', '<div class="col-hint">Por bairro:</div><div class="col-chips">' + pz + '</div>');
-  const lidas = Colecao.placas.filter((q) => C.s[q.id]);
-  h += card('s', lidas.length ? '<ul class="col-list">' + lidas.map((q) => `<li>"${escapeHtml(q.txt)}"</li>`).join('') + '</ul>' : '<div class="col-hint">Placas amarelas na beira das ruas e estradas. Passe perto para ler.</div>');
-  h += card('f', '<div class="col-hint">Use o app Câmera perto dos pontos turísticos.</div>');
-  return h;
+// diminui a letra só do nome que não couber na linha (nunca quebra nem corta)
+function cabeTexto(raiz) {
+  for (const e of raiz.querySelectorAll('[data-cabe]')) { let f = parseFloat(getComputedStyle(e).fontSize); const min = f * 0.68; while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= 0.5) + 'px'; }
 }

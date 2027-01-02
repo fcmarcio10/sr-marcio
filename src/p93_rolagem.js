@@ -1,7 +1,7 @@
 /* ============================ ROLAGEM: listas com entrada suave ============================ */
 // O que já está à vista aparece na hora; o que está mais embaixo desliza poucos pixels e surge quando você rola até ele (uma vez só).
 // Vale na lista de carros, nas melhorias e personalização, nos apps do celular, nos créditos, nas configurações e nos salvamentos.
-const Rola = { ITENS: '.g-sec,.gcard,.side-title,.stat,.upg,.kit-card,.kit-buy,.swatches,.ph-row,.ph-card,.ch-card,.rc-l,.credits p,.set-row,.set-section,.slot-card' };
+const Rola = { ITENS: '.g-sec,.gcard,.side-title,.stat,.upg,.kit-card,.kit-buy,.swatches,.ph-row,.ph-card,.ch-card,.rc-card,.placa-gr,.credits p,.set-row,.set-section,.slot-card' };
 Rola.olha = function (cx) {
   const A = AJUSTE.rolagem; let fila = 0, t = 0;
   const io = new IntersectionObserver((L) => { const agora = performance.now(); if (agora - t > 90) fila = 0; t = agora; for (const e of L) if (e.isIntersecting && e.target.classList.contains('rola')) { const d = e.target; d.style.transitionDelay = Math.min(fila++, 6) * A.fila + 'ms'; d.classList.add('rola-vai'); d.classList.remove('rola'); io.unobserve(d); setTimeout(() => { d.classList.remove('rola-vai'); d.style.transitionDelay = ''; }, A.tempo + 500); } }, { root: cx, rootMargin: '0px 0px -12px 0px' });

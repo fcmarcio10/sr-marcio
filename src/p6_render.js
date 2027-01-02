@@ -187,7 +187,13 @@ function roofSprite(b) {
   if (telhados.length > 420) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
   const R = mulberry32(b.seed);
   const rc = b.roofColor, occ = []; // occ: cantos já ocupados (nada fica por cima de nada)
-  if (!Formas.telhado(b, g, w, h, R)) switch (b.roofType) {
+  b.caixas = []; // caixas d'água: desenhadas com altura a cada quadro (caixasDoTelhado)
+  const livre = (x0, y0, x1, y1) => x0 >= 3 && y0 >= 3 && x1 <= w - 3 && y1 <= h - 3 && occ.every((o) => x1 <= o[0] || x0 >= o[2] || y1 <= o[1] || y0 >= o[3]);
+  const cantos = (i, x0, y0, x1, y1) => { const L = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]; return [0, 1, 2, 3].map((k) => L[(i + k) % 4]); };
+  if (b.sign) { const P = placaLoja(b, w, h, g); occ.push([P.x - 3, P.y - 3, P.x + P.w + 3, P.y + P.h + 3]); } // o lugar da placa e do painel fica livre
+  if (b.topo) { const T = topoGeo(b), X = T.cx - b.x0, Y = T.cy - b.y0; occ.push([X - T.W / 2 - 8, Y - T.H / 2 - 8, X + T.W / 2 + 8, Y + T.H / 2 + 8]); }
+  const pronto = Formas.telhado(b, g, w, h, R);
+  if (!pronto) switch (b.roofType) {
     case 'hip': case 'gable': case 'gableV': case 'tower': {
       g.fillStyle = rc; g.fillRect(0, 0, w, h);
       const alongX = b.roofType === 'gableV' ? false : b.roofType === 'tower' ? null : w >= h;
@@ -261,13 +267,9 @@ function roofSprite(b) {
         for (let y = 0; y < h; y += 4) g.fillRect(bx, y, bw, 0.8);
       }
       g.strokeStyle = shade(rc, -0.35); g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
-      const tx = R() < 0.5 ? 12 : w - 12, ty = R() < 0.5 ? 12 : h - 12;
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(tx + 2, ty + 2, 8, 0, TAU); g.fill();
-      occ.push([tx - 10, ty - 10, tx + 10, ty + 10]);
-      g.fillStyle = '#3b7fc4'; g.beginPath(); g.arc(tx, ty, 7.5, 0, TAU); g.fill();
-      g.fillStyle = '#5a9be0'; g.beginPath(); g.arc(tx - 1, ty - 1, 4.5, 0, TAU); g.fill();
-      g.strokeStyle = '#2a5f96'; g.lineWidth = 1; g.beginPath(); g.arc(tx, ty, 7.5, 0, TAU); g.stroke();
-      if (R() < 0.6) { g.strokeStyle = '#555'; g.lineWidth = 1; g.beginPath(); g.moveTo(w * 0.3, h * 0.6); g.lineTo(w * 0.3 + 10, h * 0.6 - 8); g.moveTo(w * 0.3 + 4, h * 0.6 - 3); g.lineTo(w * 0.3 + 8, h * 0.6 + 1); g.stroke(); }
+      const k0 = (R() < 0.5 ? 0 : 1) + (R() < 0.5 ? 0 : 2);
+      for (const [tx, ty] of cantos(k0, 14, 14, w - 14, h - 14)) if (livre(tx - 10, ty - 10, tx + 10, ty + 10)) { occ.push([tx - 12, ty - 12, tx + 12, ty + 12]); b.caixas.push({ x: tx, y: ty, r: 7.8, cor: '#3b7fc4' }); break; }
+      if (R() < 0.6) for (const [ax, ay] of cantos(k0 + 1, 8, 8, w - 18, h - 18)) if (livre(ax, ay, ax + 10, ay + 10)) { occ.push([ax - 1, ay - 1, ax + 11, ay + 11]); antenaTV(g, ax, ay); break; }
       break;
     }
     case 'amianto': {
@@ -313,42 +315,45 @@ function roofSprite(b) {
       g.strokeStyle = shade(rc, -0.35); g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
       const big = b.h > 60;
       const n = Math.floor(w * h / (big ? 4000 : 6000));
-      for (let i = 0; i < n; i++) {
-        const x = 8 + R() * (w - 26), y = 8 + R() * (h - 22), kind = R();
-        occ.push([x - 1, y - 1, x + 18, y + 15]);
-        if (kind < 0.55) {
-          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 2, y + 2, 12, 9);
-          g.fillStyle = '#b8b8b2'; g.fillRect(x, y, 12, 9); g.fillStyle = '#5a5a58'; g.beginPath(); g.arc(x + 6, y + 4.5, 3, 0, TAU); g.fill();
-        } else if (kind < 0.8) {
-          g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(x + 9, y + 9, 7, 0, TAU); g.fill();
-          g.fillStyle = '#5f7a9a'; g.beginPath(); g.arc(x + 7, y + 7, 7, 0, TAU); g.fill();
-          g.strokeStyle = '#3d556f'; g.lineWidth = 1; g.stroke();
-        } else {
-          g.fillStyle = shade(rc, -0.15); g.fillRect(x, y, 16, 12);
-          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y + 10, 16, 2);
-        }
-      }
-      if (big && w > 70 && h > 70 && R() < 0.5) {
+      const T = mulberry32((b.seed | 0) + 99); let cx = 0;
+      if (big && w > 70 && h > 70 && R() < 0.5 && livre(w / 2 - 20, h / 2 - 20, w / 2 + 20, h / 2 + 20)) {
         g.strokeStyle = 'rgba(230,230,220,0.7)'; g.lineWidth = 2;
         occ.push([w / 2 - 20, h / 2 - 20, w / 2 + 20, h / 2 + 20]);
         g.beginPath(); g.arc(w / 2, h / 2, 18, 0, TAU); g.stroke();
         g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(230,230,220,0.7)'; g.fillText('H', w / 2, h / 2 + 1);
       }
-      if (big && R() < 0.6) { g.strokeStyle = '#888'; g.lineWidth = 1.2; g.beginPath(); const ax = w - 14, ay = 14; occ.push([ax - 12, ay - 2, ax + 5, ay + 14]); g.moveTo(ax, ay); g.lineTo(ax - 10, ay + 12); g.moveTo(ax - 4, ay + 4); g.lineTo(ax + 3, ay + 8); g.stroke(); b.antenna = [ax, ay]; }
+      if (big && R() < 0.6) for (const [ax, ay] of cantos(1, 14, 14, w - 14, h - 16)) if (livre(ax - 11, ay - 2, ax + 5, ay + 13)) { // antena com a luz vermelha
+        occ.push([ax - 12, ay - 3, ax + 6, ay + 14]); g.strokeStyle = '#888'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax - 10, ay + 12); g.moveTo(ax - 4, ay + 4); g.lineTo(ax + 3, ay + 8); g.stroke(); b.antenna = [ax, ay]; break; }
+      for (let i = 0; i < n; i++) {
+        const kind = R(), W2 = kind < 0.55 ? 14 : 18, H2 = kind < 0.55 ? 11 : kind < 0.8 ? 18 : 14; let x = 0, y = 0, ok = false;
+        for (let t = 0; t < 12 && !ok; t++) { x = 6 + T() * (w - W2 - 12); y = 6 + T() * (h - H2 - 12); ok = livre(x, y, x + W2, y + H2); } // nada em cima de nada
+        if (!ok || (kind >= 0.55 && kind < 0.8 && ++cx > 2)) continue;
+        occ.push([x - 2, y - 2, x + W2 + 2, y + H2 + 2]);
+        if (kind < 0.55) {
+          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 2, y + 2, 12, 9);
+          g.fillStyle = '#b8b8b2'; g.fillRect(x, y, 12, 9); g.fillStyle = '#5a5a58'; g.beginPath(); g.arc(x + 6, y + 4.5, 3, 0, TAU); g.fill();
+        } else if (kind < 0.8) b.caixas.push({ x: x + 9, y: y + 9, r: 7.8, cor: '#6d8cab' });
+        else {
+          g.fillStyle = shade(rc, -0.15); g.fillRect(x, y, 16, 12);
+          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y + 10, 16, 2);
+        }
+      }
     }
   }
   Proc.telhado(g, b, w, h);
   // detalhes de laje: antena parabólica e varal de roupas
-  if (b.dish && w > 22 && h > 22) {
-    const dx = R() < 0.5 ? 8 : w - 8, dy = R() < 0.5 ? h - 8 : 8;
+  const kd = (R() < 0.5 ? 2 : 3) - (R() < 0.5 ? 0 : 2);
+  if (b.dish && !pronto && w > 22 && h > 22) for (const [dx, dy] of cantos(kd, 10, 10, w - 10, h - 10)) {
+    if (!livre(dx - 6.5, dy - 6.5, dx + 6.5, dy + 6.5)) continue;
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(dx + 1.5, dy + 1.5, 5.5, 0, TAU); g.fill();
     occ.push([dx - 7, dy - 7, dx + 7, dy + 7]);
     g.fillStyle = '#d8d8d2'; g.beginPath(); g.arc(dx, dy, 5.5, 0, TAU); g.fill();
     g.fillStyle = '#a8a8a2'; g.beginPath(); g.arc(dx + 1, dy + 1, 3.2, 0, TAU); g.fill();
-    g.fillStyle = '#555'; g.fillRect(dx - 0.6, dy - 0.6, 1.2, 1.2);
+    g.fillStyle = '#555'; g.fillRect(dx - 0.6, dy - 0.6, 1.2, 1.2); break;
   }
-  if (b.varal && w > 30 && h > 24) {
-    const vy = h * (0.3 + R() * 0.4), vx0 = w * 0.15, vx1 = w * 0.85;
+  const vx0 = w * 0.15, vx1 = w * 0.85; let vy = 0; // varal: a altura da laje em que não passa por cima de nada (telhado inclinado não tem varal)
+  if (b.varal && !pronto && w > 30 && h > 24 && (!b.roofType || b.roofType === 'laje' || b.roofType === 'flat')) for (let t = 0, v0 = R() * 0.5; t < 9 && !vy; t++) { const y = h * (0.2 + (v0 + t * 0.07) % 0.6); if (livre(vx0 - 2, y - 2, vx1 + 2, y + 8)) vy = y; }
+  if (vy) {
     occ.push([vx0 - 2, vy - 2, vx1 + 2, vy + 9]); // varal com roupa
     g.strokeStyle = 'rgba(40,40,40,0.8)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(vx0, vy); g.lineTo(vx1, vy); g.stroke();
     const clothes = ['#e63946', '#f1f1f1', '#3a86ff', '#f4c430', '#2bb24c', '#ff7f11', '#8338ec'];
@@ -365,6 +370,10 @@ function roofSprite(b) {
   }
   b.roof = c;
   return c;
+}
+function antenaTV(g, x, y) { // antena de TV vista de cima: haste e varetas
+  g.strokeStyle = '#4b4e53'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 1, y + 9); g.lineTo(x + 9, y + 1);
+  for (const [t, l] of [[0.15, 3.4], [0.45, 2.7], [0.75, 2]]) { const X = x + 1 + 8 * t, Y = y + 9 - 8 * t; g.moveTo(X - l * 0.7, Y - l * 0.7); g.lineTo(X + l * 0.7, Y + l * 0.7); } g.stroke();
 }
 // detalhes brasileiros no telhado (sorteio próprio de cada casa; só onde está livre, nunca em cima de outra coisa)
 function detalhesBR(b, g, w, h, occ) {
@@ -403,7 +412,7 @@ function detalhesBR(b, g, w, h, occ) {
     g.fillStyle = 'rgba(55,75,40,0.22)'; for (let i = 0; i < 4; i++) { const x = Q() * (w - 12); g.beginPath(); g.ellipse(x + 6, Q() < 0.5 ? 3 : h - 3, 6, 2, 0, 0, TAU); g.fill(); }
   } else if ((b.roofType === 'flat' || !b.roofType) && b.h > 40) {
     // prédio: caixa d'água de fibra azul em cima
-    poe(16, 16, (x, y) => { g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(x + 9.5, y + 9.5, 7.5, 0, TAU); g.fill(); g.fillStyle = '#2f78c8'; g.beginPath(); g.arc(x + 8, y + 8, 7.5, 0, TAU); g.fill(); g.fillStyle = '#4f97e2'; g.beginPath(); g.arc(x + 7, y + 7, 4.3, 0, TAU); g.fill(); g.strokeStyle = '#1f5a9a'; g.lineWidth = 1; g.beginPath(); g.arc(x + 8, y + 8, 7.5, 0, TAU); g.stroke(); });
+if (b.caixas.length < 2) poe(18, 18, (x, y) => { b.caixas.push({ x: x + 9, y: y + 9, r: 7.8, cor: '#2f78c8' }); });
     // laje de prédio de verdade: casa de máquinas do elevador, condensadoras de ar, placas solares e antena
     poe(24, 18, (x, y) => { g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(x + 3, y + 4, 22, 16); g.fillStyle = shade(b.wall || '#cfcac0', -0.12); g.fillRect(x, y, 22, 16); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, 22, 2); g.fillStyle = '#3a3e45'; g.fillRect(x + 8, y + 12, 6, 4); });
     const nc = 2 + Math.floor(Q() * 4);
@@ -509,6 +518,7 @@ function lampGlowSprite(hex) {
 }
 // o objeto aparece na tela? (com a inclinação 2.5D, que nunca passa de 0,9x a altura) — fora da tela não desenha nada
 function tallVisible(o, v) {
+  if (o.removed) return false;
   if (o.kind === 'bld') { const m = o.h * 1.1 + (o.sign ? 60 : 6); return !(o.x1 + m < v.x0 || o.x0 - m > v.x1 || o.y1 + m < v.y0 || o.y0 - m > v.y1); }
   if (o.kind === 'tree') { const m = 34 * o.size + o.h * 1.15; return o.x + m > v.x0 && o.x - m < v.x1 && o.y + m > v.y0 && o.y - m < v.y1; }
   if (o.kind === 'lamp') { const m = o.h * 1.15 + 18; return Math.max(o.x, o.hx) + m > v.x0 && Math.min(o.x, o.hx) - m < v.x1 && Math.max(o.y, o.hy) + m > v.y0 && Math.min(o.y, o.hy) - m < v.y1; }
@@ -704,7 +714,7 @@ function drawBuilding(ctx, b) {
   Formas.passa(b, ox, oy, (t, bx, by, tx, ty) => { // cada parte da construção, da de trás para a da frente
     const dw = wsUse(ctx, t) ? wallFast : drawWall, rx = t.x0 + bx + tx, ry = t.y0 + by + ty, rw = t.x1 - t.x0, rh = t.y1 - t.y0;
     Formas.pe(ctx, t, bx, by); Formas.paredes(t, bx, by, tx, ty, (...a) => dw(ctx, t, ...a), ox, oy);
-    ctx.drawImage(roofSprite(t), rx, ry, rw, rh); Pbr.telhado(ctx, t, rx, ry, rw, rh);
+    ctx.drawImage(roofSprite(t), rx, ry, rw, rh); Pbr.telhado(ctx, t, rx, ry, rw, rh); caixasDoTelhado(ctx, t, rx, ry);
   });
   if (b.party) drawParty(ctx, b, x0 + ox, y0 + oy);
   if (alpha < 1) ctx.globalAlpha = 1;
@@ -888,27 +898,7 @@ function drawTall(ctx, o) {
       ctx.fillText('5,89', X + 15, Y - 7); ctx.fillText('4,19', X + 15, Y + 5); ctx.fillText('6,02', X + 15, Y + 17);
       break;
     }
-    case 'wires': {
-      ctx.strokeStyle = 'rgba(16,16,18,0.8)'; ctx.lineWidth = 0.9;
-      const P = o.pts;
-      ctx.beginPath(); // os 3 fios e os "gatos" numa pincelada só
-      for (let w = 0; w < 3; w++) {
-        for (let i = 0; i < P.length - 1; i++) {
-          const [ax, ay] = P[i], [bx, by] = P[i + 1];
-          const [aox, aoy] = offAt(ax, ay, o.h - w * 4), [box, boy] = offAt(bx, by, o.h - w * 4);
-          const x0 = ax + aox, y0 = ay + aoy, x1 = bx + box, y1 = by + boy;
-          ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 14 + w * 3, x1, y1);
-        }
-      }
-      // "gato" emaranhado em alguns postes
-      for (let i = 0; i < P.length; i++) {
-        if (hash2(i, o.seed * 1000 | 0) > 0.3) continue;
-        const [ax, ay] = P[i], [aox, aoy] = offAt(ax, ay, o.h - 4);
-        ctx.moveTo(ax + aox + 8, ay + aoy + 4); ctx.ellipse(ax + aox + 3, ay + aoy + 4, 5, 3, 0.4, 0, TAU); ctx.moveTo(ax + aox + 1.5, ay + aoy + 6); ctx.ellipse(ax + aox - 2, ay + aoy + 6, 3.5, 2.5, -0.3, 0, TAU);
-      }
-      ctx.stroke();
-      break;
-    }
+    case 'fio': Fios.desenha(ctx, o); break;
     case 'flags': {
       const [aox, aoy] = offAt(o.x1, o.y1, o.h), [box, boy] = offAt(o.x2, o.y2, o.h);
       const x0 = o.x1 + aox, y0 = o.y1 + aoy, x1 = o.x2 + box, y1 = o.y2 + boy;
@@ -994,22 +984,12 @@ function drawTall(ctx, o) {
       ctx.restore();
       break;
     }
-    case 'watertower': {
-      const [ox, oy] = offAt(o.x, o.y, o.h);
-      ctx.strokeStyle = '#7a7d80'; ctx.lineWidth = 4;
-      ctx.beginPath();
-      for (const [dx, dy] of [[-30, -30], [30, -30], [-30, 30], [30, 30]]) { ctx.moveTo(o.x + dx, o.y + dy); ctx.lineTo(o.x + ox + dx * 0.6, o.y + oy + dy * 0.6); }
-      ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.beginPath();
-      for (const t of [0.35, 0.7]) { const pts = [[-30, -30], [30, -30], [30, 30], [-30, 30]].map(([dx, dy]) => [o.x + dx + (ox + dx * -0.4) * t, o.y + dy + (oy + dy * -0.4) * t]); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); }
-      ctx.stroke();
-      const tx = o.x + ox, ty = o.y + oy;
-      const gr = ctx.createRadialGradient(tx - 12, ty - 12, 4, tx, ty, o.r);
-      gr.addColorStop(0, '#d8dde2'); gr.addColorStop(1, '#7a8288');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(tx, ty, o.r, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#5a6066'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#9aa2a8'; ctx.beginPath(); ctx.arc(tx, ty, o.r * 0.35, 0, TAU); ctx.fill();
-      ctx.font = '800 11px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#3a6fa0'; ctx.fillText('ÁGUA', tx, ty + o.r * 0.7);
+    case 'watertower': { // reservatório da cidade: pernas de aço, corpo redondo com altura e tampa
+      const fb = 0.36, [ox, oy] = offAt(o.x, o.y, o.h * fb), [tx, ty] = offAt(o.x, o.y, o.h), q = [[-30, -30], [30, -30], [30, 30], [-30, 30]], p = (dx, dy, t) => [o.x + dx * (1 - 0.25 * t) + ox * t, o.y + dy * (1 - 0.25 * t) + oy * t];
+      ctx.strokeStyle = '#7a7d80'; ctx.lineWidth = 4; ctx.beginPath(); for (const [dx, dy] of q) { ctx.moveTo(o.x + dx, o.y + dy); ctx.lineTo(...p(dx, dy, 1)); } ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.beginPath(); for (const t of [0.3, 0.6]) { q.forEach(([dx, dy], i) => (i ? ctx.lineTo(...p(dx, dy, t)) : ctx.moveTo(...p(dx, dy, t)))); ctx.closePath(); } ctx.stroke();
+      cilindro(ctx, o.x + ox, o.y + oy, o.x + tx, o.y + ty, o.r, '#a9b2ba');
+      ctx.font = '800 12px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#2f6396'; ctx.fillText('ÁGUA', o.x + tx, o.y + ty + o.r * 0.66);
       break;
     }
     case 'rock': Rocha.desenha(ctx, o); break;
@@ -1729,6 +1709,7 @@ function render() {
       ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.down); ctx.scale(Math.max(0.05, f), 1); ctx.rotate(-o.down); ctx.translate(-o.x, -o.y); drawTall(ctx, o); ctx.restore();
     } else drawTall(ctx, o);
   }
+  Fios.chao(ctx, view); // fios dos postes derrubados
   for (const an of Animals.list) if (an.type !== 'owl' && !an.morto && !an.oculto && inView(view, an.x, an.y, 30)) drawAnimal(ctx, an);
   Atropelo.desenhaCorpos(ctx, view);
   if (Settings.quality !== 'baixa') Peladas.draw(ctx, view);
@@ -1764,7 +1745,9 @@ function render() {
   // objetos altos ordenados por distância à câmera (longe primeiro)
   rendGrid.query(view.x0 - 170, view.y0 - 170, view.x1 + 170, view.y1 + 170, _rq);
   _talls.length = 0;
-  for (const o of _rq) { if (!tallVisible(o, view)) continue; const ox = o.cx !== undefined ? o.cx : o.x, oy = o.cy !== undefined ? o.cy : o.y; o._d = (ox - cx) * (ox - cx) + (oy - cy) * (oy - cy); _talls.push(o); }
+  for (const o of _rq) { if (!tallVisible(o, view)) continue; const ox = o.cx !== undefined ? o.cx : o.x, oy = o.cy !== undefined ? o.cy : o.y; o._d = (ox - cx) * (ox - cx) + (oy - cy) * (oy - cy);
+    if (o.kind === 'flags' || o.kind === 'fio') o._d = (Math.sqrt(Math.max((o.x1 - cx) ** 2 + (o.y1 - cy) ** 2, (o.x2 - cx) ** 2 + (o.y2 - cy) ** 2)) + 30) ** 2; // fio e bandeirinha: sempre por baixo dos postes e das copas que ficam ao longo deles
+    _talls.push(o); }
   _talls.sort((a, b) => b._d - a._d);
   pm('tallsQuery');
   for (const o of _talls) if (o.down === undefined) drawTall(ctx, o);

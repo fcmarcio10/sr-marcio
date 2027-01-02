@@ -155,6 +155,7 @@ function breakObject(col, vx, vy, sp, hx, hy) {
   } else if (b.kind === 'lamp') {
     o.broken = true; o.down = ang; o.caiT = Game.time; (World.caidos || (World.caidos = [])).push(o);
     if (o.light) o.light.dieAt = Game.time + 1.1;
+    Fios.solta(o); // os fios caem junto
     refreshGroundArea(o.x - 190, o.y - 190, o.x + 190, o.y + 190); // a sombra de luz deste poste some do chão
     World.sparkers.push({ x: o.hx, y: o.hy, until: Game.time + 1.5 });
     AudioSys.breakSnd('lamp', k);

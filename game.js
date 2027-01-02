@@ -308,6 +308,18 @@ const AJUSTE = {
     sombra: 0.34,                  // sombra dos bichos no fundo, com o sol
     susto: 75,                     // a que distância do carro eles fogem (o carro tem 45 de comprimento)
   },
+  /* 36) FIOS DOS POSTES (caem de verdade quando o poste é derrubado) E CAIXA D'ÁGUA DOS TELHADOS */
+  fios: {
+    ligado: true,
+    peso: 130,                     // gravidade do fio (maior = cai mais rápido)
+    folga: 1.02,                   // quanto o fio é mais comprido que o vão
+    arrebenta: 1.03,               // esticou mais que isso (1 = tamanho do fio): arrebenta
+    ar: 1.6, atrito: 9,            // freio no ar e no chão
+    maxima: 190,                   // velocidade máxima de um pedaço de fio (não chicoteia)
+    faisca: 5,                     // segundos soltando faísca no chão
+    arrasta: 0.3,                  // quanto o carro arrasta o fio caído
+  },
+  telhado: { caixa: 30 },          // altura das caixas d'água (um carro tem uns 12)
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };
@@ -7151,6 +7163,7 @@ function breakObject(col, vx, vy, sp, hx, hy) {
   } else if (b.kind === 'lamp') {
     o.broken = true; o.down = ang; o.caiT = Game.time; (World.caidos || (World.caidos = [])).push(o);
     if (o.light) o.light.dieAt = Game.time + 1.1;
+    Fios.solta(o); // os fios caem junto
     refreshGroundArea(o.x - 190, o.y - 190, o.x + 190, o.y + 190); // a sombra de luz deste poste some do chão
     World.sparkers.push({ x: o.hx, y: o.hy, until: Game.time + 1.5 });
     AudioSys.breakSnd('lamp', k);
@@ -8184,13 +8197,12 @@ const PH_ICONS = {
   desafios: ['#e8590c', _ln('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8.5 15l2.3 2.2L15.5 13"/>')],
   trapaca: ['#7d3cff', _ln('<path d="M4 20 14 10"/><path d="M15 3l1 2.5L18.5 6.5 16 7.5 15 10l-1-2.5L11.5 6.5 14 5.5z"/><path d="M19 12l.6 1.4 1.4.6-1.4.6L19 16l-.6-1.4-1.4-.6 1.4-.6z"/>')],
   conquistas: ['#e0a21b', _ln('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>')],
-  camera: ['#3c4049', _ln('<path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>')],
   // panela de barro vista de lado: barriga redonda, tampa com pegador e as duas alças
   colecao: ['#b8643a', _ln('<path d="M4.5 11.5h15c0 4.6-3.2 7.8-7.5 7.8s-7.5-3.2-7.5-7.8z"/><path d="M6 11.5c.6-2.4 3-3.8 6-3.8s5.4 1.4 6 3.8"/><path d="M12 7.7V6.2"/><path d="M4.5 12.5H2.8M19.5 12.5h1.7"/>')],
   recordes: ['#0f8b8d', _ln('<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M10.2 8.4 12 6.6v5"/>')],
   ajustes: ['#7b808a', _ln('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>')],
 };
-const PH_APPS = { recordes: 'Recordes', mapa: 'Mapa', msgs: 'Mensagens', pegaai: 'PegaAí', fretes: 'Fretes', racha: 'Racha', carteira: 'Carteira', conquistas: 'Conquistas', trapaca: 'Trapaças', desafios: 'Desafios', ajustes: 'Ajustes', camera: 'Câmera', colecao: 'Coleção' };
+const PH_APPS = { recordes: 'Recordes', mapa: 'Mapa', msgs: 'Mensagens', pegaai: 'PegaAí', fretes: 'Fretes', racha: 'Racha', carteira: 'Carteira', conquistas: 'Conquistas', trapaca: 'Trapaças', desafios: 'Desafios', ajustes: 'Ajustes', colecao: 'Coleção' };
 function phIcon(id, badge) {
   const [bg, svg] = PH_ICONS[id];
   const tr = false;
@@ -8326,7 +8338,7 @@ const Phone = {
       const dest = Act.waypoint ? Act.waypoint.label : null, job = Act.delivery ? Act.delivery.item : Act.ride ? 'Corrida: ' + Act.ride.name : null;
       // tela inicial simples (nov/2026): hora grande, uma grade com os apps e a barra de baixo; sem caixinhas nem textos
       html = `<div class="ph-lock simples"><div class="ph-time">${clockStr()}</div><div class="ph-date">${wl ? H(wl) + ' · ' : ''}${temp}° · R$ ${fmtMoney(Profile.money)}</div></div>` +
-        '<div class="ph-grid simples">' + ['pegaai', 'fretes', 'racha', 'carteira', 'desafios', 'recordes', 'camera', 'colecao'].concat(CHEATS_ENABLED && modoDono() ? ['trapaca'] : []).map((id) => phIcon(id, id === 'fretes' ? frUnread() : id === 'pegaai' ? pgUnread() : 0)).join('') + '</div>' +
+        '<div class="ph-grid simples">' + ['pegaai', 'fretes', 'racha', 'carteira', 'desafios', 'recordes', 'colecao'].concat(CHEATS_ENABLED && modoDono() ? ['trapaca'] : []).map((id) => phIcon(id, id === 'fretes' ? frUnread() : id === 'pegaai' ? pgUnread() : 0)).join('') + '</div>' +
         '<div class="ph-dock">' + ['mapa', 'msgs', 'conquistas', 'ajustes'].map((id) => phIcon(id, id === 'msgs' ? unread : 0)).join('') + '</div>';
     } else if (this.app === 'ajustes') {
       html = '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Ajustes</div>' +
@@ -8443,16 +8455,17 @@ const Phone = {
       html = `<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Carteira</div>` + walletHTML(this.wtab);
     }
     if (this.app === 'desafios') html = desafiosHTML();
-    if (this.app === 'camera') html = cameraHTML(); else if (this.app === 'colecao') html = colecaoHTML(); else if (this.app === 'recordes') html = Recordes.html();
+    if (this.app === 'colecao') html = colecaoHTML(this.colTab); else if (this.app === 'recordes') html = Recordes.html(this.recTab);
     // (sem a linha explicando cada app: celular mais limpo)
     body.innerHTML = html;
+    cabeTexto(body);
     if (this.app === 'mapa') { phoneMap = new MapView($('phonemap'), MapState.phone); renderMapDests(); requestAnimationFrame(() => phoneMap && phoneMap.draw()); } else phoneMap = null;
     if (this.chat) { const ch = body.querySelector('.wa-chat'); if (ch) body.scrollTop = body.scrollHeight; }
   },
   click(e) {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.app) { const ap = t.dataset.app; this.go(ap); return; }
-    if (t.dataset.foto) { Colecao.fotografa(); return; }
+    if (t.dataset.coltab || t.dataset.rectab) { if (t.dataset.coltab) this.colTab = t.dataset.coltab; else this.recTab = t.dataset.rectab; phoneTone(900, 0.04, 0.05); this.render(); $('phone-body').scrollTop = 0; return; }
     if (t.dataset.mz) { if (phoneMap) mapCtrl(phoneMap, t.dataset.mz); return; }
     if (t.dataset.sos) { if (t.dataset.sos === 'cancel') socorroCancel(); else socorroCall(t.dataset.sos); phoneTone(1760, 0.05, 0.04); this.render(); return; }
     if (t.dataset.mute) {
@@ -9895,7 +9908,13 @@ function roofSprite(b) {
   if (telhados.length > 420) { telhados.sort((p, q) => p.roofU - q.roofU); for (const t of telhados.splice(0, 120)) if (t !== b && frameNo - t.roofU > 120) t.roof = null; else telhados.push(t); } // solta os que não aparecem faz tempo
   const R = mulberry32(b.seed);
   const rc = b.roofColor, occ = []; // occ: cantos já ocupados (nada fica por cima de nada)
-  if (!Formas.telhado(b, g, w, h, R)) switch (b.roofType) {
+  b.caixas = []; // caixas d'água: desenhadas com altura a cada quadro (caixasDoTelhado)
+  const livre = (x0, y0, x1, y1) => x0 >= 3 && y0 >= 3 && x1 <= w - 3 && y1 <= h - 3 && occ.every((o) => x1 <= o[0] || x0 >= o[2] || y1 <= o[1] || y0 >= o[3]);
+  const cantos = (i, x0, y0, x1, y1) => { const L = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]; return [0, 1, 2, 3].map((k) => L[(i + k) % 4]); };
+  if (b.sign) { const P = placaLoja(b, w, h, g); occ.push([P.x - 3, P.y - 3, P.x + P.w + 3, P.y + P.h + 3]); } // o lugar da placa e do painel fica livre
+  if (b.topo) { const T = topoGeo(b), X = T.cx - b.x0, Y = T.cy - b.y0; occ.push([X - T.W / 2 - 8, Y - T.H / 2 - 8, X + T.W / 2 + 8, Y + T.H / 2 + 8]); }
+  const pronto = Formas.telhado(b, g, w, h, R);
+  if (!pronto) switch (b.roofType) {
     case 'hip': case 'gable': case 'gableV': case 'tower': {
       g.fillStyle = rc; g.fillRect(0, 0, w, h);
       const alongX = b.roofType === 'gableV' ? false : b.roofType === 'tower' ? null : w >= h;
@@ -9969,13 +9988,9 @@ function roofSprite(b) {
         for (let y = 0; y < h; y += 4) g.fillRect(bx, y, bw, 0.8);
       }
       g.strokeStyle = shade(rc, -0.35); g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
-      const tx = R() < 0.5 ? 12 : w - 12, ty = R() < 0.5 ? 12 : h - 12;
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(tx + 2, ty + 2, 8, 0, TAU); g.fill();
-      occ.push([tx - 10, ty - 10, tx + 10, ty + 10]);
-      g.fillStyle = '#3b7fc4'; g.beginPath(); g.arc(tx, ty, 7.5, 0, TAU); g.fill();
-      g.fillStyle = '#5a9be0'; g.beginPath(); g.arc(tx - 1, ty - 1, 4.5, 0, TAU); g.fill();
-      g.strokeStyle = '#2a5f96'; g.lineWidth = 1; g.beginPath(); g.arc(tx, ty, 7.5, 0, TAU); g.stroke();
-      if (R() < 0.6) { g.strokeStyle = '#555'; g.lineWidth = 1; g.beginPath(); g.moveTo(w * 0.3, h * 0.6); g.lineTo(w * 0.3 + 10, h * 0.6 - 8); g.moveTo(w * 0.3 + 4, h * 0.6 - 3); g.lineTo(w * 0.3 + 8, h * 0.6 + 1); g.stroke(); }
+      const k0 = (R() < 0.5 ? 0 : 1) + (R() < 0.5 ? 0 : 2);
+      for (const [tx, ty] of cantos(k0, 14, 14, w - 14, h - 14)) if (livre(tx - 10, ty - 10, tx + 10, ty + 10)) { occ.push([tx - 12, ty - 12, tx + 12, ty + 12]); b.caixas.push({ x: tx, y: ty, r: 7.8, cor: '#3b7fc4' }); break; }
+      if (R() < 0.6) for (const [ax, ay] of cantos(k0 + 1, 8, 8, w - 18, h - 18)) if (livre(ax, ay, ax + 10, ay + 10)) { occ.push([ax - 1, ay - 1, ax + 11, ay + 11]); antenaTV(g, ax, ay); break; }
       break;
     }
     case 'amianto': {
@@ -10021,42 +10036,45 @@ function roofSprite(b) {
       g.strokeStyle = shade(rc, -0.35); g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
       const big = b.h > 60;
       const n = Math.floor(w * h / (big ? 4000 : 6000));
-      for (let i = 0; i < n; i++) {
-        const x = 8 + R() * (w - 26), y = 8 + R() * (h - 22), kind = R();
-        occ.push([x - 1, y - 1, x + 18, y + 15]);
-        if (kind < 0.55) {
-          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 2, y + 2, 12, 9);
-          g.fillStyle = '#b8b8b2'; g.fillRect(x, y, 12, 9); g.fillStyle = '#5a5a58'; g.beginPath(); g.arc(x + 6, y + 4.5, 3, 0, TAU); g.fill();
-        } else if (kind < 0.8) {
-          g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(x + 9, y + 9, 7, 0, TAU); g.fill();
-          g.fillStyle = '#5f7a9a'; g.beginPath(); g.arc(x + 7, y + 7, 7, 0, TAU); g.fill();
-          g.strokeStyle = '#3d556f'; g.lineWidth = 1; g.stroke();
-        } else {
-          g.fillStyle = shade(rc, -0.15); g.fillRect(x, y, 16, 12);
-          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y + 10, 16, 2);
-        }
-      }
-      if (big && w > 70 && h > 70 && R() < 0.5) {
+      const T = mulberry32((b.seed | 0) + 99); let cx = 0;
+      if (big && w > 70 && h > 70 && R() < 0.5 && livre(w / 2 - 20, h / 2 - 20, w / 2 + 20, h / 2 + 20)) {
         g.strokeStyle = 'rgba(230,230,220,0.7)'; g.lineWidth = 2;
         occ.push([w / 2 - 20, h / 2 - 20, w / 2 + 20, h / 2 + 20]);
         g.beginPath(); g.arc(w / 2, h / 2, 18, 0, TAU); g.stroke();
         g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(230,230,220,0.7)'; g.fillText('H', w / 2, h / 2 + 1);
       }
-      if (big && R() < 0.6) { g.strokeStyle = '#888'; g.lineWidth = 1.2; g.beginPath(); const ax = w - 14, ay = 14; occ.push([ax - 12, ay - 2, ax + 5, ay + 14]); g.moveTo(ax, ay); g.lineTo(ax - 10, ay + 12); g.moveTo(ax - 4, ay + 4); g.lineTo(ax + 3, ay + 8); g.stroke(); b.antenna = [ax, ay]; }
+      if (big && R() < 0.6) for (const [ax, ay] of cantos(1, 14, 14, w - 14, h - 16)) if (livre(ax - 11, ay - 2, ax + 5, ay + 13)) { // antena com a luz vermelha
+        occ.push([ax - 12, ay - 3, ax + 6, ay + 14]); g.strokeStyle = '#888'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax - 10, ay + 12); g.moveTo(ax - 4, ay + 4); g.lineTo(ax + 3, ay + 8); g.stroke(); b.antenna = [ax, ay]; break; }
+      for (let i = 0; i < n; i++) {
+        const kind = R(), W2 = kind < 0.55 ? 14 : 18, H2 = kind < 0.55 ? 11 : kind < 0.8 ? 18 : 14; let x = 0, y = 0, ok = false;
+        for (let t = 0; t < 12 && !ok; t++) { x = 6 + T() * (w - W2 - 12); y = 6 + T() * (h - H2 - 12); ok = livre(x, y, x + W2, y + H2); } // nada em cima de nada
+        if (!ok || (kind >= 0.55 && kind < 0.8 && ++cx > 2)) continue;
+        occ.push([x - 2, y - 2, x + W2 + 2, y + H2 + 2]);
+        if (kind < 0.55) {
+          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 2, y + 2, 12, 9);
+          g.fillStyle = '#b8b8b2'; g.fillRect(x, y, 12, 9); g.fillStyle = '#5a5a58'; g.beginPath(); g.arc(x + 6, y + 4.5, 3, 0, TAU); g.fill();
+        } else if (kind < 0.8) b.caixas.push({ x: x + 9, y: y + 9, r: 7.8, cor: '#6d8cab' });
+        else {
+          g.fillStyle = shade(rc, -0.15); g.fillRect(x, y, 16, 12);
+          g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y + 10, 16, 2);
+        }
+      }
     }
   }
   Proc.telhado(g, b, w, h);
   // detalhes de laje: antena parabólica e varal de roupas
-  if (b.dish && w > 22 && h > 22) {
-    const dx = R() < 0.5 ? 8 : w - 8, dy = R() < 0.5 ? h - 8 : 8;
+  const kd = (R() < 0.5 ? 2 : 3) - (R() < 0.5 ? 0 : 2);
+  if (b.dish && !pronto && w > 22 && h > 22) for (const [dx, dy] of cantos(kd, 10, 10, w - 10, h - 10)) {
+    if (!livre(dx - 6.5, dy - 6.5, dx + 6.5, dy + 6.5)) continue;
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(dx + 1.5, dy + 1.5, 5.5, 0, TAU); g.fill();
     occ.push([dx - 7, dy - 7, dx + 7, dy + 7]);
     g.fillStyle = '#d8d8d2'; g.beginPath(); g.arc(dx, dy, 5.5, 0, TAU); g.fill();
     g.fillStyle = '#a8a8a2'; g.beginPath(); g.arc(dx + 1, dy + 1, 3.2, 0, TAU); g.fill();
-    g.fillStyle = '#555'; g.fillRect(dx - 0.6, dy - 0.6, 1.2, 1.2);
+    g.fillStyle = '#555'; g.fillRect(dx - 0.6, dy - 0.6, 1.2, 1.2); break;
   }
-  if (b.varal && w > 30 && h > 24) {
-    const vy = h * (0.3 + R() * 0.4), vx0 = w * 0.15, vx1 = w * 0.85;
+  const vx0 = w * 0.15, vx1 = w * 0.85; let vy = 0; // varal: a altura da laje em que não passa por cima de nada (telhado inclinado não tem varal)
+  if (b.varal && !pronto && w > 30 && h > 24 && (!b.roofType || b.roofType === 'laje' || b.roofType === 'flat')) for (let t = 0, v0 = R() * 0.5; t < 9 && !vy; t++) { const y = h * (0.2 + (v0 + t * 0.07) % 0.6); if (livre(vx0 - 2, y - 2, vx1 + 2, y + 8)) vy = y; }
+  if (vy) {
     occ.push([vx0 - 2, vy - 2, vx1 + 2, vy + 9]); // varal com roupa
     g.strokeStyle = 'rgba(40,40,40,0.8)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(vx0, vy); g.lineTo(vx1, vy); g.stroke();
     const clothes = ['#e63946', '#f1f1f1', '#3a86ff', '#f4c430', '#2bb24c', '#ff7f11', '#8338ec'];
@@ -10073,6 +10091,10 @@ function roofSprite(b) {
   }
   b.roof = c;
   return c;
+}
+function antenaTV(g, x, y) { // antena de TV vista de cima: haste e varetas
+  g.strokeStyle = '#4b4e53'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 1, y + 9); g.lineTo(x + 9, y + 1);
+  for (const [t, l] of [[0.15, 3.4], [0.45, 2.7], [0.75, 2]]) { const X = x + 1 + 8 * t, Y = y + 9 - 8 * t; g.moveTo(X - l * 0.7, Y - l * 0.7); g.lineTo(X + l * 0.7, Y + l * 0.7); } g.stroke();
 }
 // detalhes brasileiros no telhado (sorteio próprio de cada casa; só onde está livre, nunca em cima de outra coisa)
 function detalhesBR(b, g, w, h, occ) {
@@ -10111,7 +10133,7 @@ function detalhesBR(b, g, w, h, occ) {
     g.fillStyle = 'rgba(55,75,40,0.22)'; for (let i = 0; i < 4; i++) { const x = Q() * (w - 12); g.beginPath(); g.ellipse(x + 6, Q() < 0.5 ? 3 : h - 3, 6, 2, 0, 0, TAU); g.fill(); }
   } else if ((b.roofType === 'flat' || !b.roofType) && b.h > 40) {
     // prédio: caixa d'água de fibra azul em cima
-    poe(16, 16, (x, y) => { g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(x + 9.5, y + 9.5, 7.5, 0, TAU); g.fill(); g.fillStyle = '#2f78c8'; g.beginPath(); g.arc(x + 8, y + 8, 7.5, 0, TAU); g.fill(); g.fillStyle = '#4f97e2'; g.beginPath(); g.arc(x + 7, y + 7, 4.3, 0, TAU); g.fill(); g.strokeStyle = '#1f5a9a'; g.lineWidth = 1; g.beginPath(); g.arc(x + 8, y + 8, 7.5, 0, TAU); g.stroke(); });
+if (b.caixas.length < 2) poe(18, 18, (x, y) => { b.caixas.push({ x: x + 9, y: y + 9, r: 7.8, cor: '#2f78c8' }); });
     // laje de prédio de verdade: casa de máquinas do elevador, condensadoras de ar, placas solares e antena
     poe(24, 18, (x, y) => { g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(x + 3, y + 4, 22, 16); g.fillStyle = shade(b.wall || '#cfcac0', -0.12); g.fillRect(x, y, 22, 16); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, 22, 2); g.fillStyle = '#3a3e45'; g.fillRect(x + 8, y + 12, 6, 4); });
     const nc = 2 + Math.floor(Q() * 4);
@@ -10217,6 +10239,7 @@ function lampGlowSprite(hex) {
 }
 // o objeto aparece na tela? (com a inclinação 2.5D, que nunca passa de 0,9x a altura) — fora da tela não desenha nada
 function tallVisible(o, v) {
+  if (o.removed) return false;
   if (o.kind === 'bld') { const m = o.h * 1.1 + (o.sign ? 60 : 6); return !(o.x1 + m < v.x0 || o.x0 - m > v.x1 || o.y1 + m < v.y0 || o.y0 - m > v.y1); }
   if (o.kind === 'tree') { const m = 34 * o.size + o.h * 1.15; return o.x + m > v.x0 && o.x - m < v.x1 && o.y + m > v.y0 && o.y - m < v.y1; }
   if (o.kind === 'lamp') { const m = o.h * 1.15 + 18; return Math.max(o.x, o.hx) + m > v.x0 && Math.min(o.x, o.hx) - m < v.x1 && Math.max(o.y, o.hy) + m > v.y0 && Math.min(o.y, o.hy) - m < v.y1; }
@@ -10412,7 +10435,7 @@ function drawBuilding(ctx, b) {
   Formas.passa(b, ox, oy, (t, bx, by, tx, ty) => { // cada parte da construção, da de trás para a da frente
     const dw = wsUse(ctx, t) ? wallFast : drawWall, rx = t.x0 + bx + tx, ry = t.y0 + by + ty, rw = t.x1 - t.x0, rh = t.y1 - t.y0;
     Formas.pe(ctx, t, bx, by); Formas.paredes(t, bx, by, tx, ty, (...a) => dw(ctx, t, ...a), ox, oy);
-    ctx.drawImage(roofSprite(t), rx, ry, rw, rh); Pbr.telhado(ctx, t, rx, ry, rw, rh);
+    ctx.drawImage(roofSprite(t), rx, ry, rw, rh); Pbr.telhado(ctx, t, rx, ry, rw, rh); caixasDoTelhado(ctx, t, rx, ry);
   });
   if (b.party) drawParty(ctx, b, x0 + ox, y0 + oy);
   if (alpha < 1) ctx.globalAlpha = 1;
@@ -10596,27 +10619,7 @@ function drawTall(ctx, o) {
       ctx.fillText('5,89', X + 15, Y - 7); ctx.fillText('4,19', X + 15, Y + 5); ctx.fillText('6,02', X + 15, Y + 17);
       break;
     }
-    case 'wires': {
-      ctx.strokeStyle = 'rgba(16,16,18,0.8)'; ctx.lineWidth = 0.9;
-      const P = o.pts;
-      ctx.beginPath(); // os 3 fios e os "gatos" numa pincelada só
-      for (let w = 0; w < 3; w++) {
-        for (let i = 0; i < P.length - 1; i++) {
-          const [ax, ay] = P[i], [bx, by] = P[i + 1];
-          const [aox, aoy] = offAt(ax, ay, o.h - w * 4), [box, boy] = offAt(bx, by, o.h - w * 4);
-          const x0 = ax + aox, y0 = ay + aoy, x1 = bx + box, y1 = by + boy;
-          ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 14 + w * 3, x1, y1);
-        }
-      }
-      // "gato" emaranhado em alguns postes
-      for (let i = 0; i < P.length; i++) {
-        if (hash2(i, o.seed * 1000 | 0) > 0.3) continue;
-        const [ax, ay] = P[i], [aox, aoy] = offAt(ax, ay, o.h - 4);
-        ctx.moveTo(ax + aox + 8, ay + aoy + 4); ctx.ellipse(ax + aox + 3, ay + aoy + 4, 5, 3, 0.4, 0, TAU); ctx.moveTo(ax + aox + 1.5, ay + aoy + 6); ctx.ellipse(ax + aox - 2, ay + aoy + 6, 3.5, 2.5, -0.3, 0, TAU);
-      }
-      ctx.stroke();
-      break;
-    }
+    case 'fio': Fios.desenha(ctx, o); break;
     case 'flags': {
       const [aox, aoy] = offAt(o.x1, o.y1, o.h), [box, boy] = offAt(o.x2, o.y2, o.h);
       const x0 = o.x1 + aox, y0 = o.y1 + aoy, x1 = o.x2 + box, y1 = o.y2 + boy;
@@ -10702,22 +10705,12 @@ function drawTall(ctx, o) {
       ctx.restore();
       break;
     }
-    case 'watertower': {
-      const [ox, oy] = offAt(o.x, o.y, o.h);
-      ctx.strokeStyle = '#7a7d80'; ctx.lineWidth = 4;
-      ctx.beginPath();
-      for (const [dx, dy] of [[-30, -30], [30, -30], [-30, 30], [30, 30]]) { ctx.moveTo(o.x + dx, o.y + dy); ctx.lineTo(o.x + ox + dx * 0.6, o.y + oy + dy * 0.6); }
-      ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.beginPath();
-      for (const t of [0.35, 0.7]) { const pts = [[-30, -30], [30, -30], [30, 30], [-30, 30]].map(([dx, dy]) => [o.x + dx + (ox + dx * -0.4) * t, o.y + dy + (oy + dy * -0.4) * t]); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); }
-      ctx.stroke();
-      const tx = o.x + ox, ty = o.y + oy;
-      const gr = ctx.createRadialGradient(tx - 12, ty - 12, 4, tx, ty, o.r);
-      gr.addColorStop(0, '#d8dde2'); gr.addColorStop(1, '#7a8288');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(tx, ty, o.r, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#5a6066'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#9aa2a8'; ctx.beginPath(); ctx.arc(tx, ty, o.r * 0.35, 0, TAU); ctx.fill();
-      ctx.font = '800 11px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#3a6fa0'; ctx.fillText('ÁGUA', tx, ty + o.r * 0.7);
+    case 'watertower': { // reservatório da cidade: pernas de aço, corpo redondo com altura e tampa
+      const fb = 0.36, [ox, oy] = offAt(o.x, o.y, o.h * fb), [tx, ty] = offAt(o.x, o.y, o.h), q = [[-30, -30], [30, -30], [30, 30], [-30, 30]], p = (dx, dy, t) => [o.x + dx * (1 - 0.25 * t) + ox * t, o.y + dy * (1 - 0.25 * t) + oy * t];
+      ctx.strokeStyle = '#7a7d80'; ctx.lineWidth = 4; ctx.beginPath(); for (const [dx, dy] of q) { ctx.moveTo(o.x + dx, o.y + dy); ctx.lineTo(...p(dx, dy, 1)); } ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.beginPath(); for (const t of [0.3, 0.6]) { q.forEach(([dx, dy], i) => (i ? ctx.lineTo(...p(dx, dy, t)) : ctx.moveTo(...p(dx, dy, t)))); ctx.closePath(); } ctx.stroke();
+      cilindro(ctx, o.x + ox, o.y + oy, o.x + tx, o.y + ty, o.r, '#a9b2ba');
+      ctx.font = '800 12px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#2f6396'; ctx.fillText('ÁGUA', o.x + tx, o.y + ty + o.r * 0.66);
       break;
     }
     case 'rock': Rocha.desenha(ctx, o); break;
@@ -11437,6 +11430,7 @@ function render() {
       ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.down); ctx.scale(Math.max(0.05, f), 1); ctx.rotate(-o.down); ctx.translate(-o.x, -o.y); drawTall(ctx, o); ctx.restore();
     } else drawTall(ctx, o);
   }
+  Fios.chao(ctx, view); // fios dos postes derrubados
   for (const an of Animals.list) if (an.type !== 'owl' && !an.morto && !an.oculto && inView(view, an.x, an.y, 30)) drawAnimal(ctx, an);
   Atropelo.desenhaCorpos(ctx, view);
   if (Settings.quality !== 'baixa') Peladas.draw(ctx, view);
@@ -11472,7 +11466,9 @@ function render() {
   // objetos altos ordenados por distância à câmera (longe primeiro)
   rendGrid.query(view.x0 - 170, view.y0 - 170, view.x1 + 170, view.y1 + 170, _rq);
   _talls.length = 0;
-  for (const o of _rq) { if (!tallVisible(o, view)) continue; const ox = o.cx !== undefined ? o.cx : o.x, oy = o.cy !== undefined ? o.cy : o.y; o._d = (ox - cx) * (ox - cx) + (oy - cy) * (oy - cy); _talls.push(o); }
+  for (const o of _rq) { if (!tallVisible(o, view)) continue; const ox = o.cx !== undefined ? o.cx : o.x, oy = o.cy !== undefined ? o.cy : o.y; o._d = (ox - cx) * (ox - cx) + (oy - cy) * (oy - cy);
+    if (o.kind === 'flags' || o.kind === 'fio') o._d = (Math.sqrt(Math.max((o.x1 - cx) ** 2 + (o.y1 - cy) ** 2, (o.x2 - cx) ** 2 + (o.y2 - cy) ** 2)) + 30) ** 2; // fio e bandeirinha: sempre por baixo dos postes e das copas que ficam ao longo deles
+    _talls.push(o); }
   _talls.sort((a, b) => b._d - a._d);
   pm('tallsQuery');
   for (const o of _talls) if (o.down === undefined) drawTall(ctx, o);
@@ -12958,9 +12954,8 @@ Ambiente.sorteia = function (rk, R, cx, cy) {
   return this.toca(o[1], o[2], o[3], o[4], 1600) || campo; // no campo nunca cai no mugido sintetizado
 };
 /* ============================ COLECIONÁVEIS ============================
-   30 panelas de barro escondidas, 15 placas de zoeira na beira das estradas e 12 pontos turísticos para
-   fotografar com o app Câmera do celular. Cada coleção completa dá um prêmio. Tudo montado com sorteio próprio
-   (não mexe no sorteio do mapa) e salvo em Profile.col = { p: {}, s: {}, f: {} }. */
+   30 panelas de barro escondidas e 15 placas de zoeira na beira das estradas. Cada coleção completa dá um prêmio.
+   Tudo montado com sorteio próprio (não mexe no sorteio do mapa) e salvo em Profile.col = { p: {}, s: {} }. */
 const COL_PLACAS = [
   'PROIBIDO PROIBIR', 'CUIDADO: LOMBADA INVISÍVEL', 'ATENÇÃO: SOGRA NA PISTA', 'FIADO SÓ AMANHÃ',
   'BURACO TOMBADO PELO PATRIMÔNIO', 'SINAL DE CELULAR SÓ NA PONTA DO PÉ', 'CACHORRO MANSO. O DONO NÃO',
@@ -12968,14 +12963,12 @@ const COL_PLACAS = [
   'SORRIA, VOCÊ ESTÁ SENDO FILMADO (MENTIRA)', 'RETORNO A 50 KM (OU MAIS)', 'PROIBIDO JOGAR LIXO. SUJEITO A FOFOCA',
   'DEVAGAR: CRIANÇA, IDOSO E GALINHA', 'BEM-VINDO A SÃO GAMBIARRA. AQUI TUDO DÁ UM JEITO',
 ];
-const COL_FOTOS = ['praca', 'ponte', 'mirante', 'convento', 'ponte3', 'caixa', 'orlacamburi', 'barra', 'pedra', 'porto', 'campao', 'fazenda'];
 const COL_INFO = {
   p: { nome: 'Panelas de barro', premio: 5000, cor: '#b8643a' },
   s: { nome: 'Placas de zoeira', premio: 3000, cor: '#f2c43a' },
-  f: { nome: 'Fotos turísticas', premio: 4000, cor: '#3a9be0' },
 };
-const Colecao = { panelas: [], placas: [], fotos: [], t: 0, flashT: 0 };
-function colSave() { if (!Profile.col) Profile.col = { p: {}, s: {}, f: {} }; return Profile.col; }
+const Colecao = { panelas: [], placas: [], t: 0 };
+function colSave() { if (!Profile.col) Profile.col = { p: {}, s: {} }; return Profile.col; }
 
 // monta onde fica cada coisa (depois do mapa pronto; sorteio próprio, sempre igual)
 Colecao.monta = function () {
@@ -13002,15 +12995,11 @@ Colecao.monta = function () {
   lugar(this.panelas, 30, 420, 3, 4);
   lugar(this.placas, 15, 700, 2, 10);
   this.placas.forEach((q, i) => { q.txt = COL_PLACAS[i % COL_PLACAS.length]; });
-  this.fotos = COL_FOTOS.map((id) => World.pois.find((p) => p.id === id)).filter(Boolean);
 };
 
 // pega a panela e lê a placa passando perto; confere os prêmios
 Colecao.update = function (dt) {
   if (!player || Game.mode !== 'play' || Game.state !== 'playing') return;
-  this.flashT = Math.max(0, this.flashT - dt);
-  this.camT = (this.camT || 0) - dt;
-  if (this.camT <= 0 && Screens.current === 'screen-phone' && Phone.app === 'camera') { this.camT = 1; Phone.render(); } // câmera acompanha o caminho
   this.t -= dt; if (this.t > 0) return; this.t = 0.15;
   const C = colSave(), px = player.x, py = player.y;
   for (const q of this.panelas) if (!C.p[q.id] && Math.abs(q.x - px) < 24 && Math.abs(q.y - py) < 24) {
@@ -13024,28 +13013,13 @@ Colecao.update = function (dt) {
     this.premio('s');
   }
 };
-Colecao.total = function (k) { return k === 'p' ? this.panelas.length : k === 's' ? this.placas.length : this.fotos.length; };
+Colecao.total = function (k) { return k === 'p' ? this.panelas.length : this.placas.length; };
 Colecao.premio = function (k) {
   const C = colSave(); C.ok = C.ok || {};
   if (C.ok[k] || Object.keys(C[k]).length < this.total(k)) return;
   C.ok[k] = true; const I = COL_INFO[k];
   setTimeout(() => { AudioSys.chime(); pay(I.premio, 'Coleção completa: ' + I.nome + '!'); toast('Coleção completa!', I.nome + ' — prêmio de R$ ' + fmtMoney(I.premio), 'good'); }, 900);
 };
-// ponto turístico mais perto ainda sem foto
-Colecao.pontoPerto = function () {
-  const C = colSave(); let best = null, bd = 1e9;
-  for (const q of this.fotos) { if (C.f[q.id]) continue; const d = Math.hypot(q.x - player.x, q.y - player.y); if (d < bd) { bd = d; best = q; } }
-  return best ? { q: best, d: bd } : null;
-};
-Colecao.FOTO_R = 260;
-Colecao.fotografa = function () {
-  const P = this.pontoPerto(); if (!P || P.d > this.FOTO_R) { phoneTone(300, 0.08, 0.05); return; }
-  const C = colSave(); C.f[P.q.id] = clockStr(); this.flashT = 0.35;
-  AudioSys.noise(0.08, 3000, 1, 0.12, 'ui', 'highpass'); phoneTone(1500, 0.04, 0.05, 0.08); pay(100);
-  toast('Foto: ' + P.q.name, 'Foto ' + Object.keys(C.f).length + '/' + this.fotos.length + ' do álbum turístico.', 'good');
-  this.premio('f'); Phone.render(); setTimeout(() => { if (Phone.app === 'camera') Phone.render(); }, 380);
-};
-
 // desenho no chão (só o que está perto da tela)
 Colecao.desenha = function (ctx, view) {
   const C = colSave();
@@ -13072,40 +13046,23 @@ Colecao.desenha = function (ctx, view) {
   }
 };
 
-/* ---------- apps do celular ---------- */
-function cameraHTML() {
-  const C = colSave(), P = Colecao.pontoPerto(), n = Object.keys(C.f).length, tot = Colecao.fotos.length;
-  const dirTxt = (q) => { const a = Math.atan2(q.y - player.y, q.x - player.x), d = ['leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste', 'norte', 'nordeste']; return d[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; };
-  let h = '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Câmera</div>';
-  h += '<p class="ph-desc">Chegue perto de um ponto turístico e tire a foto. Álbum completo vale R$ ' + fmtMoney(COL_INFO.f.premio) + '.</p>';
-  const perto = P && P.d <= Colecao.FOTO_R;
-  h += `<div class="cam-view${perto ? ' ok' : ''}${Colecao.flashT > 0 ? ' flash' : ''}"><i class="cam-c tl"></i><i class="cam-c tr"></i><i class="cam-c bl"></i><i class="cam-c br"></i>` +
-    (perto ? `<b>${escapeHtml(P.q.name)}</b><span>No enquadramento</span>` : n >= tot ? '<b>Álbum completo!</b><span>Você fotografou todos os pontos</span>' :
-      `<b>Nada para fotografar aqui</b><span>${P ? 'Mais perto: ' + escapeHtml(P.q.name) + ' — ' + (P.d * 0.09 >= 1000 ? (P.d * 0.09 / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(P.d * 0.09 / 10) * 10 + ' m') + ' ao ' + dirTxt(P.q) : ''}</span>`) + '</div>';
-  h += `<button class="cam-shot" data-foto="1" ${perto ? '' : 'disabled'} title="Fotografar"><i></i></button>`;
-  h += `<div class="col-sub">Álbum turístico · ${n}/${tot}</div><div class="cam-album">` +
-    Colecao.fotos.map((q) => `<div class="cam-ph${C.f[q.id] ? ' ok' : ''}"><span>${C.f[q.id] ? escapeHtml(q.name) : '?'}</span></div>`).join('') + '</div>';
-  return h;
+/* ---------- app Coleção: uma aba para cada coleção, contagem grande e uma linha por item ---------- */
+function colecaoHTML(aba) {
+  const C = colSave(), k = aba === 's' ? 's' : 'p', I = COL_INFO[k], tot = Colecao.total(k), n = Object.keys(C[k]).length, done = n >= tot;
+  let h = '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Coleção</div>' +
+    `<div class="ph-tabs gr"><button class="${k === 'p' ? 'on' : ''}" data-coltab="p">Panelas</button><button class="${k === 's' ? 'on' : ''}" data-coltab="s">Placas</button></div>` +
+    `<div class="col-topo" style="--cor:${I.cor}"><b>${n}<small>de ${tot}</small></b><div class="col-bar"><i style="width:${(n / Math.max(1, tot) * 100).toFixed(0)}%"></i></div><span>${done ? 'Prêmio recebido' : 'Prêmio'} <em>R$ ${fmtMoney(I.premio)}</em></span></div>`;
+  if (k === 'p') { // quantas já achou em cada bairro (os completos ficam no fim)
+    const reg = {}; for (const q of Colecao.panelas) { const r = reg[q.reg] || (reg[q.reg] = [0, 0]); r[1]++; if (C.p[q.id]) r[0]++; }
+    const L = Object.entries(reg).sort((a, b) => (a[1][0] === a[1][1]) - (b[1][0] === b[1][1]) || REGIONS[a[0]].name.localeCompare(REGIONS[b[0]].name));
+    return h + '<div class="lista-gr">' + L.map(([r, v]) => `<div class="li-gr${v[0] === v[1] ? ' ok' : ''}"><span data-cabe>${escapeHtml(REGIONS[r].name)}</span><em>${v[0]}/${v[1]}</em></div>`).join('') + '</div>';
+  }
+  const lidas = Colecao.placas.filter((q) => C.s[q.id]), faltam = tot - lidas.length;
+  return h + lidas.map((q) => `<div class="placa-gr"><span>${escapeHtml(q.txt)}</span></div>`).join('') + (faltam ? `<div class="placa-gr falta"><span>${faltam === 1 ? 'Falta 1 placa' : `Faltam ${faltam} placas`}</span></div>` : '');
 }
-function colecaoHTML() {
-  const C = colSave();
-  let h = '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Coleção</div>';
-  h += '<p class="ph-desc">Coisas escondidas por São Gambiarra inteira. Cada coleção completa dá um prêmio.</p>';
-  const card = (k, extra) => {
-    const I = COL_INFO[k], n = Object.keys(C[k]).length, tot = Colecao.total(k), done = C.ok && C.ok[k];
-    return `<div class="col-card"><div class="col-top"><i style="background:${I.cor}"></i><b>${I.nome}</b><em>${n}/${tot}</em></div>` +
-      `<div class="col-bar"><i style="width:${(n / Math.max(1, tot) * 100).toFixed(0)}%;background:${I.cor}"></i></div>` +
-      `<small>${done ? 'Completa! Prêmio de R$ ' + fmtMoney(I.premio) + ' recebido.' : 'Prêmio ao completar: R$ ' + fmtMoney(I.premio)}</small>${extra}</div>`;
-  };
-  // panelas: quantas faltam em cada bairro (a dica para explorar)
-  const reg = {}; for (const q of Colecao.panelas) { const r = reg[q.reg] || (reg[q.reg] = [0, 0]); r[1]++; if (C.p[q.id]) r[0]++; }
-  const pz = Object.entries(reg).sort((a, b) => (a[1][0] === a[1][1]) - (b[1][0] === b[1][1]) || REGIONS[a[0]].name.localeCompare(REGIONS[b[0]].name))
-    .map(([k, v]) => `<span class="col-chip${v[0] === v[1] ? ' ok' : ''}">${escapeHtml(REGIONS[k].name)} ${v[0]}/${v[1]}</span>`).join('');
-  h += card('p', '<div class="col-hint">Por bairro:</div><div class="col-chips">' + pz + '</div>');
-  const lidas = Colecao.placas.filter((q) => C.s[q.id]);
-  h += card('s', lidas.length ? '<ul class="col-list">' + lidas.map((q) => `<li>"${escapeHtml(q.txt)}"</li>`).join('') + '</ul>' : '<div class="col-hint">Placas amarelas na beira das ruas e estradas. Passe perto para ler.</div>');
-  h += card('f', '<div class="col-hint">Use o app Câmera perto dos pontos turísticos.</div>');
-  return h;
+// diminui a letra só do nome que não couber na linha (nunca quebra nem corta)
+function cabeTexto(raiz) {
+  for (const e of raiz.querySelectorAll('[data-cabe]')) { let f = parseFloat(getComputedStyle(e).fontSize); const min = f * 0.68; while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= 0.5) + 'px'; }
 }
 /* ============================ INTERFACE ============================ */
 const $ = (id) => document.getElementById(id);
@@ -13904,6 +13861,172 @@ Missao.fracassou = function (sub) {
   this.mostra('ms-passou', `<div class="ms-faixa"><div class="ms-ok ms-falhou">Missão fracassada</div><div class="ms-sub">${escapeHtml(sub || '')}</div></div>`, 4.5);
   try { [[392, 0], [330, 0.18], [262, 0.36], [196, 0.6]].forEach(([f, d]) => AudioSys.tone(f, 0.6, 'triangle', 0.07, 'ui', null, d)); } catch (e) {}
 };
+/* ============================ FIOS DE LUZ E BANDEIRINHAS ============================
+   Cada vão de fio fica preso nos dois postes de verdade. Derrubou o poste: os três fios dele viram cordas com peso
+   (gravidade, comprimento fixo, atrito no chão), vão junto com a ponta do poste e continuam presos no poste que ficou em pé;
+   se esticar demais, arrebentam e soltam faísca. As bandeirinhas desviam de árvore, poste e semáforo.
+   Tudo pela posição: não gasta o sorteio do mapa. */
+const Fios = { vivos: [], NOS: 15 };
+Fios.monta = function () {
+  const postes = World.tall.filter((t) => t.kind === 'lamp');
+  for (const w of World.tall.filter((t) => t.kind === 'wires')) {
+    const P = []; w.removed = true;
+    for (const [x, y] of w.pts) { // os postes podem ter andado um pouco quando as ruas alargaram
+      let m = null, md = 20; for (const l of postes) { const d = Math.abs(l.x - x) + Math.abs(l.y - y); if (d < md && !P.includes(l)) { md = d; m = l; } }
+      if (m) P.push(m);
+    }
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], s = { kind: 'fio', a, b, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, x1: a.x, y1: a.y, x2: b.x, y2: b.y, h: w.h, gatoA: hash2(i, w.seed * 1000 | 0) <= 0.3, gatoB: i === P.length - 2 && hash2(i + 1, w.seed * 1000 | 0) <= 0.3 };
+      (a.fios || (a.fios = [])).push(s); (b.fios || (b.fios = [])).push(s);
+      addTall(s, Math.min(a.x, b.x) - 60, Math.min(a.y, b.y) - 60, Math.max(a.x, b.x) + 60, Math.max(a.y, b.y) + 60);
+    }
+  }
+};
+// onde o fio w (0, 1 ou 2) está amarrado no poste, também enquanto ele tomba
+Fios.ponta = function (l, w) {
+  const z = l.h - w * 4; if (l.down === undefined) return [l.x, l.y, z];
+  const q = Math.min(1, (Game.time - l.caiT) / 0.6), a = q * q * Math.PI / 2, r = z * 0.85 * Math.sin(a);
+  return [l.x + Math.cos(l.down) * r, l.y + Math.sin(l.down) * r, Math.max(1.5, z * Math.cos(a))];
+};
+Fios.solta = function (poste) { // chamado quando o poste cai
+  if (!AJUSTE.fios.ligado || !poste.fios) return;
+  for (const s of poste.fios) {
+    if (!s.sim) { s.sim = { t: 0, W: [0, 1, 2].map((w) => this.corda(s, w)) }; this.vivos.push(s); }
+    s.sim.t = 0; s.sim.dorme = false;
+  }
+};
+Fios.corda = function (s, w) { // começa exatamente no desenho do fio esticado (nada pula de lugar)
+  const N = this.NOS, n = [], za = s.a.h - w * 4, zb = s.b.h - w * 4;
+  for (let i = 0; i < N; i++) { const t = i / (N - 1), x = lerp(s.a.x, s.b.x, t), y = lerp(s.a.y, s.b.y, t) + 4 * t * (1 - t) * (7 + w * 1.5), z = lerp(za, zb, t); n.push([x, y, z, x, y, z]); }
+  let L = 0; for (let i = 1; i < N; i++) L += Math.hypot(n[i][0] - n[i - 1][0], n[i][1] - n[i - 1][1], n[i][2] - n[i - 1][2]);
+  return { n, seg: L / (N - 1) * AJUSTE.fios.folga, L, a: true, b: true, w };
+};
+Fios.update = function (dt) {
+  if (!this.vivos.length || !dt) return; const A = AJUSTE.fios, px = player.x, py = player.y, anda = player.speed > 20;
+  for (const s of this.vivos) {
+    const S = s.sim;
+    if (anda && px > Math.min(s.x1, s.x2) - 70 && px < Math.max(s.x1, s.x2) + 70 && py > Math.min(s.y1, s.y2) - 70 && py < Math.max(s.y1, s.y2) + 70) { // o carro passando arrasta um pouco o fio caído
+      for (const c of S.W) for (const q of c.n) if (q[2] < 5 && Math.abs(q[0] - px) < 15 && Math.abs(q[1] - py) < 15) { q[0] += player.vx * dt * A.arrasta; q[1] += player.vy * dt * A.arrasta; S.dorme = false; S.t = Math.max(0, Math.min(S.t, 5)); }
+    }
+    if (S.dorme) continue;
+    S.t += dt; let maior = 0; const ar = Math.exp(-A.ar * dt), chao = Math.exp(-A.atrito * dt);
+    for (const c of S.W) {
+      const n = c.n, N = n.length, pa = c.a && this.ponta(s.a, c.w), pb = c.b && this.ponta(s.b, c.w);
+      if (pa && pb && Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]) > c.L * A.arrebenta) { // esticou demais: arrebenta do lado do poste que caiu
+        const k = s.a.down !== undefined ? 'a' : 'b', q = k === 'a' ? pa : pb; c[k] = false; World.sparkers.push({ x: q[0], y: q[1], until: Game.time + 0.5 });
+        for (const v of n) for (let i = 0; i < 3; i++) v[i + 3] = lerp(v[i], v[i + 3], 0.15); // a força do esticão vai embora: cai no lugar, não chicoteia longe
+      }
+      for (const q of n) {
+        const k = q[2] <= 0.6 ? chao : ar, vx = (q[0] - q[3]) * k, vy = (q[1] - q[4]) * k, vz = (q[2] - q[5]) * ar;
+        const vm = A.maxima * dt / Math.max(A.maxima * dt, Math.hypot(vx, vy)); q[3] = q[0]; q[4] = q[1]; q[5] = q[2]; q[0] += vx * vm; q[1] += vy * vm; q[2] += vz - A.peso * dt * dt;
+      }
+      for (let k = 0; k < 14; k++) {
+        if (pa && c.a) { n[0][0] = pa[0]; n[0][1] = pa[1]; n[0][2] = pa[2]; } if (pb && c.b) { n[N - 1][0] = pb[0]; n[N - 1][1] = pb[1]; n[N - 1][2] = pb[2]; }
+        for (let i = 1; i < N; i++) {
+          const p = n[i - 1], q = n[i], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d = Math.hypot(dx, dy, dz); if (d <= c.seg) continue; // fio: só puxa, não empurra
+          const m0 = i === 1 && c.a ? 0 : 1, m1 = i === N - 1 && c.b ? 0 : 1, f = (d - c.seg) / d / Math.max(1, m0 + m1);
+          p[0] += dx * f * m0; p[1] += dy * f * m0; p[2] += dz * f * m0; q[0] -= dx * f * m1; q[1] -= dy * f * m1; q[2] -= dz * f * m1;
+        }
+      }
+      for (const q of n) { if (q[2] < 0.5) q[2] = 0.5; maior = Math.max(maior, Math.abs(q[0] - q[3]) + Math.abs(q[1] - q[4]) + Math.abs(q[2] - q[5])); }
+    }
+    if (S.t < A.faisca && Math.random() < dt * 9 && nearView(s.x, s.y, 200)) { // energia escapando onde o fio encosta no chão
+      const c = S.W[Math.random() * 3 | 0], q = c.n.find((v) => v[2] < 1.5); if (q) for (let i = 0; i < 4; i++) Particles.emit('spark', q[0], q[1], rnd(-90, 90), rnd(-90, 90), rnd(0.15, 0.4), 1.6);
+    }
+    if ((S.t > 1.5 && maior < 0.015) || S.t > 9) { S.dorme = true; for (const c of S.W) for (const q of c.n) { q[3] = q[0]; q[4] = q[1]; q[5] = q[2]; } }
+  }
+};
+// pedaços no chão (embaixo dos carros) e a sombra dos que ainda estão no ar
+const FIO_BAIXO = 9;
+Fios.chao = function (ctx, view) {
+  for (const s of this.vivos) {
+    if (!inView(view, s.x, s.y, Math.hypot(s.x2 - s.x1, s.y2 - s.y1) / 2 + 70)) continue;
+    const P = new Path2D(), Q = new Path2D();
+    for (const c of s.sim.W) for (let i = 1; i < c.n.length; i++) {
+      const p = c.n[i - 1], q = c.n[i]; if (Math.max(p[2], q[2]) > 30) continue;
+      Q.moveTo(p[0] + 1 + p[2] * 0.2, p[1] + 1.2 + p[2] * 0.2); Q.lineTo(q[0] + 1 + q[2] * 0.2, q[1] + 1.2 + q[2] * 0.2);
+    }
+    for (const c of s.sim.W) this.traco(P, c.n, true);
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1.5; ctx.stroke(Q); ctx.strokeStyle = '#0e0e10'; ctx.lineWidth = 1.15; ctx.stroke(P); ctx.lineCap = 'butt';
+  }
+};
+Fios.tela = (q) => { const [ox, oy] = offAt(q[0], q[1], q[2]); return [q[0] + ox, q[1] + oy]; };
+Fios.traco = function (P, n, baixo) { // curva macia passando pelos nós; baixo: só o que está no chão, senão só o que está no ar
+  const T = n.map(this.tela), N = n.length, m = (i) => (i <= 0 ? T[0] : i >= N ? T[N - 1] : [(T[i - 1][0] + T[i][0]) / 2, (T[i - 1][1] + T[i][1]) / 2]);
+  for (let i = 0; i < N; i++) if ((n[i][2] < FIO_BAIXO) === baixo) { P.moveTo(...m(i)); P.quadraticCurveTo(...T[i], ...m(i + 1)); }
+};
+Fios.desenha = function (ctx, s) {
+  ctx.strokeStyle = 'rgba(16,16,18,0.8)'; ctx.lineWidth = 0.9; ctx.beginPath();
+  if (s.sim) { for (const c of s.sim.W) this.traco(ctx, c.n, false); }
+  else for (let w = 0; w < 3; w++) {
+    const z = s.h - w * 4, [x0, y0] = this.tela([s.x1, s.y1, z]), [x1, y1] = this.tela([s.x2, s.y2, z]);
+    ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 14 + w * 3, x1, y1);
+  }
+  for (const l of [s.gatoA && s.a, s.gatoB && s.b]) { // "gato" emaranhado em alguns postes (cai junto)
+    if (!l || l.down !== undefined) continue; const [x, y] = this.tela([l.x, l.y, l.h - 4]);
+    ctx.moveTo(x + 8, y + 4); ctx.ellipse(x + 3, y + 4, 5, 3, 0.4, 0, TAU); ctx.moveTo(x + 1.5, y + 6); ctx.ellipse(x - 2, y + 6, 3.5, 2.5, -0.3, 0, TAU);
+  }
+  ctx.stroke();
+};
+
+/* ---------- bandeirinhas: cada cordão anda um pouco para o lado até ficar livre; sem espaço, sai ---------- */
+const Bandeiras = { movidas: 0, tiradas: 0 };
+Bandeiras.dist = (px, py, x1, y1, x2, y2) => { const vx = x2 - x1, vy = y2 - y1, t = clamp(((px - x1) * vx + (py - y1) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(px - x1 - vx * t, py - y1 - vy * t); };
+Bandeiras.livre = function (q, x1, y1, x2, y2) {
+  for (const o of q) {
+    if (o.removed || o.down !== undefined) continue; const d = (x, y) => this.dist(x, y, x1, y1, x2, y2);
+    if (o.kind === 'tree') { if (d(o.x, o.y) < 34 * o.size * (o.type === 'bush' ? 0.55 : 1) + 3) return false; }
+    else if (o.kind === 'lamp' || o.kind === 'tlight') { for (let k = 0; k <= 4; k++) if (d(lerp(o.x, o.hx, k / 4), lerp(o.y, o.hy, k / 4)) < 10) return false; }
+  }
+  return true;
+};
+Bandeiras.monta = function () {
+  const F = World.tall.filter((t) => t.kind === 'flags'), q = [];
+  for (const f of F) {
+    const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1), nx = -(f.y2 - f.y1) / L, ny = (f.x2 - f.x1) / L; let achou = false;
+    rendGrid.query(Math.min(f.x1, f.x2) - 120, Math.min(f.y1, f.y2) - 120, Math.max(f.x1, f.x2) + 120, Math.max(f.y1, f.y2) + 120, q);
+    const irmas = F.filter((g) => g !== f && !g.removed && Math.hypot(g.x - f.x, g.y - f.y) < 130).map((g) => [g, Math.min(15, Math.hypot(g.x - f.x, g.y - f.y))]);
+    for (let k = 0; k <= 30 && !achou; k++) {
+      const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4, mx = nx * s, my = ny * s;
+      if (irmas.some(([g, d]) => Math.hypot(g.x - f.x - mx, g.y - f.y - my) < d - 0.01) || !this.livre(q, f.x1 + mx, f.y1 + my, f.x2 + mx, f.y2 + my)) continue;
+      achou = true; if (!s) break; this.movidas++;
+      f.x1 += mx; f.x2 += mx; f.y1 += my; f.y2 += my; f.x += mx; f.y += my; rendGrid.insert(f, Math.min(f.x1, f.x2) - 20, Math.min(f.y1, f.y2) - 30, Math.max(f.x1, f.x2) + 20, Math.max(f.y1, f.y2) + 20);
+    }
+    if (!achou) { f.removed = true; this.tiradas++; }
+  }
+};
+
+/* ============================ CAIXA D'ÁGUA COM ALTURA ============================
+   Cilindro de verdade: a base fica na laje e a tampa anda com a mesma perspectiva dos prédios; mostra o lado que está virado para a tela. */
+const CX_TAMPA = new Map();
+function caixaTampa(cor, r) {
+  const k = cor + r; let c = CX_TAMPA.get(k); if (c) return c;
+  const K = r > 20 ? 3 : 5, S = (r + 2) * 2; c = makeCanvas(S * K, S * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(S / 2, S / 2);
+  const gr = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); gr.addColorStop(0, shade(cor, 0.42)); gr.addColorStop(0.6, shade(cor, 0.1)); gr.addColorStop(1, shade(cor, -0.16));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+  g.strokeStyle = shade(cor, -0.26); g.lineWidth = r * 0.05; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + 0.2; g.moveTo(Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3); g.lineTo(Math.cos(a) * r * 0.84, Math.sin(a) * r * 0.84); } g.stroke(); // gomos da tampa
+  g.beginPath(); g.arc(0, 0, r * 0.87, 0, TAU); g.stroke();
+  g.fillStyle = shade(cor, 0.24); g.beginPath(); g.arc(0, 0, r * 0.26, 0, TAU); g.fill(); g.stroke();
+  g.strokeStyle = shade(cor, -0.42); g.lineWidth = Math.max(0.7, r * 0.045); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
+  CX_TAMPA.set(k, c); return c;
+}
+// (x0, y0) pé na tela, (x1, y1) tampa na tela, r raio
+function cilindro(ctx, x0, y0, x1, y1, r, cor) {
+  const rb = r * 0.9, a = Math.atan2(y1 - y0, x1 - x0), d = Math.hypot(x1 - x0, y1 - y0);
+  const gr = ctx.createLinearGradient(x0 - r, y0 - r * 0.5, x0 + r, y0 + r * 0.5); gr.addColorStop(0, shade(cor, 0.16)); gr.addColorStop(0.45, shade(cor, -0.14)); gr.addColorStop(1, shade(cor, -0.5));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x0, y0, rb, a + Math.PI / 2, a + Math.PI * 1.5); ctx.arc(x1, y1, r, a - Math.PI / 2, a + Math.PI / 2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = shade(cor, -0.56); ctx.lineWidth = Math.max(0.7, r * 0.045); ctx.stroke();
+  if (d > 1.5) { ctx.strokeStyle = shade(cor, -0.34); ctx.lineWidth = Math.max(0.5, r * 0.04); ctx.beginPath(); for (const t of [0.35, 0.7]) { const q = lerp(rb, r, t), X = lerp(x0, x1, t), Y = lerp(y0, y1, t); ctx.moveTo(X + Math.cos(a + 1.7) * q, Y + Math.sin(a + 1.7) * q); ctx.arc(X, Y, q, a + 1.7, a + TAU - 1.7); } ctx.stroke(); } // cintas do corpo
+  const s = (r + 2) * 2; ctx.drawImage(caixaTampa(cor, r), x1 - s / 2, y1 - s / 2, s, s);
+}
+function caixasDoTelhado(ctx, t, rx, ry) { // rx, ry: canto do telhado na tela
+  if (!t.caixas) return; const H = AJUSTE.telhado.caixa;
+  for (const c of t.caixas) {
+    const x = rx + c.x, y = ry + c.y, [ox, oy] = offAt(t.x0 + c.x, t.y0 + c.y, H), k = Sol.a ? Math.min(0.5, c.r / H) : 0.12;
+    ctx.strokeStyle = 'rgba(8,10,24,0.28)'; ctx.lineWidth = c.r * 1.9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 0.8, y + 0.8); ctx.lineTo(x + 1 + (Sol.a ? Sol.dx : 0.7) * H * k, y + 1 + (Sol.a ? Sol.dy : 0.7) * H * k); ctx.stroke(); ctx.lineCap = 'butt';
+    cilindro(ctx, x, y, x + ox, y + oy, c.r, c.cor);
+  }
+}
 /* ============================ MAPA EXPLORADO E CÂMERA DE CINEMA ============================
    (nov/2026: a história e as missões saíram a pedido do dono; o sistema novo de missões vem depois)
    - Nevoa: o mapa do celular começa escuro e vai abrindo por onde o jogador passa.
@@ -16285,18 +16408,17 @@ Recordes.tabela = function (r) {
 Recordes.posicao = function (r, t) { return this.base(r).filter((x) => x.t < t).length + 1; };
 // guarda o melhor tempo do racha (o do percurso já fica em Profile.races)
 Recordes.racha = function (r, t) { Profile.rachaBest = Profile.rachaBest || {}; if (!(Profile.rachaBest[r.id] <= t)) Profile.rachaBest[r.id] = t; };
-// app Recordes do celular
-Recordes.html = function () {
+// app Recordes do celular: uma aba para percursos e outra para rachas; em cada um, os 3 primeiros e você
+Recordes.html = function (aba) {
+  const r0 = aba === 'r', lugar = (i) => `<i class="${['ouro', 'prata', 'bronze'][i] || ''}">${i + 1}</i>`;
   const sec = (r) => {
     const T = this.tabela(r), meu = T.findIndex((x) => x.eu);
-    const linhas = T.slice(0, 5).map((x, i) => `<div class="rc-l${x.eu ? ' eu' : ''}"><i>${i + 1}</i><span>${escapeHtml(x.nome)}</span><em>${fmtTime(x.t)}</em></div>`).join('') +
-      (meu >= 5 ? `<div class="rc-l eu"><i>${meu + 1}</i><span>Você</span><em>${fmtTime(T[meu].t)}</em></div>` : '') +
-      (meu < 0 ? '<div class="rc-vazio">Você ainda não correu aqui</div>' : '');
-    return `<div class="rc-card"><div class="rc-tit"><b>${escapeHtml(r.name)}</b><small>${r.racha ? 'Racha · das 22h às 4h30' : 'Percurso'}</small></div>${linhas}</div>`;
+    const linha = (x, i) => `<div class="li-gr${x.eu ? ' eu' : ''}">${lugar(i)}<span data-cabe>${escapeHtml(x.nome)}</span><em>${fmtTime(x.t)}</em></div>`;
+    return `<div class="rc-card"><b class="rc-tit" data-cabe>${escapeHtml(r.name)}</b><div class="lista-gr">${T.slice(0, 3).map(linha).join('')}${meu >= 3 ? linha(T[meu], meu) : meu < 0 ? '<div class="li-gr eu"><i>–</i><span>Você</span><em>–:––</em></div>' : ''}</div></div>`;
   };
   return '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Recordes</div>' +
-    '<div class="rc-sub">Percursos</div>' + World.races.map(sec).join('') +
-    '<div class="rc-sub">Rachas</div>' + (World.rachas || []).map(sec).join('');
+    `<div class="ph-tabs gr"><button class="${r0 ? '' : 'on'}" data-rectab="p">Percursos</button><button class="${r0 ? 'on' : ''}" data-rectab="r">Rachas</button></div>` +
+    (r0 ? World.rachas || [] : World.races).map(sec).join('');
 };
 /* ============================ MATERIAIS PBR ============================ */
 // PBR = cada material tem "quanto é metal" e "quanto é áspero", e o brilho sai da física da luz (GGX/Cook-Torrance + Fresnel).
@@ -17440,7 +17562,7 @@ Formas.pe = function (ctx, t, bx, by) { if (!t.z0) return; ctx.fillStyle = 'rgba
 /* ============================ ROLAGEM: listas com entrada suave ============================ */
 // O que já está à vista aparece na hora; o que está mais embaixo desliza poucos pixels e surge quando você rola até ele (uma vez só).
 // Vale na lista de carros, nas melhorias e personalização, nos apps do celular, nos créditos, nas configurações e nos salvamentos.
-const Rola = { ITENS: '.g-sec,.gcard,.side-title,.stat,.upg,.kit-card,.kit-buy,.swatches,.ph-row,.ph-card,.ch-card,.rc-l,.credits p,.set-row,.set-section,.slot-card' };
+const Rola = { ITENS: '.g-sec,.gcard,.side-title,.stat,.upg,.kit-card,.kit-buy,.swatches,.ph-row,.ph-card,.ch-card,.rc-card,.placa-gr,.credits p,.set-row,.set-section,.slot-card' };
 Rola.olha = function (cx) {
   const A = AJUSTE.rolagem; let fila = 0, t = 0;
   const io = new IntersectionObserver((L) => { const agora = performance.now(); if (agora - t > 90) fila = 0; t = agora; for (const e of L) if (e.isIntersecting && e.target.classList.contains('rola')) { const d = e.target; d.style.transitionDelay = Math.min(fila++, 6) * A.fila + 'ms'; d.classList.add('rola-vai'); d.classList.remove('rola'); io.unobserve(d); setTimeout(() => { d.classList.remove('rola-vai'); d.style.transitionDelay = ''; }, A.tempo + 500); } }, { root: cx, rootMargin: '0px 0px -12px 0px' });
@@ -18180,7 +18302,7 @@ function stepPlay(dt) {
   Traffic.update(dt, Game.time, player.x, player.y, Cam.view);
   Animals.update(dt, Cam.x, Cam.y);
   if (Settings.quality !== 'baixa') Peladas.update(dt, Cam.x, Cam.y);
-  Particles.update(dt);
+  Particles.update(dt); Fios.update(dt);
   updateActivities(dt);
   Events.update(dt);
   Nevoa.update(dt);
@@ -18348,7 +18470,7 @@ async function boot() {
   for (let i = 0; i < steps.length; i++) { prog(0.08 + i / steps.length * 0.72, steps[i][1]); await tick(); steps[i][0](); }
   NOBRE_EXT = true; // margem leste do rio passa a ser Jardim Camburiso (depois de montar: o sorteio do mapa não muda)
   alargaRuas(); empurraDaPista(); marcaVagas(); elevaPredios(); aoPredios(); // ruas 10% mais largas (depois de montar tudo: a cidade não muda)
-  pruneRoadTrees(); thinTrees(); addBuracos(); Colecao.monta(); posMontagem(); Formas.monta(); pistaPorCima(); // outdoors no pasto, lotes à venda, estradinhas, palmeiras e empenas; a pista ganha no chão de física
+  pruneRoadTrees(); thinTrees(); addBuracos(); Colecao.monta(); posMontagem(); Fios.monta(); Bandeiras.monta(); Formas.monta(); pistaPorCima(); // outdoors no pasto, lotes à venda, estradinhas, palmeiras e empenas; a pista ganha no chão de física
   buildShadowSprites(); bakeLampShadows();
   prog(0.84, 'Desenhando o mapa…'); await tick();
   buildMapImage();

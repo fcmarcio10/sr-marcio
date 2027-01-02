@@ -32,16 +32,15 @@ Recordes.tabela = function (r) {
 Recordes.posicao = function (r, t) { return this.base(r).filter((x) => x.t < t).length + 1; };
 // guarda o melhor tempo do racha (o do percurso já fica em Profile.races)
 Recordes.racha = function (r, t) { Profile.rachaBest = Profile.rachaBest || {}; if (!(Profile.rachaBest[r.id] <= t)) Profile.rachaBest[r.id] = t; };
-// app Recordes do celular
-Recordes.html = function () {
+// app Recordes do celular: uma aba para percursos e outra para rachas; em cada um, os 3 primeiros e você
+Recordes.html = function (aba) {
+  const r0 = aba === 'r', lugar = (i) => `<i class="${['ouro', 'prata', 'bronze'][i] || ''}">${i + 1}</i>`;
   const sec = (r) => {
     const T = this.tabela(r), meu = T.findIndex((x) => x.eu);
-    const linhas = T.slice(0, 5).map((x, i) => `<div class="rc-l${x.eu ? ' eu' : ''}"><i>${i + 1}</i><span>${escapeHtml(x.nome)}</span><em>${fmtTime(x.t)}</em></div>`).join('') +
-      (meu >= 5 ? `<div class="rc-l eu"><i>${meu + 1}</i><span>Você</span><em>${fmtTime(T[meu].t)}</em></div>` : '') +
-      (meu < 0 ? '<div class="rc-vazio">Você ainda não correu aqui</div>' : '');
-    return `<div class="rc-card"><div class="rc-tit"><b>${escapeHtml(r.name)}</b><small>${r.racha ? 'Racha · das 22h às 4h30' : 'Percurso'}</small></div>${linhas}</div>`;
+    const linha = (x, i) => `<div class="li-gr${x.eu ? ' eu' : ''}">${lugar(i)}<span data-cabe>${escapeHtml(x.nome)}</span><em>${fmtTime(x.t)}</em></div>`;
+    return `<div class="rc-card"><b class="rc-tit" data-cabe>${escapeHtml(r.name)}</b><div class="lista-gr">${T.slice(0, 3).map(linha).join('')}${meu >= 3 ? linha(T[meu], meu) : meu < 0 ? '<div class="li-gr eu"><i>–</i><span>Você</span><em>–:––</em></div>' : ''}</div></div>`;
   };
   return '<div class="ph-head"><button class="ph-back" data-go="home">‹</button>Recordes</div>' +
-    '<div class="rc-sub">Percursos</div>' + World.races.map(sec).join('') +
-    '<div class="rc-sub">Rachas</div>' + (World.rachas || []).map(sec).join('');
+    `<div class="ph-tabs gr"><button class="${r0 ? '' : 'on'}" data-rectab="p">Percursos</button><button class="${r0 ? 'on' : ''}" data-rectab="r">Rachas</button></div>` +
+    (r0 ? World.rachas || [] : World.races).map(sec).join('');
 };

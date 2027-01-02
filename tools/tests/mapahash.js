@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   await p.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 90000 });
   const r = await p.evaluate(() => {
     const parts = [];
-    for (const t of World.tall) parts.push(t.kind + ':' + Math.round(t.x !== undefined ? t.x : t.x0) + ',' + Math.round(t.y !== undefined ? t.y : t.y0));
+    for (const t of World.tall) if (t.kind !== 'fio') parts.push(t.kind + ':' + Math.round(t.x !== undefined ? t.x : t.x0) + ',' + Math.round(t.y !== undefined ? t.y : t.y0));
     for (const s of World.shops) parts.push('shop:' + s.name + Math.round(s.x) + ',' + Math.round(s.y));
     for (const c of PARKED) parts.push('car:' + c.model + Math.round(c.x) + ',' + Math.round(c.y));
     const hash = (L) => { let h = 0; const str = L.join('|'); for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };

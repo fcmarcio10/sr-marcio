@@ -308,6 +308,18 @@ const AJUSTE = {
     sombra: 0.34,                  // sombra dos bichos no fundo, com o sol
     susto: 75,                     // a que distância do carro eles fogem (o carro tem 45 de comprimento)
   },
+  /* 36) FIOS DOS POSTES (caem de verdade quando o poste é derrubado) E CAIXA D'ÁGUA DOS TELHADOS */
+  fios: {
+    ligado: true,
+    peso: 130,                     // gravidade do fio (maior = cai mais rápido)
+    folga: 1.02,                   // quanto o fio é mais comprido que o vão
+    arrebenta: 1.03,               // esticou mais que isso (1 = tamanho do fio): arrebenta
+    ar: 1.6, atrito: 9,            // freio no ar e no chão
+    maxima: 190,                   // velocidade máxima de um pedaço de fio (não chicoteia)
+    faisca: 5,                     // segundos soltando faísca no chão
+    arrasta: 0.3,                  // quanto o carro arrasta o fio caído
+  },
+  telhado: { caixa: 30 },          // altura das caixas d'água (um carro tem uns 12)
 };
 /* Pancada: força de 0 a 1, pausa curtinha do jogo e empurrão da câmera */
 const Pancada = { t: 0, volta: 0 };

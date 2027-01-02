@@ -1163,29 +1163,6 @@ kbd, #prompt kbd { font-family: var(--f-cond); font-weight: 800; font-size: 14px
 @media (max-height: 640px) { #hud-radio-btn { left: 100px; bottom: 232px; } }
 
 /* celular: grupos de apps,explicação de cada app { font: 700 11px -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.82); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); margin: 4px 2px 8px; }
-.ph-desc { margin: -6px 2px 12px; font-size: 12px; line-height: 1.35; color: rgba(255, 255, 255, 0.68); text-align: center; }
-.cam-view { position: relative; height: 150px; border-radius: 16px; background: linear-gradient(160deg, #1d2430, #0c1018); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 0 16px; transition: background 0.2s; }
-.cam-view b { font-size: 15px; } .cam-view span { font-size: 11.5px; color: rgba(255, 255, 255, 0.65); }
-.cam-view.ok { background: linear-gradient(160deg, #1e3a2c, #0f2018); box-shadow: inset 0 0 0 2px #3ad07a; }
-.cam-view.flash { background: #fff; color: #000; }
-.cam-c { position: absolute; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.7); }
-.cam-c.tl { left: 10px; top: 10px; border-right: 0; border-bottom: 0; } .cam-c.tr { right: 10px; top: 10px; border-left: 0; border-bottom: 0; }
-.cam-c.bl { left: 10px; bottom: 10px; border-right: 0; border-top: 0; } .cam-c.br { right: 10px; bottom: 10px; border-left: 0; border-top: 0; }
-.cam-shot { pointer-events: auto; cursor: pointer; display: block; margin: 12px auto 14px; width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; background: transparent; padding: 4px; }
-.cam-shot i { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; }
-.cam-shot:disabled { opacity: 0.35; cursor: default; }
-.col-sub { font: 700 12px -apple-system, "Segoe UI", sans-serif; color: rgba(255, 255, 255, 0.75); margin: 2px 2px 8px; }
-.cam-album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.cam-ph { aspect-ratio: 1; border-radius: 8px; background: rgba(255, 255, 255, 0.07); display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; font-size: 9.5px; color: rgba(255, 255, 255, 0.4); }
-.cam-ph.ok { background: linear-gradient(160deg, #2c5a8a, #1a3048); color: #fff; }
-.col-card { background: rgba(255, 255, 255, 0.07); border-radius: 14px; padding: 11px 12px; margin-bottom: 10px; }
-.col-top { display: flex; align-items: center; gap: 8px; } .col-top i { width: 10px; height: 10px; border-radius: 3px; } .col-top b { flex: 1; font-size: 14px; } .col-top em { font-style: normal; font-weight: 700; }
-.col-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); margin: 7px 0 5px; overflow: hidden; } .col-bar i { display: block; height: 100%; }
-.col-card small { font-size: 11px; color: rgba(255, 255, 255, 0.6); }
-.col-hint { font-size: 11px; color: rgba(255, 255, 255, 0.55); margin-top: 6px; }
-.col-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.col-chip { font-size: 10px; padding: 2px 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.09); } .col-chip.ok { background: rgba(58, 208, 122, 0.25); }
-.col-list { margin: 6px 0 0; padding-left: 16px; font-size: 11px; color: rgba(255, 255, 255, 0.8); } .col-list li { margin: 2px 0; }
 
 /* tutorial guiado: o Seu Zé falando, com bolinhas de progresso */
 
@@ -1573,19 +1550,24 @@ body.cinema #fala-leg { opacity: 0 !important; }
 #teclas .tc-x:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 body.cel-aberto #teclas { opacity: 0.35; }
 /* ---------- app Recordes (0.2.0): um cartão por percurso/racha, o seu tempo destacado ---------- */
-.rc-sub { font: 700 11px -apple-system, "Segoe UI", sans-serif; color: #98989f; text-transform: uppercase; letter-spacing: 0.08em; margin: 12px 4px 6px; }
-.rc-card { background: #141416; border: 1px solid #26262b; border-radius: 14px; padding: 9px 10px; margin-bottom: 8px; }
-.rc-tit { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 6px; }
-.rc-tit b { font: 700 13px -apple-system, "Segoe UI", sans-serif; color: #fff; }
-.rc-tit small { font: 500 10px -apple-system, "Segoe UI", sans-serif; color: #8e8e93; white-space: nowrap; }
-.rc-l { display: flex; align-items: center; gap: 8px; padding: 4px 2px; font: 500 12px -apple-system, "Segoe UI", sans-serif; color: #d6d6db; border-top: 1px solid #1f1f24; }
-.rc-l i { width: 18px; font-style: normal; font-weight: 700; color: #8e8e93; text-align: center; }
-.rc-l:nth-of-type(2) i { color: #ffd23f; }
-.rc-l span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rc-l em { font-style: normal; font-variant-numeric: tabular-nums; color: #fff; }
-.rc-l.eu { background: rgba(15, 139, 141, 0.25); border-radius: 6px; color: #fff; font-weight: 700; }
-.rc-l.eu em { color: #5ee6c9; }
-.rc-vazio { font: 500 11px -apple-system, "Segoe UI", sans-serif; color: #8e8e93; padding: 5px 2px 1px; border-top: 1px solid #1f1f24; }
+/* Coleção e Recordes (0.3.0): letra grande, uma linha por item, nada quebra */
+.ph-tabs.gr { margin-bottom: 14px; flex-shrink: 0; } .ph-tabs.gr button { font-size: 17px; padding: 10px 4px; text-align: center; }
+.col-topo { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 16px 15px; margin-bottom: 12px; border-radius: 18px; background: #17171a; }
+.col-topo b { font: 400 52px/1 var(--f-display); color: #fff; } .col-topo b small { font: 600 20px/1 -apple-system, "Segoe UI", sans-serif; color: #b9b9c0; margin-left: 9px; }
+.col-bar { width: 100%; height: 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); margin: 13px 0 12px; overflow: hidden; } .col-bar i { display: block; height: 100%; border-radius: 5px; background: var(--cor); }
+.col-topo span { font-size: 17px; color: #c9c9d0; white-space: nowrap; } .col-topo em { font-style: normal; font-weight: 700; color: #5fe08a; }
+.lista-gr { border-radius: 16px; background: #17171a; overflow: hidden; flex-shrink: 0; }
+.li-gr { display: flex; align-items: center; gap: 9px; min-height: 45px; padding: 0 13px; font-size: 17px; color: #f2f2f5; border-top: 1px solid rgba(255, 255, 255, 0.07); } .li-gr:first-child { border-top: 0; }
+.li-gr span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.li-gr em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rc-card .li-gr { font-size: 16px; padding: 0 10px; gap: 8px; }
+.li-gr.ok { color: #5fe08a; }
+.li-gr i { flex: none; width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font: 700 14px/1 -apple-system, "Segoe UI", sans-serif; background: #303036; color: #fff; }
+.li-gr i.ouro { background: #f2c43a; color: #3a2600; } .li-gr i.prata { background: #c9ced6; color: #23262b; } .li-gr i.bronze { background: #c98550; color: #2c1606; }
+.li-gr.eu { background: rgba(15, 139, 141, 0.38); font-weight: 700; } .li-gr.eu em { color: #7df0d6; }
+.placa-gr { flex-shrink: 0; display: grid; place-items: center; min-height: 54px; padding: 8px 12px; margin-bottom: 9px; border-radius: 9px; background: #f2c43a; box-shadow: inset 0 0 0 2px #f2c43a, inset 0 0 0 4px #1a1a1a; color: #1a1a1a; font: 800 18px/1.14 var(--f-cond); text-align: center; text-wrap: balance; }
+.placa-gr.falta { background: none; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.2); color: #b9b9c0; font-weight: 700; }
+.rc-card { flex-shrink: 0; margin-bottom: 18px; } .rc-tit { display: block; text-align: center; white-space: nowrap; overflow: hidden; font-size: 19px; font-weight: 700; color: #fff; margin: 2px 4px 9px; }
 /* ---------- pausa com o mapa grande atrás e o carro em destaque (0.2.0) ---------- */
 #screen-pause { background: #0b1118; justify-content: flex-start; padding-left: max(3vw, 16px); }
 #pause-map { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(1.2px) saturate(0.9) brightness(0.85); transform: scale(1.01); }
@@ -1615,7 +1597,8 @@ body.cel-aberto #teclas { opacity: 0.35; }
 .credits .cred-insta .ig { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); color: #fff; }
 .credits .cred-insta .ig svg { width: 21px; height: 21px; display: block; }
 .credits .cred-insta .yt { background: #f00; }
-.credits .cred-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.credits .cred-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 22px 0 4px; }
+@media (max-width: 480px) { .credits .cred-links { gap: 8px; } .credits .cred-insta { padding-right: 13px; gap: 9px; font-size: 16px; letter-spacing: 0.08em; } }
 .credits .cred-insta:hover, .credits .cred-insta:focus-visible { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.32); transform: translateY(-1px); outline: none; }
 
 /* ---------- listas com entrada suave ao rolar (p93_rolagem.js) ---------- */
