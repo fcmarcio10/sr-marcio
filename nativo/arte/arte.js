@@ -1,4 +1,5 @@
 // Desenha o ícone e as imagens do instalador (tudo no código, sem imagem de fora). Uso: node arte.js <pasta de saída>
+// Easter egg: a placa BRN 0811 é o dia em que o jogo nasceu (8 de novembro de 2026).
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const out = process.argv[2], css = fs.readFileSync(path.join(__dirname, '../../style.css'), 'utf8'), fontes = (css.match(/@font-face\s*{[^}]*}/g) || []).join('\n').replace(/url\((['"]?)(?!data:)([^)'"]+)\1\)/g, (m, q, u) => `url(file://${path.join(__dirname, '../..', u)})`);
 let sem = 7; const R = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
@@ -33,7 +34,7 @@ const carro = `<g stroke-linejoin="round">
 <path d="M-142-136 v46 M142-136 v46" stroke="#ffd98a" stroke-width="3"/>
 <rect x="-212" y="-80" width="424" height="40" rx="10" fill="#1b1b28"/><rect x="-206" y="-77" width="412" height="7" rx="3.5" fill="#55556c"/>
 <rect x="-202" y="-62" width="42" height="14" rx="4" fill="#ff9d2e"/><rect x="160" y="-62" width="42" height="14" rx="4" fill="#ff9d2e"/>
-<rect x="-54" y="-70" width="108" height="34" rx="5" fill="#f4f4f6"/><rect x="-54" y="-70" width="108" height="9" rx="3" fill="#2456c9"/><text x="0" y="-41" font-family="BRND Anton" font-size="21" text-anchor="middle" fill="#14131f" letter-spacing="1">BRN 1711</text>
+<rect x="-54" y="-70" width="108" height="34" rx="5" fill="#f4f4f6"/><rect x="-54" y="-70" width="108" height="9" rx="3" fill="#2456c9"/><text x="0" y="-41" font-family="BRND Anton" font-size="21" text-anchor="middle" fill="#14131f" letter-spacing="1">BRN 0811</text>
 <circle cx="-142" cy="-113" r="150" fill="url(#farol)" style="mix-blend-mode:screen"/><circle cx="142" cy="-113" r="150" fill="url(#farol)" style="mix-blend-mode:screen"/></g>`;
 // coqueiro em silhueta: pé em (x, y), altura h, inclinação i
 const coqueiro = (x, y, h, i, c) => { const tx = x + i, ty = y - h, f = h * 0.44; let d = `<path d="M${x - h * .022} ${y} Q${x + i * .1} ${y - h * .55} ${tx - h * .01} ${ty} L${tx + h * .014} ${ty} Q${x + i * .1 + h * .05} ${y - h * .5} ${x + h * .03} ${y}Z" fill="${c}"/>`;
