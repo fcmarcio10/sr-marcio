@@ -13222,6 +13222,7 @@ function bindMenus() {
       case 'settings': Screens.open('screen-settings'); break;
       case 'credits': Screens.open('screen-credits'); break;
       case 'criador': abreCriador(); break;
+      case 'youtube': abreCriador(YOUTUBE_URL); break;
       case 'slots': Screens.open('screen-slots'); break;
       case 'back': Screens.back(); break;
       case 'resume': Screens.closeAll(); break;
@@ -15032,11 +15033,12 @@ function tiraFotoSlot() {
   } catch (e) {}
 }
 
-// botão do criador nos Créditos: abre o Instagram do criador (no app do Windows abre no navegador do computador)
+// botões dos Créditos: CRIADOR abre o Instagram e YOUTUBE abre o canal (no app do Windows abre no navegador do computador)
 const CRIADOR_URL = 'https://www.instagram.com/marciomotta.777/';
-function abreCriador() {
-  try { if (window.brnd && window.brnd.abrir) { window.brnd.abrir(CRIADOR_URL); return; } } catch (e) {}
-  try { window.open(CRIADOR_URL, '_blank', 'noopener'); } catch (e) {}
+const YOUTUBE_URL = 'https://www.youtube.com/@ultra_dls';
+function abreCriador(url = CRIADOR_URL) {
+  try { if (window.brnd && window.brnd.abrir) { window.brnd.abrir(url); return; } } catch (e) {}
+  try { window.open(url, '_blank', 'noopener'); } catch (e) {}
 }
 /* ============================ OUTDOORS (painel de propaganda com desenho e humor) ============================
    No lugar das placas verdes de rodovia e dos outdoors só com letra: painel grande em duas colunas de aço, com

@@ -14,10 +14,10 @@ fn toggle_fullscreen(window: tauri::WebviewWindow) {
     let _ = window.set_fullscreen(!full);
 }
 
-// abre o Instagram do criador no navegador do computador (só esse endereço é aceito)
+// abre o Instagram ou o canal do YouTube no navegador do computador (só esses endereços são aceitos)
 #[tauri::command]
 fn abrir_link(url: String) {
-    if !url.starts_with("https://www.instagram.com/") {
+    if !url.starts_with("https://www.instagram.com/") && url != "https://www.youtube.com/@ultra_dls" {
         return;
     }
     #[cfg(windows)]

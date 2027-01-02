@@ -1614,6 +1614,8 @@ body.cel-aberto #teclas { opacity: 0.35; }
 .credits .cred-insta { display: inline-flex; align-items: center; gap: 11px; margin-top: 2px; padding: 6px 20px 6px 6px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #fff; font: 800 17px/1 var(--f-cond); letter-spacing: 0.12em; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.2s; }
 .credits .cred-insta .ig { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); color: #fff; }
 .credits .cred-insta .ig svg { width: 21px; height: 21px; display: block; }
+.credits .cred-insta .yt { background: #f00; }
+.credits .cred-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .credits .cred-insta:hover, .credits .cred-insta:focus-visible { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.32); transform: translateY(-1px); outline: none; }
 
 /* ---------- listas com entrada suave ao rolar (p93_rolagem.js) ---------- */
