@@ -30,7 +30,15 @@ const { chromium } = require('playwright');
     return { chegou: +chegou.toFixed(1), voltou: +voltou.toFixed(1), distChegada: Math.round(min), sumiu, dentro, foraDaRua, maxV: Math.round(maxV), gas: Math.round(Profile.fuel), ex };
   });
   console.log(JSON.stringify(r));
-  const ok = r.chegou > 0 && r.distChegada < 240 && r.voltou > r.chegou && r.dentro < 30 && r.foraDaRua < 30 && r.gas > 50;
+  // num quintal, longe da pista: ele encosta na rua em frente sem dar a volta no quarteirão
+  const q = await p.evaluate(() => {
+    Traffic.cars.length = 0; Socorro.job = null; Profile.fuel = 3; const e = World.edges.find((e) => e.h && e.a.x === 3350 && e.a.y === 2700);
+    socorroCall('gas'); const J = Socorro.job; J.sx = J.x = 3080; J.sy = J.y = 2700; J.sai = 0; const spawn = Traffic.spawnRing; Traffic.spawnRing = () => null;
+    let t = 0, x = -1; for (let i = 0; i < 60 * 40; i++) { player.x = 3650; player.y = 2885; player.vx = player.vy = 0; Cam.x = 3650; Cam.y = 2800; stepPlay(1 / 60); t += 1 / 60; if (Socorro.job && Socorro.job.state === 'arrived') { x = Math.round(Socorro.job.car.x); break; } }
+    Traffic.spawnRing = spawn; return { t: +t.toFixed(1), x, rua: !!e };
+  });
+  console.log('quintal', JSON.stringify(q)); r.quintal = q.rua && q.t < 20 && Math.abs(q.x - 3616) < 30;
+  const ok = r.quintal && r.chegou > 0 && r.distChegada < 240 && r.voltou > r.chegou && r.dentro < 30 && r.foraDaRua < 30 && r.gas > 50;
   console.log(ok ? 'OK: Seu Zé vem pelo trânsito, chega e volta' : 'FALHOU');
   console.log(errs.join('\n') || 'no errors'); await b.close();
 })();

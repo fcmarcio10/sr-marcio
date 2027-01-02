@@ -5787,6 +5787,8 @@ class AICar {
   // (0.2.0) segue uma rota de cruzamentos (navNos) até a rua do destino; recalcula sozinho se saiu dela
   guia() {
     const R = this.rota;
+    // já está na rua do destino e no sentido certo: não recalcula (antes ele passava direto de quem estava fora da pista e dava a volta no quarteirão)
+    if (this.e === R.alvoE && (!R.nos || R.dirFinal === this.dir) && (this.dir > 0 ? R.alvoS : R.alvoE.len - R.alvoS) - 34 > this.s) { R.dirFinal = this.dir; R.nos = R.nos || []; return false; }
     let i = R.nos ? R.nos.indexOf(this.to) : -1;
     if (i < 0) { const nr = navNos(this.to, this.e, R.alvoE, R.alvoS); if (!nr) return false; R.nos = nr.nos; R.dirFinal = nr.dirFinal; i = 0; }
     let ne;
