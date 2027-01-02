@@ -28,11 +28,13 @@ const { chromium } = require('playwright');
       breakObject(c.find((x) => x.brk && x.brk.obj === l), Math.cos(k * 0.785) * 200, Math.sin(k * 0.785) * 200, 200, l.x, l.y);
       let pulo = 0, longe = 0, estica = 0; l.fios.forEach((s, i) => { pulo = Math.max(pulo, Math.hypot(...[0, 1, 2].map((j) => s.sim.W[0].n[7][j] - antes[i][j]))); });
       for (let i = 0; i < 1300; i++) { Game.time += 1 / 120; Fios.update(1 / 120); if (i % 100 === 0) render(); }
-      let meio = 0, dorme = true, nan = false, preso = 0;
-      for (const s of l.fios) { dorme = dorme && s.sim.dorme; for (const w of s.sim.W) { const n = w.n; meio = Math.max(meio, n[7][2]);
+      let solto = 0, acima = 0, baixa = 0, meio = 0, tipo = [], dorme = true, nan = false, preso = 0;
+      for (const s of l.fios) { dorme = dorme && s.sim.dorme; for (const w of s.sim.W) { const n = w.n; meio = Math.max(meio, n[7][2]); // nada parado no ar: preso nas duas pontas fica na reta entre elas ou abaixo; arrebentado, o meio está no chão
+        const A0 = w.a ? n[0][2] : 0, B0 = w.b ? n[n.length - 1][2] : 0; if (!(w.a && w.b)) solto = Math.max(solto, n[7][2]); else for (let i = 0; i < n.length; i++) acima = Math.max(acima, n[i][2] - lerp(A0, B0, i / (n.length - 1)));
+        baixa = Math.max(baixa, Math.min(w.a ? A0 : n[0][2], w.b ? B0 : n[n.length - 1][2])); tipo.push(+!!w.a + +!!w.b);
         for (let i = 0; i < n.length; i++) { if (!n[i].every(isFinite)) nan = true; if (i) estica = Math.max(estica, Math.hypot(n[i][0] - n[i - 1][0], n[i][1] - n[i - 1][1], n[i][2] - n[i - 1][2]) / w.seg); longe = Math.max(longe, Bandeiras.dist(n[i][0], n[i][1], s.x1, s.y1, s.x2, s.y2)); }
         for (const [e, i] of [['a', 0], ['b', n.length - 1]]) if (w[e]) { const t = Fios.ponta(s[e], w.w); preso = Math.max(preso, Math.hypot(n[i][0] - t[0], n[i][1] - t[1], n[i][2] - t[2])); } } }
-      R.casos.push({ pulo: +pulo.toFixed(2), meio: +meio.toFixed(1), estica: +estica.toFixed(2), longe: Math.round(longe), preso: +preso.toFixed(2), dorme, nan });
+      R.casos.push({ solto: +solto.toFixed(1), acima: +acima.toFixed(1), baixa: +baixa.toFixed(1), pontas: tipo.join(''), pulo: +pulo.toFixed(2), meio: +meio.toFixed(1), estica: +estica.toFixed(2), longe: Math.round(longe), preso: +preso.toFixed(2), dorme, nan });
     }
     // o carro passando por cima arrasta o fio
     const s = P.find((l) => l.down !== undefined).fios[0], n = s.sim.W[0].n.find((v) => v[2] < 1), x0 = n[0]; player.x = n[0]; player.y = n[1]; player.vx = 300; player.vy = 0; Object.defineProperty(player, 'speed', { value: 300, configurable: true, writable: true });
@@ -40,6 +42,6 @@ const { chromium } = require('playwright');
     return R;
   });
   console.log(JSON.stringify(r));
-  const ok = r.fios > 200 && !r.soltos && !r.tapadas && r.flags > 55 && r.caixas > 200 && !r.caixasRuins && r.casos.length >= 7 && r.casos.every((c) => c.pulo < 0.1 && c.meio < 20 && c.estica < 1.15 && c.longe < 110 && c.preso < 0.1 && c.dorme && !c.nan) && r.arrasta > 0.5;
+  const ok = r.fios > 200 && !r.soltos && !r.tapadas && r.flags > 55 && r.caixas > 200 && !r.caixasRuins && r.casos.length >= 7 && r.casos.every((c) => c.pulo < 0.1 && c.solto < 2 && c.acima < 2 && c.baixa < 2 && c.estica < 1.15 && c.longe < 110 && c.preso < 0.1 && c.dorme && !c.nan) && r.arrasta > 0.5;
   console.log(ok && !errs.length ? 'OK: fios, bandeirinhas e telhados' : 'FALHOU'); console.log(errs.join('\n') || 'no errors'); await b.close();
 })();
