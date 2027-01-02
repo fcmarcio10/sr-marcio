@@ -34,6 +34,7 @@ O dono do projeto fala português e não é técnico: responda em português sim
 
 ## Regras e preferências do dono
 
+- **Nunca remover nem reduzir nada já feito (sistemas, vida no mar, bichos, efeitos, qualidade do gráfico) sem a permissão do dono** (jan/2027). Se uma mudança exigir tirar ou diminuir algo, perguntar antes. No computador dele o jogo roda normal: não baixar o gráfico por causa de desempenho.
 - Sem emojis como visual. Sem imagens externas (tudo desenhado no código). Fontes embutidas (Anton e Barlow, licença OFL).
 - Nomes de zoeira/paródia (cidades e marcas) e humor brasileiro geral (nada de "pocar", "paca", "ah lá", "capixaba"; "bicho", "rapá", "mermão" pode).
 - Câmera única (0.2.0): sempre a altura de perto (`CAM_ZOOM` 145%, em `p1_core.js`); nada passa de 120%, nem correndo (`CAM_MIN`). Sem opção de altura nas Configurações, sem tecla C e sem botão no controle (o dono vai fazer funções melhores de câmera depois). Gráfico padrão: Alto. **Ultra** (0.2.0, `ultraQ()`; `altaQ()` vale para Alta e Ultra em todo o código): igual ao Alto, com sol 45% mais forte e mais quente (`Dia.luzSol`), cores um pouco mais vivas de dia (`Dia.saturacao`: filtro `saturate`/`contrast` na própria tela, some de noite) e sombras 40–45% mais fortes com meia-sombra macia na beira (`SOMBRA_K`, `sombraFill` em `p79_sombras.js` e `Dia.sombrasSol`).
